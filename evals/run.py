@@ -147,15 +147,15 @@ def run_one(arm: str, prompt: str, command: list[str], timeout: int) -> dict:
         if invoked is not None and (not isinstance(evidence, str) or not evidence.strip()):
             raise ValueError("A definite invocation decision requires trace evidence")
         result["invoked"] = invoked
-    # JSON permits escaped lone surrogates; our UTF-8 output format does not.
-    # Validate before a successful row can reach the writer.
-    canonical_json(result).encode("utf-8")
+        # JSON permits escaped lone surrogates; our UTF-8 output format does not.
+        # Validate before a successful row can reach the writer.
+        canonical_json(result).encode("utf-8")
         if (arm == "baseline" and invoked is True) or (arm == "skill" and invoked is False):
             raise ValueError(f"Invocation contradicts evaluation arm: {arm}")
         # Persist only documented adapter fields, not arbitrary extra payloads.
-    return {key: result[key] for key in (
-        "answer", "model", "agent", "agent_version", "settings", "invoked",
-        "invocation_evidence") if key in result}
+        return {key: result[key] for key in (
+            "answer", "model", "agent", "agent_version", "settings", "invoked",
+            "invocation_evidence") if key in result}
 
 
 def safe_error(error: Exception, stage: str) -> str:

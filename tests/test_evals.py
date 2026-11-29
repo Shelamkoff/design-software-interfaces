@@ -104,6 +104,38 @@ print(json.dumps({'answer':'transport only', 'model':'test-adapter', 'agent':'fa
         self.assertEqual(message, "adapter: invalid data")
         self.assertNotIn("private-token", message)
 
+    @unittest.skipUnless(os.name == "posix", "POSIX process groups required")
+    def test_main_records_bad_adapter_rows_and_continues(self):
+        probe = """import json, sys
+p = json.load(sys.stdin)["prompt"]
+if p == "duplicate":
+    print('{"private-token":1,"private-token":2}')
+else:
+    print(json.dumps({"answer":chr(0xd800) if p == "unicode" else "ok",
+                      "model":"fake","agent":"fake","agent_version":"1",
+                      "settings":{},"invoked":None,"extra":"discard-me"}))
+"""
+        identity = {"revision": "rev", "skill_sha256": "skill", "suite_sha256": "suite"}
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "out.jsonl"
+            argv = ["run.py", "--arm", "trigger", "--revision", "rev", "--output",
+                    str(output), "--adapter", sys.executable, "-c", probe]
+            with patch.object(sys, "argv", argv), patch.object(runner, "validate_evals"), \
+                    patch.object(runner, "provenance", return_value=identity), \
+                    patch.object(runner, "tasks", return_value=[
+                        ("a", "duplicate"), ("b", "unicode"), ("c", "success")]):
+                self.assertEqual(runner.main(), 1)
+            raw = output.read_text(encoding="utf-8")
+            rows = [runner.parse_json(line) for line in raw.splitlines()]
+            self.assertEqual([r["status"] for r in rows], ["error", "error", "completed"])
+            self.assertEqual([r["error"] for r in rows[:2]],
+                             ["adapter: invalid data", "adapter: invalid Unicode"])
+            self.assertNotIn("private-token", raw)
+            self.assertNotIn("discard-me", raw)
+            self.assertEqual(rows[-1]["result"]["answer"], "ok")
+            self.assertTrue(all(r["plan"] == {"case_ids": ["a", "b", "c"], "repeat": 1}
+                                for r in rows))
+
     def test_canonical_digest_is_order_independent(self):
         self.assertEqual(runner.digest({"b": 1, "a": 2}), runner.digest({"a": 2, "b": 1}))
         self.assertNotEqual(runner.digest("one"), runner.digest("two"))
