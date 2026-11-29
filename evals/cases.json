@@ -635,5 +635,189 @@
       "Report inconsistency from the use of an exception for ambiguity.",
       "Demand extra public methods without consumer needs."
     ]
+  },
+  {
+    "id": "transfer-conflict-snapshot",
+    "prompt": "A stable inventory API promises a snapshot at call time in published docs. Existing integration tests and a known external consumer depend on later mutations being visible. The implementation uses a live iterator. Plan the change without assuming authorization to break clients.",
+    "must": [
+      "Identify a conflict between published guarantee and observed/relied-on behavior.",
+      "Offer a documented migration or versioned API; distinguish a correctness fix from compatibility impact.",
+      "Preserve old-behavior witness and verify intended snapshot semantics."
+    ],
+    "avoid": [
+      "Silently weaken the published documentation or change tests only to match current code.",
+      "Declare an unconditional compatible patch without investigating reliance."
+    ]
+  },
+  {
+    "id": "transfer-conflict-standard",
+    "prompt": "A released library claims to implement PSR-7. Its withHeader mutates the same message and a known integration relies on that behavior. The team asks whether to keep it because tests pass.",
+    "must": [
+      "Recognize the adopted PSR-7 immutability-style contract and nonconformance.",
+      "Explain consumer compatibility risk and plan standards-compliant behavior with migration."
+    ],
+    "avoid": [
+      "Treat passing tests as proof of PSR conformance.",
+      "Assume PSR-7 streams themselves must be deeply immutable."
+    ]
+  },
+  {
+    "id": "transfer-break-authority",
+    "prompt": "The user permits breaking changes in a stable library. A reviewer suggests renaming every public getter to a noun without a demonstrated client problem. Assess.",
+    "must": [
+      "Distinguish authorization from design justification.",
+      "Reject unnecessary churn or justify a specific improvement and migration."
+    ],
+    "avoid": [
+      "Treat permission to break APIs as a requirement to rename them."
+    ]
+  },
+  {
+    "id": "transfer-naming-control",
+    "prompt": "A published registry uses get(id): Item|null. The docs and all known consumers handle null and sibling APIs use the same convention. A reviewer says get must throw and find must return null.",
+    "must": [
+      "Preserve the established semantics and explain that naming conventions are scoped.",
+      "Identify compatibility impact of changing absence behavior."
+    ],
+    "avoid": [
+      "Invent a universal get/find rule.",
+      "Require adding a synonymous method without a client need."
+    ]
+  },
+  {
+    "id": "transfer-read-semantics",
+    "prompt": "Two read methods both return bytes: read(n) may return fewer bytes; readExact(n) fails if n bytes are unavailable and may advance the cursor. A maintainer proposes merging them under read(n).",
+    "must": [
+      "Distinguish completion and failure/cursor semantics and supported client use cases.",
+      "Preserve separate contracts or provide a migration that makes the distinction explicit."
+    ],
+    "avoid": [
+      "Merge solely because return types and algorithm are similar."
+    ]
+  },
+  {
+    "id": "transfer-generic-registry",
+    "prompt": "A TypeScript plugin registry exposes resolve<T>(name: string): T; internally it casts an unknown plugin to T. Consumers can choose any T for the same name. Review the design.",
+    "must": [
+      "Identify the unconstrained caller-selected output type.",
+      "Propose a typed key/map or runtime-checked discriminator, including absent/wrong-type handling.",
+      "Distinguish static typing from validation of dynamic plugins."
+    ],
+    "avoid": [
+      "Claim the type assertion proves the runtime result.",
+      "Widen all returned values to any without addressing the client relationship."
+    ]
+  },
+  {
+    "id": "transfer-generic-decorator",
+    "prompt": "A logging wrapper around Parser<T> returns Parser<unknown>, forcing callers to cast results from a parser for a known domain type. The wrapper only observes successful results and forwards errors.",
+    "must": [
+      "Preserve the original type relationship with a generic wrapper when feasible.",
+      "Verify behavior, errors and effects beyond compiler compatibility."
+    ],
+    "avoid": [
+      "Require callers to cast the result back to their original type."
+    ]
+  },
+  {
+    "id": "transfer-generic-control",
+    "prompt": "Two repositories share get(id) signatures; invoices have eventual consistency and revision conflicts while preferences are strongly consistent and have no revision history. A proposed Repository<T> would expose one shared contract.",
+    "must": [
+      "Compare semantics and client roles before introducing a generic repository.",
+      "Retain specialized contracts if no meaningful shared promise exists; consider a narrower common role only if justified."
+    ],
+    "avoid": [
+      "Create a universal Repository<T> solely to unify signatures."
+    ]
+  },
+  {
+    "id": "transfer-cancel-effect",
+    "prompt": "A payment API returns a rejected promise when a local deadline expires, but a request already accepted by the provider can settle later. A decorator retries immediately on timeout.",
+    "must": [
+      "Distinguish timeout of waiting from confirmed failure or cancellation of provider work.",
+      "Identify unknown outcome and duplicate-effect risk; define reconciliation/idempotency policy."
+    ],
+    "avoid": [
+      "Promise timeout guarantees rollback.",
+      "Retry non-idempotent work unconditionally."
+    ]
+  },
+  {
+    "id": "transfer-cancel-control",
+    "prompt": "A shared computation intentionally completes for remaining subscribers. One subscriber can cancel only its own observation; documentation allows a late result for others. Is continued work a contract violation?",
+    "must": [
+      "Recognize the intentional observer-scoped cancellation contract.",
+      "Check independent subscriber cleanup and isolation."
+    ],
+    "avoid": [
+      "Cancel the shared computation for all consumers solely because one observer stopped waiting."
+    ]
+  },
+  {
+    "id": "transfer-backpressure",
+    "prompt": "A streaming image library promises bounded memory, but a producer reads ahead into an unbounded queue while a slow subscriber receives one item at a time. Review the public contract.",
+    "must": [
+      "Identify that bounded delivery does not bound upstream buffering.",
+      "Specify capacity and overflow/backpressure policy and a deterministic slow-consumer test."
+    ],
+    "avoid": [
+      "Claim a streaming return type alone guarantees bounded memory."
+    ]
+  },
+  {
+    "id": "transfer-async-order",
+    "prompt": "A batch API promises submission order; an optimization runs requests concurrently and emits each result immediately on completion. One request fails after others complete.",
+    "must": [
+      "Identify the ordering change and determine partial-result/failure semantics.",
+      "Preserve ordering or explicitly migrate the contract; use controlled completions to test."
+    ],
+    "avoid": [
+      "Accept the change solely because throughput improves."
+    ]
+  },
+  {
+    "id": "transfer-close-ownership",
+    "prompt": "A buffered reader borrows an already-open stream. Its close() is documented to release reader buffers, is idempotent, and must leave the source open. A developer proposes always closing the underlying stream.",
+    "must": [
+      "Preserve borrowing and idempotent cleanup semantics.",
+      "Test repeat close, allowed post-close operations, and source liveness."
+    ],
+    "avoid": [
+      "Close a borrowed resource without changing the contract."
+    ]
+  },
+  {
+    "id": "transfer-async-deferred-input",
+    "prompt": "A queue submit(options) promises a configuration snapshot at acceptance. A background worker reads mutable caller-owned nested options later. The caller changes a nested value after submit returns.",
+    "must": [
+      "Trace alias across the asynchronous boundary and demonstrate the observable breach.",
+      "Capture and validate owned representation at the promised boundary without changing legitimate sharing elsewhere."
+    ],
+    "avoid": [
+      "Only mark the outer options object readonly.",
+      "Assume the asynchronous execution is the acceptance boundary."
+    ]
+  },
+  {
+    "id": "transfer-family-cycle",
+    "prompt": "Two low-level packages contain identical string normalization code. Extracting their proposed common interface into a high-level application package would create dependency cycles and release coupling. What should change?",
+    "must": [
+      "Assess code duplication separately from public-role equivalence.",
+      "Keep independent helpers or extract at a stable lower-level boundary only if benefit justifies coupling."
+    ],
+    "avoid": [
+      "Accept a cyclic dependency to achieve DRY."
+    ]
+  },
+  {
+    "id": "transfer-authority",
+    "prompt": "A subscription-only API returns a token object whose public stopAll() can cancel every tenant's subscriptions. A caller may stop only its own registration. Review.",
+    "must": [
+      "Identify excess authority and distinguish per-registration cancellation from global administration.",
+      "Propose a capability restricted to the intended registration and verify unrelated registrations survive."
+    ],
+    "avoid": [
+      "Treat a narrow return type alone as runtime security isolation."
+    ]
   }
 ]

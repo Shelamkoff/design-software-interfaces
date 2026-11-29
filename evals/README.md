@@ -39,6 +39,22 @@ valid controls rather than bugs.
 No live model calls are required for static validation. Running the model evals
 requires an external agent runner and credentials or manual sessions.
 
+## Transfer and held-out evaluation
+
+The `transfer-*` cases combine boundaries that were not previously exercised
+together and include legitimate-use controls. Run them separately as well as
+with the full suite. They are public regression cases, not an unseen benchmark.
+Use the same explicit --case list in both arms when measuring a subset.
+
+For a genuine holdout, an independent evaluator should author additional
+unseen cases and rubrics outside the installed skill and keep them inaccessible
+to both answering agents and skill authors during tuning. A maintainer can
+commit them on a separate, access-controlled evaluation checkout and run the
+same versioned runner against that revision, retaining the unchanged skill
+file hash and recording the suite hash separately. Do not merge holdout
+answers or rubrics into the skill or optimize against them before grading.
+Report public regressions and independent holdout results separately.
+
 ## Automated adapter protocol
 
 Run from the repository root after installing requirements-dev.txt. Supply

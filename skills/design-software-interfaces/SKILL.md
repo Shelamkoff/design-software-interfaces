@@ -120,26 +120,16 @@ or reconsidering these forms.
 
 ## Find state leaks and encapsulation violations
 
-Use [State-leak audit](references/state-leak-audit.md) for the complete procedure.
-
-1. Establish the promised owner, allowed mutation/observation, sharing model, and
-   lifetime. If these are unclear, report a contract gap rather than inventing a promise.
-2. Trace both directions across the boundary, through the reachable object graph
-   and underlying storage/resources: inputs, getters, collections, clones, builders,
-   closures, events, iterators, serializers, and injected/shared dependencies.
-3. Check time and scope: mutation after validation, partially initialized objects,
-   reentrant callbacks, retained work after disposal, and request/tenant state in
-   longer-lived services or caches.
-4. Demonstrate the path from an allowed external action to a broken invariant,
-   isolation rule, snapshot/lifecycle promise, or forbidden capability. Record
-   evidence, confidence, and a minimal reproduction; search matches are leads only.
-5. Repair at the responsible boundary and verify both the failure case and a
-   legitimate-use control. Preserve supported sharing, identity, and ownership.
-
-Do not equate public access, a getter, a shared entity, or a live read-only view
-with a bug. Do not equate private fields, `readonly`, `val`, a shallow copy, or a
-frozen outer object with deep immutability. Account for the actual language and
-whether protection is promised at compile time or runtime.
+Use [State-leak audit](references/state-leak-audit.md) for the complete tracing
+and verification procedure. Establish the actual ownership/authority promise;
+if unspecified, report a gap rather than inventing an invariant. Follow inbound
+and outbound aliases through nested objects, underlying storage, callbacks,
+resources, caches and lifecycle boundaries, including reentrancy and overlapping
+calls. Identify the supported client action and observable consequence before
+calling it a defect. Repair the responsible boundary and retain a legitimate-use
+control: intentional sharing, live views, ownership transfer and compile-time-only
+restrictions are not automatically violations. Private fields, readonly syntax
+and shallow copies are not proof of isolation.
 
 ## SOLID as a dependency review
 
@@ -153,32 +143,16 @@ whether protection is promised at compile time or runtime.
 
 ## Signature review policy
 
-Review independent caller decisions, semantic relationships, invalid combinations,
-and hidden dependencies. Argument count is only a diagnostic signal; the
-[signature guide](references/signatures.md) contains optional review heuristics.
-Two interchangeable primitives can be riskier than five clearly named arguments.
-
-1. Group values into a domain type when they share meaning or an invariant:
-   `Money`, `DateRange`, `PageRequest`. Do not introduce types just to lower a count.
-2. Keep clear independent inputs explicit; use precise types, names, and language
-   idioms. Do not move per-call inputs into mutable service fields, globals, or a
-   required setter sequence.
-3. Consider typed `Options` for operation settings, `Command`/`Request` for one
-   action's data, and `Config` for instance configuration. Keep these distinct
-   from injected services.
-4. When parameters select different operations, consider separate methods, an
-   enum/discriminated union, or a strategy. Choose the simplest sufficient form;
-   a genuine binary value can appropriately be boolean.
-5. For many constructor services, inspect responsibilities and cohesive behavioral
-   groups. `DependencyBag`, `AppContext`, and containers do not reduce coupling
-   by hiding it. Preserve justified explicit orchestration.
-6. Consider builders for genuinely staged construction. Validate the resulting
-   object before use, document reuse/ownership, and do not require a builder for
-   three straightforward named arguments.
-
-Check required fields, defaults, combinations, validation, mutability, copying,
-and compatibility for every parameter object. A bag of twenty unrelated fields
-still leaves the client with twenty independent decisions.
+Use [Signatures](references/signatures.md) to review meaning, names, units,
+independent decisions, valid combinations and dependency roles. Argument
+count is a signal, not a refactoring threshold. Group only cohesive values
+or related options; keep required inputs explicit. Distinguish value objects,
+operation requests/options, instance config and injected services. Use
+enums, separate operations or strategies when a flag selects distinct behavior;
+retain genuine binary values. Do not conceal coupling in dependency bags
+or shared mutable fields; builders need a real staged-construction benefit.
+Check defaults, validation, ownership, compatibility and actual call sites.
+For typed relationships and substitution see [Generic contracts](references/generic-contracts.md).
 
 ## Design or audit a sufficient API
 

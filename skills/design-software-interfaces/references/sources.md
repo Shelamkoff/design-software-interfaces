@@ -1,8 +1,9 @@
 # Primary Sources and Applicability
 
 Source baseline reviewed: **2026-11-22**. PHP property/clone rules,
-TypeScript strict function variance and SemVer release guidance rechecked:
-**2026-11-29**. Recheck version-dependent sources when used.
+TypeScript strict function variance, SemVer release guidance, TypeScript/PHPStan
+generics and Reactive Streams references rechecked: **2026-11-29**.
+Recheck version-dependent sources when used.
 
 **Status of rules.** Apply PSR and SemVer requirements within a project's declared
 adoption of the relevant specification; distinguish `MUST`, `SHOULD`, and `MAY`.
@@ -22,6 +23,8 @@ synthesis unless explicitly attributed. Do not present them as universal standar
 - Kotlin and API evolution: [S22 Compatibility](#s22), [S23 Visibility/properties](#s23), [S24 Functions](#s24), [S25 SemVer](#s25), [S26 .NET parameters](#s26), [S31 LocalDate](#s31), [S36 Collections/copy](#s36), [S48 Copy visibility](#s48).
 - Architecture and behavior: [S27 Role Interface](#s27), [S28 Service Layer](#s28), [S29 Transaction Script](#s29), [S30 CQS/CQRS](#s30), [S32 Ports and Adapters](#s32), [S33 Outbox](#s33).
 - Ownership and lifecycle: [S37 CERT mutable inputs/outputs](#s37), [S38 Constructor escape](#s38), [S40 DI lifetimes](#s40).
+- Equality and ordering: [S49 Object](#s49), [S50 Comparator](#s50).
+- Generics and async: [S51 TypeScript generics](#s51), [S52 PHPStan generics](#s52), [S53 Reactive Streams](#s53).
 
 ## S01
 

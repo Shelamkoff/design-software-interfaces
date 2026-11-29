@@ -203,5 +203,65 @@
     "id": "T41",
     "query": "Generate a mock screenshot of the application's user interface.",
     "should_trigger": false
+  },
+  {
+    "id": "T42",
+    "query": "A Vue component exposes an imperative focus method and emits an event after disposal. Review its public lifecycle and event contract.",
+    "should_trigger": true
+  },
+  {
+    "id": "T43",
+    "query": "Change the type of a plugin resolver so each typed key returns its corresponding implementation.",
+    "should_trigger": true
+  },
+  {
+    "id": "T44",
+    "query": "An async export times out after the remote service may already have committed; design the retry contract.",
+    "should_trigger": true
+  },
+  {
+    "id": "T45",
+    "query": "Проверь контракт отмены фоновой задачи и поведение при переполнении очереди.",
+    "should_trigger": true
+  },
+  {
+    "id": "T46",
+    "query": "An API documents an immutable snapshot but its published integration tests expect a live view. Resolve the disagreement.",
+    "should_trigger": true
+  },
+  {
+    "id": "T47",
+    "query": "Review whether these generic reader and writer types are substitutable in Kotlin.",
+    "should_trigger": true
+  },
+  {
+    "id": "T48",
+    "query": "Should get() be renamed to find() if existing clients already expect a nullable value?",
+    "should_trigger": true
+  },
+  {
+    "id": "T49",
+    "query": "Run the existing TypeScript unit tests without changing or reviewing any interfaces.",
+    "should_trigger": false
+  },
+  {
+    "id": "T50",
+    "query": "Explain Kotlin generic syntax using a simple example, without designing or auditing an API.",
+    "should_trigger": false
+  },
+  {
+    "id": "T51",
+    "query": "Make a Vue button's background blue using the existing design token; preserve props, events and behavior.",
+    "should_trigger": false
+  },
+  {
+    "id": "T52",
+    "query": "Summarize the existing API documentation for a changelog; do not redesign or evaluate the contracts.",
+    "should_trigger": false
+  },
+  {
+    "id": "T53",
+    "query": "Update an existing PHP function's docblock spelling only; preserve all semantics.",
+    "should_trigger": false
   }
 ]
