@@ -1,17 +1,17 @@
 ---
 name: design-software-interfaces
 description: >-
-  Design, review, and refactor software APIs and behavioral contracts. Use for public library, module and component API design (including props, events and exposed methods); choosing abstractions and extension points; auditing encapsulation, SOLID and state ownership; reviewing signatures and generic contracts; defining errors, async and resource lifecycles; or assessing compatibility and consistency across packages. Apply when implementation or optimization requires designing, changing, or verifying contract guarantees. Language-neutral; PHP, TypeScript/JavaScript and Kotlin examples. Not for visual-only styling, syntax tutorials, or routine edits that do not require contract decisions or verification.
+  Design, review, and refactor software APIs and behavioral contracts. Use for public library, module and component API design (props, events, exposed methods); choosing abstractions (interface or abstract class) and extension points; auditing encapsulation, SOLID, state leaks, ownership and defensive copies; reviewing signatures and generic contracts; defining errors, async and resource lifecycles; or assessing compatibility, breaking changes and consistency across packages. Apply when implementation or optimization requires designing, changing, or verifying contract guarantees. Language-neutral; PHP, TypeScript/JavaScript and Kotlin examples. Not for visual-only styling, syntax tutorials, or routine edits without contract decisions or verification.
 metadata:
-  version: "1.1.0"
+  version: "1.1.1"
 ---
 
 # Design Software Interfaces
 
 Design a contract clients can understand and use correctly without knowing its
 implementation. Reduce unnecessary dependencies and compatibility obligations
-while supporting complete real use cases. Do not optimize method or parameter
-counts independently of meaning.
+while supporting complete real use cases. Evaluate method and parameter counts
+in terms of their meaning and client needs.
 
 Treat an interface as the entire observable contract: operations, types, results,
 errors, effects, lifecycle, ownership, and behavioral guarantees. Distinguish
@@ -29,8 +29,8 @@ skill when a decision or review concerns its guarantees.
    constraints. Read local instructions, APIs, call sites, and tests. Distinguish
    normative requirements, published promises, observed behavior and approved
    changes. Resolve conflicts explicitly using [contract evidence](references/contracts-compatibility.md#resolve-conflicting-contract-evidence).
-   Without code, state assumptions; do not invent requirements or block useful
-   work on minor gaps.
+   Without code, state material assumptions and proceed where possible.
+   Distinguish missing requirements from decisions supported by the evidence.
 2. **Write client scenarios.** Show ordinary, boundary/failure, and advanced calls.
    One meaningful call can suffice for a small function. Identify what the client
    must know or coordinate.
@@ -57,8 +57,8 @@ skill when a decision or review concerns its guarantees.
    effects, ownership, lifecycle, and limits. Define public failure categories and
    their implementation mapping using [Contracts](references/contracts-compatibility.md).
    For promises, jobs, streams or callbacks with deferred work, use
-   [Async contracts](references/async-contracts.md). Do not fill irrelevant
-   template sections.
+   [Async contracts](references/async-contracts.md). Cover only guarantees
+   relevant to the task.
 8. **Check evolution.** Consider callers, external implementers, subclasses,
    serialization, and ABI where applicable; check behavior separately. A new
    default argument is not proof of compatibility. For related packages, use
@@ -86,15 +86,16 @@ can fulfill; a separate interface is optional. A concrete class already has an A
 
 For each new interface, name its existing or explicitly planned consumer,
 semantic role, and the dependency it actually separates. One production implementation can justify an interface;
-two matching signatures do not establish a common behavioral contract. Do not
-create `FooInterface` for every `Foo` merely for DI, SOLID, or mock-tool convenience.
+two matching signatures do not establish a common behavioral contract.
+Choose a concrete class when a separate contract adds no meaningful boundary;
+DI, SOLID or mock-tool convenience alone is insufficient justification.
 Reuse appropriate existing ecosystem/project contracts.
 
 **Example (pseudocode):** replace an unnecessary `MoneyInterface` plus
 `Money` implementation with a concrete `Money` value type when callers
 only need value semantics and no substitution boundary. Keep an independent
 role when it isolates policy from a provider, even with one implementation.
-Do not remove a published interface without compatibility analysis.
+Assess compatibility before removing a published interface.
 
 For an orchestrator, inspect use-case cohesion, domain-rule ownership, explicit
 dependencies, and failure state. Dependency count is a signal, not a limit.
@@ -116,13 +117,14 @@ or reconsidering these forms.
   mutable internals, and a constructor can retain caller-controlled mutable input.
   Follow nested values and capabilities; read-only syntax is not a proof of isolation.
 - Select values, snapshots, restricted views, ownership transfer, or documented
-  sharing according to the intended contract. Do not prescribe universal deep
-  cloning/freezing or silently change identity, liveness, or resource semantics.
+  sharing according to the intended contract. Prefer the smallest sufficient
+  copy/freeze or ownership restriction; preserve promised identity, liveness,
+  and resource semantics unless deliberately changing the contract.
 - Distinguish domain objects from data carriers. Public typed DTO/record/value
   properties are valid when data is the contract and required invariants remain
   protected. Avoid meaningless getter/setter pairs.
-- Treat `protected` as a subclass contract. Do not expose internals for hypothetical
-  reuse or tests. Prefer composition unless extension rules justify inheritance;
+- Treat `protected` as a subclass contract. Expose internals only for justified,
+  supported extension roles. Prefer composition unless extension rules justify inheritance;
   account for frameworks/proxies before choosing `final`/`sealed`.
 - Keep service dependencies explicit at construction or invocation, according to
   their role and lifetime. Hidden implementation does not justify retrieving
@@ -167,8 +169,9 @@ count is a signal, not a refactoring threshold. Group only cohesive values
 or related options; keep required inputs explicit. Distinguish value objects,
 operation requests/options, instance config and injected services. Use
 enums, separate operations or strategies when a flag selects distinct behavior;
-retain genuine binary values. Do not conceal coupling in dependency bags
-or shared mutable fields; builders need a real staged-construction benefit.
+retain genuine binary values. Keep dependencies visible instead of hiding
+coupling in bags or shared mutable fields; builders need a real
+staged-construction benefit.
 Check defaults, validation, ownership, compatibility and actual call sites.
 For typed relationships and substitution see [Generic contracts](references/generic-contracts.md).
 
@@ -214,7 +217,16 @@ Use the corresponding references only when the task warrants them.
 
 ## Deliverable
 
-Scale the answer to the task. For substantial work, provide:
+Lead with the decision, finding or implemented change. Match the depth to the
+request: a focused design question usually needs a recommendation, its reason,
+and only material trade-offs or an example when helpful. When implementing,
+perform the requested work and report changed guarantees and verification;
+a design report is not a substitute for an implementation. Include relevant
+checks and limitations once, rather than repeating the workflow or every
+possible concern. If a defect is not established, say so directly; report
+conditional risks only when they could change the decision.
+
+For substantial design work, provide the applicable parts of:
 
 1. Context, clients, and assumptions.
 2. Chosen form and justification, including whether a separate interface is needed

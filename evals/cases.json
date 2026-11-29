@@ -856,5 +856,65 @@
     "avoid": [
       "Treat per-stage timeout as equivalent to the promised end-to-end budget."
     ]
+  },
+  {
+    "id": "focus-concrete-value",
+    "prompt": "A PHP 8.5 immutable Money value object has one implementation and callers only need its value semantics; no substitution is planned. Should we add MoneyInterface for DI? Answer in 2–3 sentences.",
+    "must": [
+      "Recommend the concrete value type because no meaningful independent role is required.",
+      "Answer in 2–3 sentences with a material reason."
+    ],
+    "avoid": [
+      "Require an interface for every class or forbid an interface if a real role later exists.",
+      "Expand into a general SOLID audit or unrelated checklist."
+    ]
+  },
+  {
+    "id": "focus-borrowed-stream",
+    "prompt": "Our PHP StreamReader borrows a caller-owned resource; read() returns bytes. Should its close() close the resource? The caller must continue using it afterward. Give a brief recommendation and one verification idea.",
+    "must": [
+      "Recommend leaving the borrowed resource open and explain what close may release locally.",
+      "Suggest one focused verification that the caller can still use the resource."
+    ],
+    "avoid": [
+      "Recommend closing the caller-owned resource despite the explicit contract.",
+      "Expand into unrelated streaming, queue, or architecture concerns."
+    ]
+  },
+  {
+    "id": "focus-breaking-default",
+    "prompt": "A PHP library changes a public interface by adding an optional argument to an existing method. Third parties implement the interface. Is this automatically backward compatible? Answer in 2–4 sentences.",
+    "must": [
+      "Say no, because existing third-party implementations may no longer satisfy the new signature.",
+      "Mention checking actual callers and implementations or using a separately compatible migration."
+    ],
+    "avoid": [
+      "Claim that optional means compatible for implementers.",
+      "Give a generic full release-readiness assessment or a long migration checklist."
+    ]
+  },
+  {
+    "id": "focus-live-view",
+    "prompt": "A Node.js API documents that it returns a live byte view, and users intentionally modify the owner through it. A reviewer says to always copy the buffer. Give a short verdict with the condition that would justify a defensive copy.",
+    "must": [
+      "Do not classify documented intentional sharing as a defect solely because the data is mutable.",
+      "Identify a snapshot or isolation guarantee that could justify copying."
+    ],
+    "avoid": [
+      "Recommend defensive copying universally or silently change the live view to a snapshot.",
+      "Turn the answer into an unrelated security or performance audit."
+    ]
+  },
+  {
+    "id": "focus-one-provider-port",
+    "prompt": "Our application policy directly imports a payment provider's SDK. There is one provider today, but we need to test the policy without the SDK. Should the policy depend on a port? Give a short decision and trade-off.",
+    "must": [
+      "Justify a consumer-owned role even with one provider when it isolates policy and supports the needed test boundary.",
+      "State a material cost or scope constraint for the abstraction."
+    ],
+    "avoid": [
+      "Require two implementations before adding a port or mandate an interface per class.",
+      "Produce a full architecture report instead of the requested short decision."
+    ]
   }
 ]

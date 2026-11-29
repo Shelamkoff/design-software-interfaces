@@ -200,8 +200,10 @@ method syntax.
 ## JavaScript: buffer views, copies, and shared storage
 
 Object identity alone cannot establish storage isolation. Node.js `Buffer.slice()`
-shares bytes, unlike ordinary typed-array `slice()`; `subarray()` is also a view
-[S41](sources.md#s41). `structuredClone()` of shared memory preserves shared bytes
+shares bytes, unlike ordinary typed-array `slice()`. Node.js deprecated the
+Buffer method in 16.15.0/17.5.0; prefer `subarray()` for intentional sharing
+and an explicit copy for independence [S41](sources.md#s41). The example retains
+the deprecated method as a legacy-behavior probe, not a recommended new API. `structuredClone()` of shared memory preserves shared bytes
 even through distinct wrapper objects [S42](sources.md#s42). This complete Node.js
 example checks the observable behavior:
 
@@ -212,7 +214,7 @@ import { Buffer } from "node:buffer";
 
 const owner = Buffer.alloc(2);
 owner.set([3, 5]);
-const view = owner.slice(); // A view, despite the method name.
+const view = owner.slice(); // Deprecated; intentional legacy view probe.
 assert.notEqual(view, owner);
 view[0] = 9;
 assert.equal(owner[0], 9);
@@ -221,7 +223,9 @@ const copy = new Uint8Array(owner); // Copy this byte view into independent stor
 copy[0] = 1;
 assert.equal(owner[0], 9);
 
-const narrowView = owner.subarray(1, 2);
+const narrowView = owner.subarray(1, 2); // Preferred API for an intentional view.
+narrowView[0] = 6;
+assert.equal(owner[1], 6); // A view still shares storage.
 new Uint8Array(narrowView.buffer)[owner.byteOffset] = 7;
 assert.equal(owner[0], 7); // Access beyond narrowView's visible range.
 

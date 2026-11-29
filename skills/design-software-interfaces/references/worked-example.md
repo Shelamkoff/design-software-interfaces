@@ -206,8 +206,14 @@ Shared source checks: bounded reads, partial final read, repeat EOF, invalid
 size without cursor advancement, and identical record parsing. Parser checks:
 empty input, malformed and oversized records, missing LF, chunk boundary,
 partial results before failure, deferred I/O failure, no eager read, and
-early termination without closing the borrowed stream. The development runner
-extracts this example and exercises those scenarios.
+early termination without closing the borrowed stream.
+
+Use these scenarios to verify an implementation. The
+[source repository's development runner](https://github.com/Shelamkoff/design-software-interfaces/blob/master/tests/check_examples.py)
+extracts this example and exercises them; the installable skill intentionally
+does not include that runner or the repository tests. For independent
+verification, use the matching source revision and its
+[development check instructions](https://github.com/Shelamkoff/design-software-interfaces#development-checks).
 
 If a future client needs another encoding, resumption, or nonblocking I/O,
 first establish the changed contract; do not silently reinterpret EOF or

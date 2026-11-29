@@ -323,5 +323,45 @@
     "id": "T65",
     "query": "Design the props, events and exposed methods of a Vue component and define what happens to pending work when it is unmounted.",
     "should_trigger": true
+  },
+  {
+    "id": "T66",
+    "query": "Есть утечка состояния: геттер возвращает внутренний изменяемый объект. Нужна ли защитная копия?",
+    "should_trigger": true
+  },
+  {
+    "id": "T67",
+    "query": "Is a defensive copy needed here or is this an intentionally shared live view?",
+    "should_trigger": true
+  },
+  {
+    "id": "T68",
+    "query": "Это breaking change для сторонних реализаций интерфейса?",
+    "should_trigger": true
+  },
+  {
+    "id": "T69",
+    "query": "Интерфейс или абстрактный класс? Нужен ли общий контракт для этих двух реализаций?",
+    "should_trigger": true
+  },
+  {
+    "id": "T70",
+    "query": "Translate 'state leak', 'defensive copy' and 'breaking change' into Russian without reviewing code.",
+    "should_trigger": false
+  },
+  {
+    "id": "T71",
+    "query": "Rename a private helper named defensiveCopy without changing any behavior or public contracts.",
+    "should_trigger": false
+  },
+  {
+    "id": "T72",
+    "query": "Summarize the already approved breaking-change list for release notes; do not assess or redesign the API.",
+    "should_trigger": false
+  },
+  {
+    "id": "T73",
+    "query": "Покажи синтаксис объявления интерфейса и абстрактного класса в PHP, без выбора архитектуры.",
+    "should_trigger": false
   }
 ]

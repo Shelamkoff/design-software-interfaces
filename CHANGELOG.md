@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.1 — 2026-11-29
+
+- Clarified that the worked example's verification runner belongs to the source
+  repository, not the installable distribution.
+- Documented the deprecated Node.js Buffer slice operation as a deliberate
+  legacy-behavior probe and extended the subarray sharing check.
+- Preserved working original SOLID sources and stable bibliography identifiers;
+  normalized bibliography formatting.
+- Added natural-language contract triggers and paired negative controls.
+- Clarified response scope, retained substantive safeguards, and added five
+  focused-answer calibration cases. Real-agent evaluations remain unexecuted.
+
 ## 1.1.0 — 2026-11-29
 
 First explicitly numbered release of the skill. The preceding unversioned

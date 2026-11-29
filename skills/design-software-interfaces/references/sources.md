@@ -3,7 +3,11 @@
 Source baseline reviewed: **2026-11-22**. PHP property/clone rules,
 TypeScript strict function variance, SemVer release guidance, TypeScript/PHPStan
 generics and Reactive Streams references rechecked: **2026-11-29**.
-Recheck version-dependent sources when used.
+The original S05–S07 PDFs and the Node.js Buffer deprecation guidance were
+also rechecked on **2026-11-29**. Recheck version-dependent sources when used.
+
+Source identifiers are stable across revisions; S26 was retired rather than
+renumbering existing citations.
 
 **Status of rules.** Apply PSR and SemVer requirements within a project's declared
 adoption of the relevant specification; distinguish `MUST`, `SHOULD`, and `MAY`.
@@ -425,11 +429,14 @@ container enforces .NET's registrations or scope-validation behavior.
 **Node.js — Buffer.** Official runtime documentation:
 [buffers and typed arrays](https://nodejs.org/api/buffer.html#buffers-and-typedarrays),
 [underlying buffer](https://nodejs.org/api/buffer.html#bufbuffer),
-[buffer views](https://nodejs.org/api/buffer.html#static-method-bufferfromarraybuffer-byteoffset-length).
+[buffer views](https://nodejs.org/api/buffer.html#static-method-bufferfromarraybuffer-byteoffset-length),
+[deprecated slice](https://nodejs.org/api/buffer.html#bufslicestart-end),
+[subarray](https://nodejs.org/api/buffer.html#bufsubarraystart-end).
 
 Distinguish byte copies from views and inspect the selected overload. `Buffer.slice()`
-shares storage; `.buffer` may expose more memory than the visible range. Pooled
-allocations require care when reasoning about independent ownership.
+shares storage and is deprecated; `subarray()` is the recommended view API,
+not a copying operation. `.buffer` may expose more memory than the visible
+range. Pooled allocations require care when reasoning about independent ownership.
 
 ## S42
 
@@ -534,6 +541,7 @@ be total; explicitly represent partial ordering when the domain needs it.
 
 **TypeScript Handbook: Generics.** Official language/toolchain guidance:
 [generics and variance](https://www.typescriptlang.org/docs/handbook/2/generics.html).
+
 Variance annotations describe structural variance; they do not change all
 structural comparisons. Apply to the selected TypeScript compiler, not to
 nominal languages.
@@ -542,6 +550,7 @@ nominal languages.
 
 **PHPStan: Generics by Examples.** Analyzer-specific documentation:
 [examples and bounds](https://phpstan.org/blog/generics-by-examples).
+
 PHPDoc templates preserve relationships for static analysis; they do not add
 runtime PHP generics. Verify the project's analyzer and version.
 
@@ -549,6 +558,7 @@ runtime PHP generics. Verify the project's analyzer and version.
 
 **Reactive Streams for the JVM.** Adopted protocol specification:
 [Reactive Streams specification](https://github.com/reactive-streams/reactive-streams-jvm).
+
 Provides normative requirements on demand, signal ordering and cancellation
 for conforming implementations. The bounded-work and lifecycle checklist
 is a synthesis; do not transfer specific Reactive Streams requirements to

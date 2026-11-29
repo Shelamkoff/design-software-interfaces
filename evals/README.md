@@ -39,6 +39,16 @@ valid controls rather than bugs.
 No live model calls are required for static validation. Running the model evals
 requires an external agent runner and credentials or manual sessions.
 
+### Focused-answer calibration
+
+The five `focus-*` cases exercise common narrow design questions and specify a
+short response. Use them for a quick paired smoke evaluation before a larger
+run. Grade the contract decision and the requested response depth separately
+using their must/avoid criteria; an answer that is short but wrong, or correct
+but ignores the explicit request for brevity, does not pass. These public cases
+are calibration inputs, not proof of real-agent effectiveness. A separate
+evaluation on real project tasks and fresh agents is still needed.
+
 ## Transfer and held-out evaluation
 
 The `transfer-*` cases combine boundaries that were not previously exercised
