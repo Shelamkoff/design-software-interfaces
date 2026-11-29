@@ -133,7 +133,7 @@ The entry point is [SKILL.md](skills/design-software-interfaces/SKILL.md). Addit
 
 ## Development checks
 
-From the repository root, with Python 3.9 or later:
+From the repository root, with Python 3.10 or later:
 
 ```sh
 python -m pip install -r requirements-dev.txt
@@ -142,8 +142,13 @@ python -m unittest discover -s tests
 python tests/check_examples.py
 ```
 
-The first command installs the YAML parser; the structural validator checks
-skill metadata, Markdown references, example IDs, and evaluation fixtures.
+The first command installs development-only YAML and CommonMark parsers; the
+structural validator checks skill metadata, Markdown links and images (including
+reference links), installation boundaries, fenced examples, and evaluation fixtures.
+Use an example marker immediately before every executable PHP, TypeScript,
+JavaScript or Kotlin fence; optional fence info attributes are supported.
+Pseudocode should use a text fence. External URLs and raw HTML links are not
+checked.
 The unit tests exercise the validators themselves. The example runner extracts
 the actual fenced code from the skill, compiles or executes it, and checks
 relevant behavior. Unexpected runtime diagnostics on stderr fail a check;

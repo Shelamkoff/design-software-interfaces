@@ -7,16 +7,15 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 import yaml
+from markdown_it import MarkdownIt
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "design-software-interfaces"
-EXAMPLE = re.compile(
-    r"^<!-- example: ([a-z0-9-]+) -->\n"
-    r"^\x60\x60\x60(php|ts|javascript|kotlin)\n(.*?)^\x60\x60\x60[ \t]*$",
-    re.M | re.S,
-)
-FENCE = re.compile(r"^\x60\x60\x60[^\n]*\n.*?^\x60\x60\x60[ \t]*$", re.M | re.S)
-EXECUTABLE = re.compile(r"^\x60\x60\x60(?:php|ts|javascript|kotlin)[ \t]*$", re.M)
+MARKDOWN = MarkdownIt("commonmark").enable("table")
+EXAMPLE_ID = re.compile(r"<!-- example: ([a-z0-9-]+) -->")
+LANGUAGES = {"php": "php", "ts": "ts", "typescript": "ts",
+             "js": "javascript", "javascript": "javascript",
+             "kt": "kotlin", "kotlin": "kotlin"}
 
 
 def require(condition: bool, message: str) -> None:
@@ -24,18 +23,35 @@ def require(condition: bool, message: str) -> None:
         raise ValueError(message)
 
 
+def fenced_language(info: str) -> str | None:
+    # Accept plain language names, optional info attributes, and {.lang ...}.
+    match = re.match(r"^\s*(?:\{\s*\.)?([A-Za-z][\w+-]*)(?=\s|}|$)", info)
+    return LANGUAGES.get(match.group(1).lower()) if match else None
+
+
 def load_examples() -> dict[str, tuple[str, str]]:
     result = {}
     for path in sorted(SKILL.rglob("*.md")):
-        source = path.read_text(encoding="utf-8")
-        matches = list(EXAMPLE.finditer(source))
-        require(len(matches) == len(EXECUTABLE.findall(source)),
-                f"Unmarked executable example in {path.relative_to(ROOT)}")
-        for match in matches:
-            key, language, code = match.groups()
+        tokens = MARKDOWN.parse(path.read_text(encoding="utf-8"))
+        markers = {}
+        for token in tokens:
+            if token.type == "html_block":
+                match = EXAMPLE_ID.fullmatch(token.content.strip())
+                if match:
+                    markers[token.map[1]] = match.group(1)
+        for token in tokens:
+            if token.type != "fence":
+                continue
+            language = fenced_language(token.info)
+            if language is None:
+                continue
+            key = markers.pop(token.map[0], None)
+            require(key is not None,
+                    f"Unmarked executable example in {path.relative_to(ROOT)}:{token.map[0] + 1}")
             require(key not in result, f"Duplicate example ID: {key}")
-            require(bool(code.strip()), f"Empty example: {key}")
-            result[key] = (language, code)
+            require(bool(token.content.strip()), f"Empty example: {key}")
+            result[key] = (language, token.content)
+        require(not markers, f"Unused example marker in {path.relative_to(ROOT)}")
     require(bool(result), "No executable examples found")
     return result
 
@@ -113,12 +129,34 @@ def validate_metadata() -> None:
 def heading_anchors(source: str) -> set[str]:
     counts = {}
     anchors = set()
-    for title in re.findall(r"^#{1,6}\s+(.+?)\s*$", FENCE.sub("", source), re.M):
+    tokens = MARKDOWN.parse(source)
+    for index, token in enumerate(tokens):
+        if token.type != "heading_open":
+            continue
+        inline = tokens[index + 1]
+        title = "".join(child.content if child.type in ("text", "code_inline", "image")
+                        else " " if child.type in ("softbreak", "hardbreak") else ""
+                        for child in inline.children or [])
         slug = re.sub(r"[^\w\s-]", "", title.lower()).replace(" ", "-")
         count = counts.get(slug, 0)
-        anchors.add(slug if count == 0 else f"{slug}-{count}")
+        candidate = slug if count == 0 else f"{slug}-{count}"
+        while candidate in anchors:
+            count += 1
+            candidate = f"{slug}-{count}"
+        anchors.add(candidate)
         counts[slug] = count + 1
     return anchors
+
+
+def markdown_links(source: str):
+    for token in MARKDOWN.parse(source):
+        if token.type != "inline":
+            continue
+        for child in token.children or []:
+            if child.type == "link_open":
+                yield child.attrGet("href")
+            elif child.type == "image":
+                yield child.attrGet("src")
 
 
 def validate_links() -> int:
@@ -126,13 +164,16 @@ def validate_links() -> int:
              *sorted(SKILL.rglob("*.md"))]
     checked = 0
     for path in files:
-        content = FENCE.sub("", path.read_text(encoding="utf-8"))
-        for target in re.findall(r"\[[^\]\n]+\]\(([^)\s]+)\)", content):
+        # The installable skill must not depend on repository-only files.
+        boundary = SKILL.resolve() if path.is_relative_to(SKILL) else ROOT.resolve()
+        require(path.resolve().is_relative_to(boundary), f"Markdown file escapes boundary: {path}")
+        for target in markdown_links(path.read_text(encoding="utf-8")):
             url = urlsplit(target)
             if url.scheme or url.netloc:
                 continue  # Offline check intentionally excludes external availability.
             dest = (path.parent / unquote(url.path)).resolve() if url.path else path.resolve()
-            require(dest.is_relative_to(ROOT), f"Link escapes repository: {path}: {target}")
+            require(dest.is_relative_to(boundary),
+                    f"Link escapes document boundary: {path.relative_to(ROOT)}: {target}")
             require(dest.exists(), f"Broken local link: {path.relative_to(ROOT)}: {target}")
             if url.fragment:
                 require(dest.is_file() and dest.suffix.lower() == ".md"
@@ -146,9 +187,37 @@ def nonempty_text(value: object) -> bool:
     return isinstance(value, str) and bool(value.strip())
 
 
+def unique_json_object(pairs):
+    result = {}
+    for key, value in pairs:
+        require(key not in result, f"Duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
+def reject_json_constant(value):
+    raise ValueError(f"Invalid JSON constant: {value}")
+
+
+def read_json(path: Path):
+    return json.loads(path.read_text(encoding="utf-8"),
+                      object_pairs_hook=unique_json_object,
+                      parse_constant=reject_json_constant)
+
+
+def resolve_fixture(name: str) -> Path:
+    require(nonempty_text(name) and not Path(name).is_absolute()
+            and "\\" not in name and not re.match(r"^[A-Za-z]:", name)
+            and ".." not in Path(name).parts, f"Invalid fixture path: {name}")
+    folder = (ROOT / "evals" / "fixtures").resolve()
+    path = (ROOT / "evals" / name).resolve()
+    require(path.is_relative_to(folder) and path.is_file(), f"Missing or external fixture: {name}")
+    return path
+
+
 def validate_evals() -> tuple[int, int]:
-    triggers = json.loads((ROOT / "evals" / "triggers.json").read_text(encoding="utf-8"))
-    cases = json.loads((ROOT / "evals" / "cases.json").read_text(encoding="utf-8"))
+    triggers = read_json(ROOT / "evals" / "triggers.json")
+    cases = read_json(ROOT / "evals" / "cases.json")
     for label, entries in (("triggers", triggers), ("cases", cases)):
         require(isinstance(entries, list) and bool(entries)
                 and all(isinstance(entry, dict) for entry in entries), f"Invalid {label}")
@@ -160,13 +229,23 @@ def validate_evals() -> tuple[int, int]:
     require({t["should_trigger"] for t in triggers} == {True, False},
             "Trigger set must have positive and negative controls")
     require(len({t["query"] for t in triggers}) == len(triggers), "Duplicate trigger queries")
+    fixtures = set()
     for case in cases:
         require(nonempty_text(case.get("prompt")), f"Missing prompt: {case['id']}")
+        if "fixture" in case:
+            fixture = resolve_fixture(case["fixture"])
+            require(fixture.read_text(encoding="utf-8").strip(), f"Empty fixture: {fixture.name}")
+            fixtures.add(fixture)
         for key in ("must", "avoid"):
             values = case.get(key)
             require(isinstance(values, list) and bool(values) and all(nonempty_text(v) for v in values)
                     and len(set(values)) == len(values), f"Invalid {key}: {case['id']}")
-    require(len({c["prompt"] for c in cases}) == len(cases), "Duplicate behavioral prompts")
+    require(len({(c["prompt"], c.get("fixture")) for c in cases}) == len(cases),
+            "Duplicate behavioral inputs")
+    folder = ROOT / "evals" / "fixtures"
+    if folder.exists():
+        require(fixtures == {path.resolve() for path in folder.rglob("*") if path.is_file()},
+                "Unreferenced fixture file")
     return len(triggers), len(cases)
 
 

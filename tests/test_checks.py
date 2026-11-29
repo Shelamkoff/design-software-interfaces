@@ -100,5 +100,81 @@ class MetadataTests(unittest.TestCase):
             validate.validate_metadata()
 
 
+class ContentTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.skill = self.root / "skills" / "test-skill"
+        self.skill.mkdir(parents=True)
+        (self.root / "evals").mkdir()
+        (self.root / "evals" / "README.md").write_text("# Evals\n", encoding="utf-8")
+        (self.root / "README.md").write_text("# Repository\n", encoding="utf-8")
+        self.file = self.skill / "SKILL.md"
+        for name, value in (("ROOT", self.root), ("SKILL", self.skill)):
+            patcher = patch.object(validate, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def write(self, source):
+        self.file.write_text(source, encoding="utf-8")
+
+    def test_skill_cannot_link_to_repo_only_file(self):
+        self.write("[Outside](../../README.md)\n")
+        with self.assertRaisesRegex(ValueError, "escapes document boundary"):
+            validate.validate_links()
+
+    def test_reference_link_is_checked(self):
+        self.write("[Missing][id]\n\n[id]: missing.md\n")
+        with self.assertRaisesRegex(ValueError, "Broken local link"):
+            validate.validate_links()
+
+    def test_internal_reference_and_repo_link_pass(self):
+        self.write("# Local\n\n[Local](#local)\n")
+        (self.root / "README.md").write_text("[Skill](skills/test-skill/SKILL.md)\n", encoding="utf-8")
+        self.assertEqual(validate.validate_links(), 2)
+
+    def test_unmarked_fence_attributes_fail(self):
+        self.write("<!-- example: good -->\n~~~php\n<?php\n~~~\n\n"
+                   "~~~php title=\"example\"\nnot php\n~~~\n")
+        with self.assertRaisesRegex(ValueError, "Unmarked executable example"):
+            validate.load_examples()
+
+    def test_marked_fence_with_alias_and_attributes(self):
+        self.write("<!-- example: probe -->\n~~~typescript title=\"probe\"\nconst a = 1;\n~~~\n")
+        self.assertEqual(validate.load_examples(), {"probe": ("ts", "const a = 1;\n")})
+
+    def test_nested_executable_fence_requires_marker(self):
+        self.write("<!-- example: good -->\n~~~php\n<?php\n~~~\n\n"
+                   "> ~~~js\n> broken(\n> ~~~\n")
+        with self.assertRaisesRegex(ValueError, "Unmarked executable example"):
+            validate.load_examples()
+
+    def test_orphan_marker_fails(self):
+        self.write("<!-- example: orphan -->\n~~~text\nnot executable\n~~~\n")
+        with self.assertRaisesRegex(ValueError, "Unused example marker"):
+            validate.load_examples()
+
+    def test_duplicate_json_keys_fail(self):
+        path = self.root / "evals" / "test.json"
+        path.write_text('{"should_trigger": false, "should_trigger": true}', encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Duplicate JSON key"):
+            validate.read_json(path)
+
+    def test_non_json_constant_fails(self):
+        path = self.root / "evals" / "test.json"
+        path.write_text('{"value": NaN}', encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Invalid JSON constant"):
+            validate.read_json(path)
+
+    def test_fixture_cannot_escape(self):
+        with self.assertRaisesRegex(ValueError, "Invalid fixture path"):
+            validate.resolve_fixture("../README.md")
+
+    def test_fixture_must_be_under_fixtures(self):
+        with self.assertRaisesRegex(ValueError, "Missing or external fixture"):
+            validate.resolve_fixture("README.md")
+
+
 if __name__ == "__main__":
     unittest.main()
