@@ -1,0 +1,164 @@
+"""Compare evaluation results without confusing execution with model quality."""
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+from pathlib import Path
+
+from run import ROOT, canonical_json, digest, provenance, tasks
+from validate import parse_json, read_json, require
+
+
+def key(row):
+    return row["id"], row["trial"]
+
+
+def model_config(result):
+    return {name: result[name] for name in ("model", "agent", "agent_version", "settings")}
+
+
+def load_rows(path: Path, arm: str) -> dict:
+    lines = [parse_json(line) for line in path.read_text(encoding="utf-8").splitlines()
+             if line.strip()]
+    require(bool(lines) and all(isinstance(row, dict) for row in lines), "Empty or invalid results")
+    identity = provenance(lines[0]["revision"])
+    prompts = dict(tasks(arm))
+    rows = {}
+    for row in lines:
+        require(row.get("arm") == arm, "Unexpected result arm")
+        require(all(row.get(k) == v for k, v in identity.items()), "Mismatched evaluation inputs")
+        require(row.get("id") in prompts and type(row.get("trial")) is int and row["trial"] > 0,
+                "Invalid trial identity")
+        require(row.get("prompt_sha256") == digest(prompts[row["id"]]), "Mismatched prompt")
+        require(key(row) not in rows, "Duplicate trial")
+        require(row.get("status") in ("completed", "error"), "Invalid trial status")
+        if row["status"] == "completed":
+            result = row.get("result")
+            require(isinstance(result, dict), "Missing adapter result")
+            require(all(isinstance(result.get(k), str) and result[k].strip()
+                        for k in ("answer", "model", "agent", "agent_version")),
+                    "Incomplete adapter result")
+            require(isinstance(result.get("settings"), dict), "Missing settings")
+            invoked = result.get("invoked")
+            require(invoked is None or type(invoked) is bool, "Invalid invocation status")
+            require(invoked is None or (isinstance(result.get("invocation_evidence"), str)
+                    and result["invocation_evidence"].strip()), "Missing invocation evidence")
+            require(not (arm == "baseline" and invoked is True)
+                    and not (arm == "skill" and invoked is False), "Contaminated evaluation arm")
+        rows[key(row)] = row
+    return rows
+
+
+def trigger_report(rows: dict, expected: dict) -> dict:
+    grouped = {}
+    for row in rows.values():
+        if row["status"] != "completed":
+            config = "transport_errors"
+            category = "error"
+        else:
+            result = row["result"]
+            config = canonical_json(model_config(result))
+            invoked = result.get("invoked")
+            label = expected[row["id"]]
+            category = ("unknown_positive" if label else "unknown_negative") if invoked is None else (
+                "true_positive" if label and invoked else "false_negative" if label else
+                "false_positive" if invoked else "true_negative")
+        grouped.setdefault(config, Counter())[category] += 1
+    return {config: dict(counts) for config, counts in grouped.items()}
+
+
+def read_grades(path: Path | None) -> dict:
+    if path is None:
+        return {}
+    entries = read_json(path)
+    require(isinstance(entries, list), "Grades must be a JSON array")
+    grades = {}
+    for entry in entries:
+        require(isinstance(entry, dict), "Invalid grade")
+        identifier = (entry.get("id"), entry.get("trial"), entry.get("arm"))
+        require(identifier not in grades and entry.get("arm") in ("baseline", "skill"),
+                "Invalid or duplicate grade identity")
+        grades[identifier] = entry
+    return grades
+
+
+def grade_row(row, grade, rubric):
+    if grade is None:
+        return "ungraded"
+    require(grade.get("answer_sha256") == digest(row["result"]["answer"]), "Grade answer mismatch")
+    for field in ("must", "avoid"):
+        verdicts = grade.get(field)
+        require(isinstance(verdicts, list) and len(verdicts) == len(rubric[field])
+                and all(v is None or type(v) is bool for v in verdicts),
+                f"Invalid {field} verdicts for {row['id']}")
+    if False in grade["must"] or True in grade["avoid"]:
+        return "fail"
+    if None in grade["must"] or None in grade["avoid"]:
+        return "unknown"
+    return "pass"
+
+
+def compare(baseline: dict, skill: dict, rubrics: dict, grades: dict) -> dict:
+    counts = Counter()
+    details = []
+    used = set()
+    for k in sorted(set(baseline) | set(skill)):
+        before, after = baseline.get(k), skill.get(k)
+        item = {"id": k[0], "trial": k[1]}
+        if before is None or after is None:
+            item["status"] = "unpaired"
+        elif before["status"] != "completed" or after["status"] != "completed":
+            item["status"] = "transport_error"
+        else:
+            require(all(before[field] == after[field] for field in
+                        ("revision", "skill_sha256", "suite_sha256", "prompt_sha256")),
+                    f"Inputs differ for {k}")
+            require(model_config(before["result"]) == model_config(after["result"]),
+                    f"Model or settings differ for {k}")
+            if before["result"].get("invoked") is not False or after["result"].get("invoked") is not True:
+                item["status"] = "unverified_invocation"
+            else:
+                scores = []
+                for row in (before, after):
+                    grade_key = (*k, row["arm"])
+                    grade = grades.get(grade_key)
+                    if grade is not None:
+                        used.add(grade_key)
+                    scores.append(grade_row(row, grade, rubrics[k[0]]))
+                    item[row["arm"] + "_answer_sha256"] = digest(row["result"]["answer"])
+                item["baseline_grade"], item["skill_grade"] = scores
+                if scores == ["pass", "fail"]:
+                    item["status"] = "regression"
+                elif scores == ["fail", "pass"]:
+                    item["status"] = "improvement"
+                elif all(score in ("pass", "fail") for score in scores):
+                    item["status"] = "both_" + scores[0]
+                else:
+                    item["status"] = "not_fully_graded"
+        counts[item["status"]] += 1
+        details.append(item)
+    require(used == set(grades), "Grades do not refer to comparable completed trials")
+    return {"counts": dict(counts), "trials": details}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--trigger", type=Path)
+    parser.add_argument("--baseline", type=Path)
+    parser.add_argument("--skill", type=Path)
+    parser.add_argument("--grades", type=Path)
+    args = parser.parse_args()
+    if args.trigger and not (args.baseline or args.skill or args.grades):
+        labels = {c["id"]: c["should_trigger"] for c in read_json(ROOT / "evals" / "triggers.json")}
+        report = trigger_report(load_rows(args.trigger, "trigger"), labels)
+    elif args.baseline and args.skill and not args.trigger:
+        rubrics = {c["id"]: c for c in read_json(ROOT / "evals" / "cases.json")}
+        report = compare(load_rows(args.baseline, "baseline"), load_rows(args.skill, "skill"),
+                         rubrics, read_grades(args.grades))
+    else:
+        parser.error("Provide --trigger, or --baseline and --skill (optionally --grades)")
+    print(canonical_json(report))
+
+
+if __name__ == "__main__":
+    main()

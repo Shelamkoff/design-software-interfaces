@@ -88,3 +88,22 @@ does not grade behavioral outputs automatically. Compare the saved baseline and
 skill answers with the must/avoid rubric, and compute trigger accuracy from
 observable invocation traces; keep failures and unknowns separate. The
 transport unit tests use a fake adapter and do not count as model evaluations.
+
+## Comparing results
+
+Check out the exact clean revision used for the experiment. Run
+`python evals/report.py --trigger triggers-run.jsonl` to count observed
+trigger outcomes, unknowns, and transport errors per model/settings.
+Run `python evals/report.py --baseline baseline-run.jsonl --skill skill-run.jsonl`
+to match trials by case and trial number and verify identical inputs and
+settings. Unknown invocation, missing pairs and errors are reported separately.
+No grade is inferred from a completed answer.
+
+For manual/independent grading add `--grades grades.json`. The JSON array
+contains one object per graded answer, with id, trial, arm, answer_sha256
+(from the initial comparison report), must and avoid arrays in rubric order.
+For must, true means satisfied; for avoid, true means prohibited behavior
+was present. Use false for the opposite and null for unknown. A definite
+failure takes precedence over uncertainty. The report counts improvements,
+regressions and other outcomes only for comparable, fully graded pairs.
+Keep the actual evidence and grader notes alongside these verdicts.
