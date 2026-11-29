@@ -263,5 +263,65 @@
     "id": "T53",
     "query": "Update an existing PHP function's docblock spelling only; preserve all semantics.",
     "should_trigger": false
+  },
+  {
+    "id": "T54",
+    "query": "Implement the private parsing algorithm behind this approved PHP interface. The public behavior, errors and ownership are fixed; do not redesign or audit the contract.",
+    "should_trigger": false
+  },
+  {
+    "id": "T55",
+    "query": "Implement a parser for this newly proposed PHP interface; decide whether invalid input is rejected or reported as a result and how to expose partial parsing.",
+    "should_trigger": true
+  },
+  {
+    "id": "T56",
+    "query": "Replace an internal sorting algorithm with another that already has verified equivalent behavior; make no public API, ordering or ownership changes and do not review contracts.",
+    "should_trigger": false
+  },
+  {
+    "id": "T57",
+    "query": "Optimize a public cache while preserving its documented identity and tenant-isolation guarantees. Verify equivalence of the old and new behavior.",
+    "should_trigger": true
+  },
+  {
+    "id": "T58",
+    "query": "Explain the SOLID acronym and show a generic teaching example; no project design or API review is requested.",
+    "should_trigger": false
+  },
+  {
+    "id": "T59",
+    "query": "Review whether two implementations of a public interface are substitutable with respect to failure modes and resource lifetime.",
+    "should_trigger": true
+  },
+  {
+    "id": "T60",
+    "query": "Rename private implementation helpers to match the coding style; the public API and semantics are unchanged.",
+    "should_trigger": false
+  },
+  {
+    "id": "T61",
+    "query": "Review the public API after a refactor and identify any contract regressions without redesigning unrelated internals.",
+    "should_trigger": true
+  },
+  {
+    "id": "T62",
+    "query": "Add internal metrics counters to an existing service using its approved logging integration; no review of its public errors, behavior or guarantees is requested.",
+    "should_trigger": false
+  },
+  {
+    "id": "T63",
+    "query": "Review whether adding metrics to a service leaks tenant data through callbacks or changes its public failure guarantees.",
+    "should_trigger": true
+  },
+  {
+    "id": "T64",
+    "query": "Implement the agreed Vue component template and CSS with the existing props and events unchanged; do not redesign its API.",
+    "should_trigger": false
+  },
+  {
+    "id": "T65",
+    "query": "Design the props, events and exposed methods of a Vue component and define what happens to pending work when it is unmounted.",
+    "should_trigger": true
   }
 ]

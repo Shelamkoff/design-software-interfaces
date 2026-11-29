@@ -1,7 +1,7 @@
 ---
 name: design-software-interfaces
 description: >-
-  Design, implement, review, audit, and refactor software APIs and behavioral contracts. Use for public library and module design, class/interface/function boundaries, SOLID, information hiding, encapsulation, invariants, ownership, mutable aliases, state leaks, dependency lifetimes, DI, signatures, options/config objects, builders, generics, interface segregation, strategies, plugins, orchestrators, async and resource lifecycles, exceptions, API naming, consistency across packages, performance constraints, and compatibility, including Vue/other UI component props, events and imperative APIs. Check missing/excessive public operations and choose abstractions justified by actual or explicitly planned clients. Apply to relevant contract decisions even without an explicit skill invocation. Language-neutral; PHP, TypeScript/JavaScript, Kotlin examples. Not for visual-only UI/UX styling or routine edits without contract impact.
+  Design, review, and refactor software APIs and behavioral contracts. Use for public library, module and component API design (including props, events and exposed methods); choosing abstractions and extension points; auditing encapsulation, SOLID and state ownership; reviewing signatures and generic contracts; defining errors, async and resource lifecycles; or assessing compatibility and consistency across packages. Apply when implementation or optimization requires designing, changing, or verifying contract guarantees. Language-neutral; PHP, TypeScript/JavaScript and Kotlin examples. Not for visual-only styling, syntax tutorials, or routine edits that do not require contract decisions or verification.
 ---
 
 # Design Software Interfaces
@@ -16,7 +16,9 @@ errors, effects, lifecycle, ownership, and behavioral guarantees. Distinguish
 this from a language-level `interface` declaration, which expresses only part
 of that contract. Public component props, events, exposed methods and their
 behavioral/lifecycle promises are software contracts too; visual styling alone
-is outside this skill's scope.
+is outside this skill's scope. Scale the workflow to the task. Implementing an
+already agreed contract does not automatically require redesign; check this
+skill when a decision or review concerns its guarantees.
 
 ## Workflow
 
@@ -86,6 +88,12 @@ two matching signatures do not establish a common behavioral contract. Do not
 create `FooInterface` for every `Foo` merely for DI, SOLID, or mock-tool convenience.
 Reuse appropriate existing ecosystem/project contracts.
 
+**Example (pseudocode):** replace an unnecessary `MoneyInterface` plus
+`Money` implementation with a concrete `Money` value type when callers
+only need value semantics and no substitution boundary. Keep an independent
+role when it isolates policy from a provider, even with one implementation.
+Do not remove a published interface without compatibility analysis.
+
 For an orchestrator, inspect use-case cohesion, domain-rule ownership, explicit
 dependencies, and failure state. Dependency count is a signal, not a limit.
 Allow a simple transaction script; keep established domain invariants with their
@@ -119,6 +127,12 @@ or reconsidering these forms.
   hidden dependencies from a global container.
 - Do not treat private, missing exports, or `@internal` as security isolation.
   Apply appropriate authorization and runtime/process boundaries where required.
+
+**Example (pseudocode):** replace `order.setStatus(PAID)` with
+`order.markPaid(payment)` if the order owns the payment transition and must
+validate it. A public status query remains useful. This change protects the
+local invariant; persistent/concurrent transitions may also need an atomic
+storage operation. A data-transfer record need not have such domain methods.
 
 ## Find state leaks and encapsulation violations
 
@@ -155,6 +169,11 @@ retain genuine binary values. Do not conceal coupling in dependency bags
 or shared mutable fields; builders need a real staged-construction benefit.
 Check defaults, validation, ownership, compatibility and actual call sites.
 For typed relationships and substitution see [Generic contracts](references/generic-contracts.md).
+
+**Example (pseudocode):** replace `searcher.setUserId(id); searcher.execute()`
+with `searcher.execute(id)` when the ID is per-call data and the service may be
+reused or called concurrently. An intentionally scoped session with a defined
+lifecycle can instead retain state.
 
 ## Design or audit a sufficient API
 
