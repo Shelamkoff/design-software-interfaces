@@ -151,7 +151,9 @@ python tests/check_fixtures.py --language kt
 
 The first command installs development-only YAML and CommonMark parsers; the
 structural validator checks skill metadata, Markdown links and images (including
-reference links), installation boundaries, fenced examples, and evaluation fixtures.
+reference links), installation boundaries, numbered bibliography references,
+fenced examples, and evaluation fixtures. Every numbered source must be
+cited by installed guidance; IDs need not be consecutive.
 Use an example marker immediately before every executable PHP, TypeScript,
 JavaScript or Kotlin fence; optional fence info attributes are supported.
 Pseudocode should use a text fence. External URLs and raw HTML links are not

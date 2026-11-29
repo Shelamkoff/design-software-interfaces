@@ -20,7 +20,7 @@ synthesis unless explicitly attributed. Do not present them as universal standar
 - PHP: [S14 PSR-11](#s14), [S15 PSR-7](#s15), [S16 Interfaces](#s16), [S17 Properties](#s17), [S18 Visibility](#s18), [S34 Ownership and copies](#s34), [S43 Property hooks](#s43), [S44 Clone with](#s44), [S46 Intersection types](#s46), [S47 Throwable](#s47).
 - TypeScript/JavaScript: [S19 Object types](#s19), [S20 Classes](#s20), [S21 Compatibility](#s21), [S35 Object.freeze](#s35), [S39 Node.js events](#s39), [S45 Strict function variance](#s45).
 - Binary storage and transfer: [S41 Buffer views](#s41), [S42 Structured cloning](#s42).
-- Kotlin and API evolution: [S22 Compatibility](#s22), [S23 Visibility/properties](#s23), [S24 Functions](#s24), [S25 SemVer](#s25), [S26 .NET parameters](#s26), [S31 LocalDate](#s31), [S36 Collections/copy](#s36), [S48 Copy visibility](#s48).
+- Kotlin and API evolution: [S22 Compatibility](#s22), [S23 Visibility/properties](#s23), [S24 Functions](#s24), [S25 SemVer](#s25), [S31 LocalDate](#s31), [S36 Collections/copy](#s36), [S48 Copy visibility](#s48).
 - Architecture and behavior: [S27 Role Interface](#s27), [S28 Service Layer](#s28), [S29 Transaction Script](#s29), [S30 CQS/CQRS](#s30), [S32 Ports and Adapters](#s32), [S33 Outbox](#s33).
 - Ownership and lifecycle: [S37 CERT mutable inputs/outputs](#s37), [S38 Constructor escape](#s38), [S40 DI lifetimes](#s40).
 - Equality and ordering: [S49 Object](#s49), [S50 Comparator](#s50).
@@ -272,16 +272,6 @@ patch version. Initial development (0.x) has different stability assumptions;
 do not modify an existing published release. Adding a method/field does not
 prove compatibility; check implementers, callers, and behavioral guarantees.
 
-## S26
-
-**Microsoft — Parameter Design, Framework Design Guidelines.** Officially published
-historical guidance:
-[parameter design](https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/parameter-design).
-
-Use optionally for .NET naming, types, and input validation. The page identifies
-the material as originating in the 2008 edition and warns that some advice may
-be outdated. Do not use it as a universal current standard or the main basis here.
-
 ## S27
 
 **Martin Fowler — Role Interface (22 December 2006).** Author guidance:
@@ -503,7 +493,7 @@ the actual type and behavioral requirements at the consumer boundary.
 
 **PHP Manual — Throwable and exceptions.** Official documentation:
 [Throwable](https://www.php.net/manual/en/class.throwable.php),
-[exceptions](https://www.php.net/manual/en/language.exceptions.php).
+[try...catch](https://www.php.net/manual/en/control-structures.try-catch.php).
 
 A user-defined throwable class inherits from an existing exception/error
 hierarchy. An interface may extend Throwable for an implementation-independent

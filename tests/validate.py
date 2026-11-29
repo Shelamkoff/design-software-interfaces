@@ -200,6 +200,40 @@ def validate_links() -> int:
     return checked
 
 
+def validate_sources() -> int:
+    """Require every numbered bibliography entry to support a skill document."""
+    bibliography = SKILL / "references" / "sources.md"
+    source = bibliography.read_text(encoding="utf-8")
+    ids = []
+    tokens = MARKDOWN.parse(source)
+    for index, token in enumerate(tokens):
+        if token.type == "heading_open" and token.tag == "h2":
+            title = tokens[index + 1].content.strip()
+            if re.fullmatch(r"S[0-9]{2,}", title):
+                ids.append(title.lower())
+    require(bool(ids) and len(ids) == len(set(ids)), "Missing or duplicate source IDs")
+    declared = set(ids)
+    # Count genuine links from installed guidance, not the bibliography's TOC,
+    # examples in code fences, bare mentions, or developer-only documentation.
+    referenced = set()
+    for path in sorted(SKILL.rglob("*.md")):
+        if path == bibliography:
+            continue
+        for target in markdown_links(path.read_text(encoding="utf-8")):
+            url = urlsplit(target)
+            if url.scheme or url.netloc or not url.path:
+                continue
+            if (path.parent / unquote(url.path)).resolve() != bibliography.resolve():
+                continue
+            fragment = unquote(url.fragment)
+            if re.fullmatch(r"s[0-9]{2,}", fragment, flags=re.IGNORECASE):
+                require(fragment in declared, f"Unknown source ID: {fragment}")
+                referenced.add(fragment)
+    unused = sorted(declared - referenced)
+    require(not unused, "Unused sources: " + ", ".join(i.upper() for i in unused))
+    return len(declared)
+
+
 def nonempty_text(value: object) -> bool:
     return isinstance(value, str) and bool(value.strip())
 
@@ -279,8 +313,10 @@ def main() -> None:
     validate_metadata()
     links = validate_links()
     examples = load_examples()
+    sources = validate_sources()
     triggers, cases = validate_evals()
-    print(f"PASS: metadata, {links} local links/anchors, {len(examples)} example IDs, "
+    print(f"PASS: metadata, {links} local links/anchors, {sources} cited sources, "
+          f"{len(examples)} example IDs, "
           f"{triggers} trigger and {cases} behavioral fixtures")
     print("External link availability and model effectiveness were not tested.")
 

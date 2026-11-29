@@ -165,6 +165,44 @@ class ContentTests(unittest.TestCase):
         (self.root / "README.md").write_text("[Skill](skills/test-skill/SKILL.md)\n", encoding="utf-8")
         self.assertEqual(validate.validate_links(), 2)
 
+    def bibliography(self, source):
+        path = self.skill / "references" / "sources.md"
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(source, encoding="utf-8")
+        return path
+
+    def test_bibliography_accepts_references_and_nonconsecutive_ids(self):
+        self.bibliography("# Sources\n\n## S01\n\nOne\n\n## S03\n\nThree\n")
+        self.write("[First](references/sources.md#s01) and [Third][ref].\n\n"
+                   "[ref]: references/sources.md#s03\n")
+        self.assertEqual(validate.validate_sources(), 2)
+
+    def test_bibliography_toc_and_code_do_not_count_as_usage(self):
+        self.bibliography("# Sources\n\n[One](#s01)\n\n## S01\n\nOne\n")
+        self.write("S01 is mentioned.\n\n```text\n[One](references/sources.md#s01)\n```\n")
+        with self.assertRaisesRegex(ValueError, "Unused sources: S01"):
+            validate.validate_sources()
+
+    def test_bibliography_rejects_duplicate_ids(self):
+        self.bibliography("# Sources\n\n## S01\n\nOne\n\n## S01\n\nDuplicate\n")
+        self.write("[One](references/sources.md#s01)\n")
+        with self.assertRaisesRegex(ValueError, "duplicate source IDs"):
+            validate.validate_sources()
+
+    def test_bibliography_rejects_unknown_cited_id(self):
+        self.bibliography("# Sources\n\n## S01\n\nOne\n")
+        self.write("[Unknown](references/sources.md#s02)\n")
+        with self.assertRaisesRegex(ValueError, "Unknown source ID: s02"):
+            validate.validate_sources()
+
+    def test_bibliography_repository_only_usage_is_insufficient(self):
+        self.bibliography("# Sources\n\n## S01\n\nOne\n")
+        self.write("# Skill\n")
+        (self.root / "README.md").write_text(
+            "[One](skills/test-skill/references/sources.md#s01)\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Unused sources: S01"):
+            validate.validate_sources()
+
     def test_unmarked_fence_attributes_fail(self):
         self.write("<!-- example: good -->\n~~~php\n<?php\n~~~\n\n"
                    "~~~php title=\"example\"\nnot php\n~~~\n")
