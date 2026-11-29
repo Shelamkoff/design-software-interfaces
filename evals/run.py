@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import os
+import signal
 import shutil
 import subprocess
 import sys
@@ -11,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
-from validate import SKILL, read_json, resolve_fixture, validate_evals, unique_json_object
+from validate import SKILL, parse_json, read_json, resolve_fixture, validate_evals
 
 
 def tasks(arm: str):
@@ -27,6 +30,81 @@ def tasks(arm: str):
         yield case["id"], prompt
 
 
+def canonical_json(value) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+                      allow_nan=False)
+
+
+def digest(value) -> str:
+    return hashlib.sha256(canonical_json(value).encode("utf-8")).hexdigest()
+
+
+def file_manifest(paths) -> dict[str, str]:
+    manifest = {}
+    for path in sorted(paths):
+        if path.is_symlink() or not path.is_file():
+            raise ValueError(f"Expected ordinary input file: {path}")
+        manifest[path.relative_to(ROOT).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return manifest
+
+
+def provenance(revision: str) -> dict:
+    """Verify the checkout and bind results to the actual evaluated inputs."""
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=ROOT, check=True,
+                              capture_output=True, text=True, timeout=30).stdout.strip()
+
+    actual = git("rev-parse", "HEAD")
+    if revision != actual:
+        raise ValueError(f"Expected exact HEAD {actual}, got {revision}")
+    skill_files = [path for path in SKILL.rglob("*") if path.is_file() or path.is_symlink()]
+    inputs = [ROOT / "evals" / name for name in ("cases.json", "triggers.json", "run.py")]
+    inputs += [ROOT / "tests" / "validate.py"]
+    inputs += [path for path in (ROOT / "evals" / "fixtures").rglob("*")
+               if path.is_file() or path.is_symlink()]
+    skill_manifest = file_manifest(skill_files)
+    eval_manifest = file_manifest(inputs)
+    # Include ignored files in the actual manifest; a hidden extra skill file
+    # must not be silently copied into the evaluation environment.
+    rel = list(skill_manifest) + list(eval_manifest)
+    tracked = git("ls-files", "--", *rel).splitlines()
+    if set(tracked) != set(rel):
+        raise ValueError("Evaluation inputs contain untracked files")
+    scopes = [SKILL.relative_to(ROOT).as_posix(), "evals/fixtures",
+              "evals/cases.json", "evals/triggers.json", "evals/run.py", "tests/validate.py"]
+    if git("status", "--porcelain", "--untracked-files=all", "--", *scopes):
+        raise ValueError("Evaluation inputs differ from the recorded revision")
+    return {"revision": actual, "skill_sha256": digest(skill_manifest),
+            "suite_sha256": digest(eval_manifest)}
+
+
+def execute_adapter(command: list[str], directory: Path, payload: dict, timeout: int) -> str:
+    # Only claim process-tree cleanup for a platform on which we own a process
+    # group. On Windows use WSL rather than pretending taskkill can guarantee
+    # the cleanup of children whose parent already exited.
+    if os.name != "posix":
+        raise RuntimeError("Agent evaluation requires a POSIX environment (use WSL on Windows)")
+    with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE, text=True, encoding="utf-8",
+                          errors="strict", cwd=directory, start_new_session=True) as proc:
+        try:
+            stdout, stderr = proc.communicate(canonical_json(payload), timeout=timeout)
+        finally:
+            # The PID is also the new process group ID, including when the
+            # adapter has exited but descendants still hold pipes.
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            if proc.poll() is None:
+                proc.kill()
+            proc.wait(timeout=5)
+        if proc.returncode != 0:
+            # Do not put arbitrary stderr (possibly containing credentials) in JSONL.
+            raise RuntimeError(f"Adapter exited {proc.returncode}")
+        return stdout
+
+
 def run_one(arm: str, prompt: str, command: list[str], timeout: int) -> dict:
     with tempfile.TemporaryDirectory(prefix="interface-eval-") as tmp:
         directory = Path(tmp)
@@ -37,17 +115,14 @@ def run_one(arm: str, prompt: str, command: list[str], timeout: int) -> dict:
         # No ID, expected trigger label, grading rubric, or neighboring fixtures.
         payload = {"arm": arm, "prompt": prompt,
                    "skill_path": str(installed) if installed is not None else None}
-        completed = subprocess.run(command, input=json.dumps(payload, ensure_ascii=False),
-                                   text=True, capture_output=True, cwd=directory,
-                                   timeout=timeout, check=False)
-        if completed.returncode != 0:
-            raise RuntimeError(f"Adapter exited {completed.returncode}: {completed.stderr}")
-        result = json.loads(completed.stdout, object_pairs_hook=unique_json_object)
+        result = parse_json(execute_adapter(command, directory, payload, timeout))
         if not isinstance(result, dict):
             raise ValueError("Adapter must return a JSON object")
-        for key in ("answer", "model"):
+        for key in ("answer", "model", "agent", "agent_version"):
             if not isinstance(result.get(key), str) or not result[key].strip():
                 raise ValueError(f"Adapter response missing {key}")
+        if not isinstance(result.get("settings"), dict):
+            raise ValueError("Adapter response missing settings mapping")
         invoked = result.get("invoked")
         if invoked is not None and not isinstance(invoked, bool):
             raise ValueError("invoked must be true, false, or null")
@@ -55,6 +130,8 @@ def run_one(arm: str, prompt: str, command: list[str], timeout: int) -> dict:
         if invoked is not None and (not isinstance(evidence, str) or not evidence.strip()):
             raise ValueError("A definite invocation decision requires trace evidence")
         result["invoked"] = invoked
+        if (arm == "baseline" and invoked is True) or (arm == "skill" and invoked is False):
+            raise ValueError(f"Invocation contradicts evaluation arm: {arm}")
         return result
 
 
@@ -76,6 +153,12 @@ def main() -> int:
         parser.error("Adapter executable not found")
     command = [str(Path(executable).resolve()), *args.adapter[1:]]
     validate_evals()
+    if os.name != "posix":
+        parser.error("Use a POSIX environment (WSL on Windows) for agent evaluation")
+    try:
+        identity = provenance(args.revision)
+    except (ValueError, OSError, subprocess.SubprocessError) as error:
+        parser.error(f"Cannot verify evaluation inputs: {error}")
     selected = [(key, prompt) for key, prompt in tasks(args.arm)
                 if not args.case or key in args.case]
     if not selected or (args.case and {key for key, _ in selected} != set(args.case)):
@@ -85,14 +168,22 @@ def main() -> int:
     with args.output.open("x", encoding="utf-8") as output:
         for key, prompt in selected:
             for trial in range(1, args.repeat + 1):
-                row = {"id": key, "arm": args.arm, "trial": trial, "revision": args.revision}
+                row = {"id": key, "arm": args.arm, "trial": trial, **identity,
+                       "prompt_sha256": digest(prompt)}
                 try:
-                    row.update(status="completed", result=run_one(args.arm, prompt, command,
-                                                                  args.timeout))
-                except (OSError, subprocess.TimeoutExpired, ValueError, RuntimeError) as error:
+                    # Detect edits between trials; do not attribute a changed skill to HEAD.
+                    if provenance(args.revision) != identity:
+                        raise ValueError("Evaluation inputs changed during the run")
+                    result = run_one(args.arm, prompt, command, args.timeout)
+                    if provenance(args.revision) != identity:
+                        raise ValueError("Evaluation inputs changed during the trial")
+                    row.update(status="completed", result=result)
+                except (OSError, subprocess.SubprocessError, ValueError, RuntimeError) as error:
                     failures += 1
-                    row.update(status="error", error=str(error))
-                output.write(json.dumps(row, ensure_ascii=False) + "\n")
+                    # Keep adapter-controlled contents and command arguments out of errors.
+                    row.update(status="error", error=("Adapter timeout" if isinstance(
+                        error, subprocess.TimeoutExpired) else str(error)))
+                output.write(canonical_json(row) + "\n")
                 output.flush()
                 print(f"{key} trial {trial}: {row['status']}", file=sys.stderr)
     return 1 if failures else 0

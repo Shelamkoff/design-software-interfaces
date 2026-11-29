@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -199,10 +200,19 @@ def reject_json_constant(value):
     raise ValueError(f"Invalid JSON constant: {value}")
 
 
+def finite_json_float(value):
+    parsed = float(value)
+    require(math.isfinite(parsed), f"Non-finite JSON number: {value}")
+    return parsed
+
+
+def parse_json(source: str):
+    return json.loads(source, object_pairs_hook=unique_json_object,
+                      parse_constant=reject_json_constant, parse_float=finite_json_float)
+
+
 def read_json(path: Path):
-    return json.loads(path.read_text(encoding="utf-8"),
-                      object_pairs_hook=unique_json_object,
-                      parse_constant=reject_json_constant)
+    return parse_json(path.read_text(encoding="utf-8"))
 
 
 def resolve_fixture(name: str) -> Path:

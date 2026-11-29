@@ -43,6 +43,10 @@ requires an external agent runner and credentials or manual sessions.
 
 Run from the repository root after installing requirements-dev.txt. Supply
 your own agent adapter as an executable command; no account or CLI is assumed.
+The runner requires POSIX process groups; use WSL on Windows. A timeout kills
+the owned local process group, including ordinary descendants. Processes that
+create another session and remote API requests cannot be cancelled this way;
+the adapter must implement any provider-side cancellation.
 For example, on a POSIX shell (replace the adapter path with a real one):
 
 ```sh
@@ -55,6 +59,9 @@ python evals/run.py --arm skill --revision "$(git rev-parse HEAD)" \
 ```
 
 Use the same model/settings in all arms; keep the checked-out tree unchanged.
+The revision must be the exact Git HEAD and evaluation inputs must be tracked
+and clean. The runner hashes the actual skill files and suite inputs, including
+rubrics and fixtures; it verifies these before and after every trial.
 Each adapter call receives JSON on stdin containing arm, prompt, and skill_path
 (null for baseline). It runs in a fresh temporary working directory containing
 only a copy of the installed skill when applicable. It must create a fresh
@@ -64,15 +71,18 @@ skill, and leave it absent for baseline. A working directory alone is not an
 OS sandbox; the adapter is responsible for restricting agent access to rubric
 files, other cases, personal settings, and external modifying actions.
 The adapter writes one JSON object on stdout: answer (nonempty string),
-model (exact model/version), invoked (boolean or null), and invocation_evidence
-(nonempty trace evidence when invoked is a boolean). Include settings,
-agent version and relevant trace details when available; do not place
-credentials in the response. Use null when actual invocation is not observable.
+model (exact model/version), agent and agent_version (nonempty strings),
+settings (JSON object containing effective generation, tool and session settings),
+invoked (boolean or null), and invocation_evidence (nonempty trace evidence
+when invoked is a boolean). Do not put credentials or private trace content
+in the response. A contradictory invocation in a baseline or explicit-skill
+arm is a protocol failure. Use null when actual invocation is not observable.
 Exit nonzero on transport failure. Only the answering agent's prompt should
 contain the task text; never include expected labels or rubric.
 
 The runner saves one JSONL row per trial, including the revision, case ID, arm,
-trial, status and adapter response or error. It refuses to overwrite results.
+trial, skill_sha256, suite_sha256, prompt_sha256, status and adapter response
+or error. Nonfinite numbers and duplicate JSON keys are rejected. It refuses to overwrite results.
 Use --case ID to run a subset and --repeat N for repeated trials. The runner
 does not grade behavioral outputs automatically. Compare the saved baseline and
 skill answers with the must/avoid rubric, and compute trigger accuracy from
