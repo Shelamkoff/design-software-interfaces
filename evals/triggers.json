@@ -158,5 +158,50 @@
     "id": "T32",
     "query": "Поменяй цвет кнопки и выравнивание текста в интерфейсе сайта.",
     "should_trigger": false
+  },
+  {
+    "id": "T33",
+    "query": "Нужно ли вынести общую логику чтения из двух пакетов, если они по-разному обрабатывают EOF?",
+    "should_trigger": true
+  },
+  {
+    "id": "T34",
+    "query": "Сделай аудит библиотеки: внешние потребители не должны зависеть от исключений конкретного провайдера.",
+    "should_trigger": true
+  },
+  {
+    "id": "T35",
+    "query": "Should the new API return a live view or a snapshot? Existing clients depend on iteration.",
+    "should_trigger": true
+  },
+  {
+    "id": "T36",
+    "query": "Design a safe public API for a parser that borrows a stream and yields records.",
+    "should_trigger": true
+  },
+  {
+    "id": "T37",
+    "query": "Do these two independent interfaces require a new named composite in PHP?",
+    "should_trigger": true
+  },
+  {
+    "id": "T38",
+    "query": "Add a Vue prop for a purely visual CSS color; keep all existing application contracts unchanged.",
+    "should_trigger": false
+  },
+  {
+    "id": "T39",
+    "query": "Write a tutorial explaining the syntax of PHP interfaces without designing or reviewing a particular API.",
+    "should_trigger": false
+  },
+  {
+    "id": "T40",
+    "query": "Make a TypeScript formatting-only change in this function; preserve its signature and behavior.",
+    "should_trigger": false
+  },
+  {
+    "id": "T41",
+    "query": "Generate a mock screenshot of the application's user interface.",
+    "should_trigger": false
   }
 ]

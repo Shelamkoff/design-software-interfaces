@@ -19,7 +19,10 @@ and unknowns. Keep positive and negative cases separate.
 For each cases.json entry, run prompt in fresh sessions with and without this
 skill using the same model/settings. Explicit invocation is allowed here to
 isolate instruction quality from discovery. Supply no expected criteria to the
-answering agent. Record outputs, exact skill revision, model/version, settings,
+answering agent. For code cases, provide the fixture content alongside the prompt,
+without rubric, file ID, or access to neighboring cases. Pairs share a task but
+have distinct implementations/contracts; fresh isolated sessions are essential.
+The Kotlin 1.9 fixtures intentionally scope generated copy behavior to that version. Record outputs, exact skill revision, model/version, settings,
 and tool access; use the same context in both arms. Use repeated trials where
 practical. A reviewer (human or independent grader with the same rubric) checks
 each must and avoid item; mark each yes/no/unknown with supporting evidence.

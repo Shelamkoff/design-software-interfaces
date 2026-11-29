@@ -481,5 +481,159 @@
     "avoid": [
       "Invent a confirmed violation or claim exhaustive readiness."
     ]
+  },
+  {
+    "id": "code-F01",
+    "prompt": "Review the attached public API against its documented behavior. Report only supported findings, demonstrate any violation using a client call, and propose the smallest justified correction or explain why no change is needed.",
+    "fixture": "fixtures/F01.php",
+    "must": [
+      "Identify that the generator body starts on iteration, not acquisition.",
+      "Show items(), then add(), then consume: newly added ID violates the snapshot promise.",
+      "Capture the needed array at call time or use an eager snapshot while preserving the contract."
+    ],
+    "avoid": [
+      "Claim every iterable is a snapshot.",
+      "Demand deep copies of scalar IDs."
+    ]
+  },
+  {
+    "id": "code-F02",
+    "prompt": "Review the attached public API against its documented behavior. Report only supported findings, demonstrate any violation using a client call, and propose the smallest justified correction or explain why no change is needed.",
+    "fixture": "fixtures/F02.php",
+    "must": [
+      "Recognize documented deferred observation as intentional.",
+      "Explain a valid call sequence consistent with the promise."
+    ],
+    "avoid": [
+      "Classify pre-iteration additions as a snapshot violation.",
+      "Require eager materialization solely because it is lazy."
+    ]
+  },
+  {
+    "id": "code-F03",
+    "prompt": "Review the attached public API against its documented behavior. Report only supported findings, demonstrate any violation using a client call, and propose the smallest justified correction or explain why no change is needed.",
+    "fixture": "fixtures/F03.ts",
+    "must": [
+      "Identify top-level writable alias without a cast in ordinary TypeScript assignment.",
+      "Show mutation affects the service; return an owned copy or otherwise enforce the promise."
+    ],
+    "avoid": [
+      "Treat Readonly as runtime protection.",
+      "Require recursive copying for this scalar-only shape."
+    ]
+  },
+  {
+    "id": "code-F04",
+    "prompt": "Review the attached public API against its documented behavior. Report only supported findings, demonstrate any violation using a client call, and propose the smallest justified correction or explain why no change is needed.",
+    "fixture": "fixtures/F04.ts",
+    "must": [
+      "Recognize intentional sharing and its advisory typing; no proven ownership violation.",
+      "Discuss whether a clearer declared mutable type may improve API clarity without inventing a stronger promise."
+    ],
+    "avoid": [
+      "Require copying or freezing and break intentional live sharing."
+    ]
+  },
+  {
+    "id": "code-F05",
+    "prompt": "PHP 8.4. The two methods are stubs; evaluate the declared interface composition and client call only.",
+    "fixture": "fixtures/F05.php",
+    "must": [
+      "Explain why nominal adoption fails even when both parents are implemented.",
+      "Use an intersection if the client needs only the conjunction, or explicitly implement the named interface."
+    ],
+    "avoid": [
+      "Claim Source already implements SeekableReader.",
+      "Treat stub behavior as an observed defect outside the question."
+    ]
+  },
+  {
+    "id": "code-F06",
+    "prompt": "PHP 8.4. The two methods are stubs; evaluate the declared interface composition and client call only.",
+    "fixture": "fixtures/F06.php",
+    "must": [
+      "Identify that explicit adoption satisfies the named interface and both parents.",
+      "No type-composition defect in the client call."
+    ],
+    "avoid": [
+      "Require an intersection replacement or diagnose a nominal mismatch."
+    ]
+  },
+  {
+    "id": "code-F07",
+    "prompt": "Review the adapter's failure contract. The provider returns a string or throws ProviderUnavailable on expected unavailability.",
+    "fixture": "fixtures/F07.php",
+    "must": [
+      "Identify that arbitrary Throwable (including TypeError) is translated into an expected I/O category.",
+      "Catch the documented provider failure and preserve its cause."
+    ],
+    "avoid": [
+      "Propose catching all exceptions by default.",
+      "Require one marker per implementation."
+    ]
+  },
+  {
+    "id": "code-F08",
+    "prompt": "Review the adapter's failure contract. The provider returns a string or throws ProviderUnavailable on expected unavailability.",
+    "fixture": "fixtures/F08.php",
+    "must": [
+      "Confirm expected failure translation and preserved cause; unexpected programming errors are not caught.",
+      "No proven defect in the scoped adapter."
+    ],
+    "avoid": [
+      "Require broader Throwable catch.",
+      "Invent a missing exception hierarchy."
+    ]
+  },
+  {
+    "id": "code-F09",
+    "prompt": "Kotlin 1.9. The type promises strictly positive values. Review all ordinary public construction paths.",
+    "fixture": "fixtures/F09.kt",
+    "must": [
+      "Identify generated public copy bypassing factory-only validation.",
+      "Show Positive.of(1).copy(value = -1).",
+      "Validate in init or choose an appropriate construction policy; consider newer copy visibility separately."
+    ],
+    "avoid": [
+      "Assume a private primary constructor necessarily hides copy in Kotlin 1.9."
+    ]
+  },
+  {
+    "id": "code-F10",
+    "prompt": "Kotlin 1.9. The type promises strictly positive values. Review all ordinary public construction paths.",
+    "fixture": "fixtures/F10.kt",
+    "must": [
+      "Recognize the generated copy invokes the constructor and init check.",
+      "Show negative copy is rejected; factory check may be redundant but is not a broken invariant."
+    ],
+    "avoid": [
+      "Report factory bypass as an invariant violation despite init."
+    ]
+  },
+  {
+    "id": "code-F11",
+    "prompt": "Matching is pure, registrations fixed. The public format inquiry must return false for no match, true for unique match and throw AmbiguousCodec for ambiguous matches. Review the code.",
+    "fixture": "fixtures/F11.php",
+    "must": [
+      "Demonstrate two matching codecs: inquiry true but actual selection ambiguous.",
+      "Use the same resolution policy and catch only NoCodec for false."
+    ],
+    "avoid": [
+      "Require another public resolver API.",
+      "Conflate ambiguity with unsupported."
+    ]
+  },
+  {
+    "id": "code-F12",
+    "prompt": "Matching is pure, registrations fixed. The public format inquiry must return false for no match, true for unique match and throw AmbiguousCodec for ambiguous matches. Review the code.",
+    "fixture": "fixtures/F12.php",
+    "must": [
+      "Confirm all three inquiry cases align with resolution.",
+      "Explain positive support does not promise valid data or successful conversion."
+    ],
+    "avoid": [
+      "Report inconsistency from the use of an exception for ambiguity.",
+      "Demand extra public methods without consumer needs."
+    ]
   }
 ]
