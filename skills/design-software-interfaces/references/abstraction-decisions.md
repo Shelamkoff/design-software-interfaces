@@ -166,6 +166,11 @@ always fully reverses an external effect.
 | A forwarding wrapper preserves a stable boundary between modules | It can be useful; identify the independent change or responsibility it separates. |
 | A base class exists only to reuse five lines | Consider a shared helper or component first; inheritance needs its own contract. |
 
+For concrete guidance on selecting strategies, composing capabilities, resolving
+implementations, and designing plugin contracts, see
+[Extensibility](extensibility.md). For common contracts across packages, compare
+semantics first using [API family review](api-family-review.md).
+
 ## Explaining the decision
 
 Give a short explanation: **role → consumer → chosen form → isolated

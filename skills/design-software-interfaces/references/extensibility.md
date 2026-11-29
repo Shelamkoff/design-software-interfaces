@@ -1,0 +1,156 @@
+# Design extension points and compose contracts
+
+## Contents
+
+- [Choose a real variation](#choose-a-real-variation)
+- [Capabilities and composition](#capabilities-and-composition)
+- [Strategies and resolvers](#strategies-and-resolvers)
+- [Registries and plugins](#registries-and-plugins)
+- [Factories and decorators](#factories-and-decorators)
+- [Worked selection example](#worked-selection-example)
+- [Verify extensions](#verify-extensions)
+
+## Choose a real variation
+
+Start with a consumer, an actual independent axis of change, and the semantic
+role that remains stable. Compare a simple conditional, lookup table, callable,
+concrete service, and interface before introducing a plugin architecture.
+A finite, closed set can be represented directly; a growing or third-party
+set may warrant an open registry. More than one implementation does not by
+itself establish a common contract. See [Abstraction decisions](abstraction-decisions.md)
+and [Role Interface, S27](sources.md#s27).
+
+## Capabilities and composition
+
+Separate intrinsic capabilities (e.g., reading and seeking) when real
+implementations or consumer roles differ. A narrow reader should not promise
+seek unless every conforming reader supports the specified seek behavior.
+A concrete class may implement both roles; a composed interface is useful
+when a client genuinely requires both. Prefer an existing ecosystem contract
+when its semantics fit. Do not create a separate interface for every method
+or force clients to repeatedly test capabilities required by their use case.
+
+A capability may be negotiated at runtime (configuration, supported formats,
+permissions, connection state). Represent stable roles with types when useful,
+and dynamic support with a documented result or query. A get-only property
+does not imply immutable ownership. Distinguish permanent unsupported capability
+from temporary unavailability or a failed execution. Capability queries are
+advisory unless the contract explicitly provides a reservation or atomic token;
+always validate the actual operation.
+
+For composed contracts, inspect overlapping signatures, names, guarantees,
+failure modes, ordering, ownership, lifetime, and configuration. Combining
+incompatible promises into one inherited interface makes implementations
+impossible or misleading. Keep roles independent when they vary independently.
+Intersection or inheritance syntax does not resolve semantic conflicts.
+
+Illustrative pseudocode:
+
+```text
+Reader.read(maxBytes): Bytes
+Seekable.seek(absoluteOffset): void
+SeekableReader extends Reader, Seekable
+```
+
+Define read size, EOF versus temporary lack of data, errors, offsets, cursor
+updates, and lifetime. A nonblocking reader may need a richer result than
+Bytes. A client that only reads need not depend on SeekableReader. A random
+access client can require SeekableReader directly. Do not universally split
+reading/seek when the existing standard role already expresses the needed
+behavior.
+
+## Strategies and resolvers
+
+A strategy performs one stable role. Selection and execution are different
+responsibilities if they vary independently. An orchestrator can call a
+resolver and execute the selected strategy; it need not implement its own
+interface unless a consumer needs one.
+
+Define matching inputs, selection ordering, priority/tie policy, absence,
+exceptions during matching, context and lifetime, whether support can change,
+and whether selection itself performs I/O or mutates state. Prefer pure
+matching when appropriate, not an expensive trial execution disguised as
+supports(). A wildcard/default strategy must not unintentionally swallow
+specific matches. Stable first-match order, explicit priority, and explicit
+ambiguity errors can all be valid if documented and deterministic.
+
+Avoid a required canDo() then do() sequence where support can change. A
+selected strategy can still reject malformed input, encounter a failure, or
+lose access to a resource. Distinguish no match from selected implementation
+failure. Fall back after failure only when promised, safe with respect to
+partial effects, and appropriate for that failure category.
+
+## Registries and plugins
+
+For open extension sets, define identity, duplicate/conflict handling, order,
+replacement/removal policy, discovery and initialization, validation, and
+lifetime. Choose immutable configured registrations when runtime mutation is
+not needed. If registration is dynamic, define concurrent observation,
+cleanup, invalidation, and visibility between scopes. A registry should
+expose the needed operation, not grant mutable access to its backing map.
+
+Distinguish the public consumer API from the extension-author API. Document
+which hook receives what data, when it may run or reenter, which effects and
+failures are allowed, and how compatibility of external implementations is
+maintained. Use contract tests for third-party implementations. An in-process
+plugin interface is not a security sandbox; apply appropriate trust boundaries
+outside this design guide. Do not require dynamic discovery or a marketplace
+when explicit composition suffices.
+
+## Factories and decorators
+
+A factory establishes creation policy and may isolate dependencies or select
+an implementation. Specify whether creation returns new, shared, scoped,
+pooled, or otherwise owned instances; who disposes them; and what failures
+are exposed. Avoid assuming identity based on naming. A default factory can
+make a typical configuration easy without making all behavior implicit.
+
+A transparent decorator should preserve the wrapped role's guarantees:
+valid inputs, result shape, errors, ordering, ownership, identity where
+promised, timing constraints, cleanup, and effects. Logging/metrics must
+respect data boundaries; retries can repeat effects; caches can return stale
+or shared results. If a wrapper intentionally changes the contract, expose
+that policy rather than describing it as transparently interchangeable.
+For several decorators, verify ordering, repeated wrapping, partial failure,
+and cleanup. Adding a convenience method to a decorator does not add that
+operation to the shared role.
+
+## Worked selection example
+
+A format converter supports a demonstrated open set of external codecs.
+Consumers need to know supported conversions, but actual input validity and
+resource availability are checked during conversion.
+
+Illustrative pseudocode, not a production implementation:
+
+```text
+Codec.supports(sourceFormat, targetFormat): Boolean
+Codec.convert(source, targetFormat, options): Result
+CodecResolver.resolve(sourceFormat, targetFormat): Codec | NoMatch | Ambiguous
+Converter.convert(source, targetFormat, options): Result
+```
+
+Here the resolver selects by format pair using documented priority and
+ambiguity policy. The converter coordinates detection (if required),
+resolution, and execution. A registry is optional: a fixed injected list is
+sufficient when registrations do not change. A supported-format catalog
+can be useful for a UI that must offer possible targets; it must reflect the
+same selection policy and distinguish unknown/dynamic support. A pair-level
+supports query cannot promise an individual file is valid or that conversion
+will succeed. No match, invalid input, and codec failure remain distinguishable.
+No fallback after a partial write unless the contract defines safe recovery.
+
+If the supported set is small and intentionally closed, a direct lookup or
+conditional may remain clearer. Do not expose codec resolution or internal
+metadata to ordinary clients without a supported task.
+
+## Verify extensions
+
+Use a shared contract suite for alternative implementations; test ordinary
+and boundary inputs, promised failure modes, state transitions, ownership,
+and resource cleanup. For selection test exact match, overlap/tie, absence,
+fallback policy, registration conflict, and any runtime invalidation; check
+that discovery and execution agree under the stated assumptions. For
+composite/decorated APIs compare observable behavior and supported capabilities
+with the base contract. Include a legitimate-use control: a simple closed
+implementation without extension layers may be the right design.

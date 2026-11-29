@@ -82,6 +82,8 @@ Invoke the skill explicitly or ask for a relevant design or audit task. Example 
 - Audit this component for mutable aliases, state leaks, and incorrect request/tenant lifetimes. Reproduce confirmed violations and reject false positives.
 - Design a minimal sufficient contract for this service. Explain whether an interface, concrete class, function, or orchestrator is appropriate.
 - Review the method signatures, constructor dependencies, parameter objects, and backward compatibility of this change.
+- Design a sufficient API for this new library; map ordinary and failure scenarios, then justify every public capability and any extension points.
+- Compare these related packages for semantic duplication, contract consistency, performance constraints, and safe migration.
 
 The skill concerns software contracts, not visual UI/UX. It does not prescribe a universal maximum number of methods, arguments, or dependencies.
 
@@ -123,7 +125,10 @@ The entry point is [SKILL.md](skills/design-software-interfaces/SKILL.md). Addit
 | [State-leak audit](skills/design-software-interfaces/references/state-leak-audit.md) | Ownership and authority tracing, lifecycle probes, evidence, repairs, and false-positive controls |
 | [Signatures](skills/design-software-interfaces/references/signatures.md) | Parameter objects, options, configuration, DI, and builders |
 | [Contracts and compatibility](skills/design-software-interfaces/references/contracts-compatibility.md) | Errors, effects, substitution, caching, API evolution, and verification |
-| [Language examples](skills/design-software-interfaces/references/language-examples.md) | PHP, TypeScript/JavaScript, and Kotlin |
+| [API surface design](skills/design-software-interfaces/references/api-surface-design.md) | Consumer scenarios, missing/excess operations, construction, atomicity, and API cost |
+| [Extensibility](skills/design-software-interfaces/references/extensibility.md) | Capabilities, strategies, resolvers, registries, plugins, factories, and decorators |
+| [API family review](skills/design-software-interfaces/references/api-family-review.md) | Semantic consistency, common contracts, duplication, migrations, and integration checks |
+| [Language examples](skills/design-software-interfaces/references/language-examples.md) | Index and separate PHP, TypeScript/JavaScript, and Kotlin examples |
 | [Primary sources](skills/design-software-interfaces/references/sources.md) | Sources, their status, and applicability |
 
 ## License

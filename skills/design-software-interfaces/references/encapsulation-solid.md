@@ -130,7 +130,9 @@ Assess:
    and debugging, where these costs materially affect the system.
 
 Do not replace these checks with an invented score or a method count. Prototype
-call sites and judge clarity in context [S09](sources.md#s09).
+call sites and judge clarity in context [S09](sources.md#s09). Use
+[API surface design](api-surface-design.md) to map missing and excessive
+capabilities and to evaluate costs imposed by the public contract.
 
 ## Applying SOLID
 

@@ -1,18 +1,7 @@
 ---
 name: design-software-interfaces
 description: >-
-  Design, review, and refactor software interfaces: APIs of classes, functions,
-  modules, libraries, ports, protocols, and extension points. Use for
-  encapsulation, information hiding, state leaks, mutable aliases, ownership,
-  shared caches, public/private/protected boundaries, minimal sufficient APIs,
-  SOLID, behavioral contracts, method signatures, argument counts, typed
-  parameter/options/config objects, builders, dependency injection, and API
-  compatibility. Use when choosing a function, concrete class, interface,
-  abstract base, or orchestrator, or auditing whether callers can bypass
-  invariants or observe state across requests or tenants. Not for visual UI/UX,
-  screen layouts, or styling. Apply to relevant API decisions, not every routine
-  code edit. Use the language-neutral core with PHP, TypeScript/JavaScript,
-  and Kotlin guidance.
+  Design, implement, review, audit, and refactor software APIs and behavioral contracts for classes, functions, modules, libraries, services, ports, and plugins. Use when designing a new library or public API, assessing architecture, choosing abstractions, or reviewing SOLID, encapsulation, information hiding, invariants, ownership, mutable aliases, state leaks, shared caches, dependency injection, service locators, method signatures, parameter/options/config objects, builders, interface segregation, composition, extensibility, API consistency, performance constraints, or backward compatibility. Decide between functions, concrete classes, interfaces, abstract bases, strategies, and orchestrators. Apply to relevant API and contract decisions even when the skill is not named explicitly, including cross-package audits and missing or excessive public operations. Language-neutral; PHP, TypeScript/JavaScript, Kotlin examples. Not for visual UI/UX, styling, or unrelated routine edits.
 ---
 
 # Design Software Interfaces
@@ -42,7 +31,10 @@ of that contract.
 4. **Choose the form and sufficient surface.** Decide the implementation role and
    need for an independent contract separately. Name a client and use case for
    each exposed member. Replace fragile client-side sequences with a cohesive
-   operation when correctness requires it.
+   operation when correctness requires it. Check both missing and excessive
+   capabilities; use [API surface design](references/api-surface-design.md).
+   For extension points and multiple providers, use
+   [Extensibility](references/extensibility.md).
 5. **Trace ownership and authority.** For encapsulation/state audits, follow
    retained inputs, outputs, nested aliases, callbacks, resources, caches, and
    lifecycle boundaries using [the state-leak audit](references/state-leak-audit.md).
@@ -54,7 +46,9 @@ of that contract.
    effects, ownership, lifecycle, and limits. Do not fill irrelevant template sections.
 8. **Check evolution.** Consider callers, external implementers, subclasses,
    serialization, and ABI where applicable; check behavior separately. A new
-   default argument is not proof of compatibility.
+   default argument is not proof of compatibility. For related packages, use
+   [API family review](references/api-family-review.md) to compare semantics
+   before unifying. Check whether the public contract forces excess work.
 9. **Verify the decision.** Inspect real calls and meaningful scenarios. For a
    behavior fix, reproduce the observable violation and verify the correction;
    for a design, provide testable acceptance criteria. Distinguish executed checks,
@@ -150,10 +144,10 @@ whether protection is promised at compile time or runtime.
 
 ## Signature review policy
 
-Do not claim a universal optimal parameter count. Use **this skill's heuristic**:
-0–2 is often convenient; inspect calls with 3; analyze and justify 4+. These are
-review prompts, not quality scores or mandatory limits. Two interchangeable
-primitive arguments can be riskier than five clearly named arguments.
+Review independent caller decisions, semantic relationships, invalid combinations,
+and hidden dependencies. Argument count is only a diagnostic signal; the
+[signature guide](references/signatures.md) contains optional review heuristics.
+Two interchangeable primitives can be riskier than five clearly named arguments.
 
 1. Group values into a domain type when they share meaning or an invariant:
    `Money`, `DateRange`, `PageRequest`. Do not introduce types just to lower a count.
@@ -176,6 +170,23 @@ primitive arguments can be riskier than five clearly named arguments.
 Check required fields, defaults, combinations, validation, mutability, copying,
 and compatibility for every parameter object. A bag of twenty unrelated fields
 still leaves the client with twenty independent decisions.
+
+## Design or audit a sufficient API
+
+A minimal sufficient API exposes the capabilities needed by supported clients
+without imposing needless decisions, internal coordination, or dependencies.
+Map tasks to actual calls and mark each as complete, unnecessarily difficult,
+unsupported, or outside scope. Map each member back to a supported client role
+or an established compatibility obligation. Missing local calls are not proof
+that published operations are unused.
+
+For each extension point, name the demonstrated variation, selection policy,
+failure semantics, and contract tests. Separate intrinsic capabilities from
+advisory checks for a specific input or current state. Preserve required
+atomicity rather than adding check-then-act sequences. For related APIs,
+compare behavior, ownership, lifecycle, and error semantics before names.
+Avoid forcing streaming work into eager results or speculative abstraction.
+Use the corresponding references only when the task warrants them.
 
 ## Observable qualities of a good interface
 
@@ -214,6 +225,16 @@ confirmed defects, plausible risks, contract gaps, and optional improvements.
 Report negative controls and discard false positives. A long argument list or
 getter alone is not a defect.
 
+For substantial audits, use this finding format (omit inapplicable fields):
+**Location / affected clients → classification and impact → evidence and
+contract → observable consequence → smallest sufficient repair and trade-off
+→ compatibility and migration → verification and residual uncertainty.**
+Severity reflects actual or conditional impact, not certainty. Explicitly
+distinguish confirmed defects, design gaps, risks, and optional improvements;
+merge duplicate root causes. Conclude with a scoped verdict and unresolved
+release blockers when requested. Never infer release readiness for an entire
+library from an API design review alone.
+
 ## References
 
 - [Abstraction decisions](references/abstraction-decisions.md): functions, classes,
@@ -224,10 +245,18 @@ getter alone is not a defect.
   mutation and lifecycle probes, evidence, repairs, and false-positive controls.
 - [Signatures](references/signatures.md): arguments, flags, defaults,
   options/config/request/value objects, DI, and builders.
+- [API surface design](references/api-surface-design.md): consumer scenarios,
+  missing/excess operations, atomicity, construction, and cost of public contracts.
+- [Extensibility](references/extensibility.md): capabilities, strategy selection,
+  resolvers, registries, factories, plugins, decorators, and composition.
+- [API family review](references/api-family-review.md): semantic comparison,
+  common contracts, duplication, adapters, and coordinated evolution.
 - [Contracts and compatibility](references/contracts-compatibility.md): errors,
   ownership, async, caches, acceptance scenarios, and evolution.
-- [Language examples](references/language-examples.md): PHP, TypeScript/JavaScript,
-  and Kotlin. Read the relevant language section.
+- Language examples: [PHP](references/php.md),
+  [TypeScript/JavaScript](references/typescript-javascript.md), and
+  [Kotlin](references/kotlin.md). Load only the relevant language; see
+  [the index](references/language-examples.md) for cross-language controls.
 - [Primary sources](references/sources.md): source status and applicability.
   Recheck official documentation when a decision depends on a version.
 

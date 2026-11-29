@@ -12,8 +12,9 @@
 
 ## Assessing argument count
 
-Do not claim a proven universal ideal. Use this skill's 0–2 / 3 / 4+ bands to
-allocate review attention, not to trigger automatic refactoring. Zero arguments
+Do not claim a proven universal ideal. As an optional review heuristic, 0–2
+arguments are often convenient, 3 merit inspection, and 4+ may merit closer
+analysis. Use these bands to allocate attention, not to trigger refactoring. Zero arguments
 can hide global inputs, one `Context` can hide a dozen dependencies, and two
 strings can allow source and destination to be swapped without a type error.
 

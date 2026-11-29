@@ -1,0 +1,66 @@
+# Kotlin examples and caveats
+
+Examples use standard language and collection features in Kotlin 1.9/2.x. Distinguish JVM-specific ABI rules from other targets. Check the selected toolchain and [State-leak audit](state-leak-audit.md).
+
+## Contents
+
+- [Kotlin: read-only collections and snapshots](#kotlin-read-only-collections-and-snapshots)
+- [Kotlin: visibility and ABI](#kotlin-visibility-and-abi)
+
+## Kotlin: read-only collections and snapshots
+
+`List<T>` omits collection mutation operations; it does not guarantee immutable
+backing storage or immutable elements. `toList()` captures collection membership
+but retains references to its elements [S36](sources.md#s36). This complete
+Kotlin 1.9/2.x example contrasts a live alias, a shallow snapshot, and a projection
+to independent string values:
+
+```kotlin
+data class Item(var name: String)
+
+fun main() {
+    val input = mutableListOf(Item("A"))
+    val live: List<Item> = input
+    val shallowSnapshot: List<Item> = input.toList()
+    val nameSnapshot: List<String> = input.map { it.name }
+
+    input.add(Item("B"))
+    input[0].name = "Changed"
+
+    check(live.size == 2)                       // The read-only alias is live.
+    check(shallowSnapshot.size == 1)            // Membership was captured.
+    check(shallowSnapshot[0].name == "Changed") // The mutable element is shared.
+    check(nameSnapshot == listOf("A"))          // Captured string values stay A.
+}
+```
+
+For a getter returning `List<Item>`, check both the collection and its elements;
+`internalItems.toList()` alone cannot isolate mutable `Item` state. Returning
+copied value projections can protect the owner. The projected list above is
+independent of the original input, but its `List` type does not promise that every
+runtime cast or Java caller is unable to mutate its backing collection. Choose
+and verify an immutable collection implementation if that stronger guarantee is
+required; its element types still need review. A documented live view may be the
+right API, so do not report shared storage as a defect without a broken promise.
+
+## Kotlin: visibility and ABI
+
+Choose `private`, `internal`, and `public` deliberately. Visibility defaults to
+`public`; `internal` is module-scoped. Consider explicit API mode for a published
+library and check the selected toolchain [S23](sources.md#s23). `val` prevents
+assignment through that declaration, not mutation of the referenced object. A
+computed getter can even return a different reference each time
+[S23](sources.md#s23).
+
+Named arguments help distinguish primitive parameters of the same type, but do
+not replace a responsibility review [S24](sources.md#s24). A `data class`
+constructor also determines generated API such as `copy` and `componentN`;
+include it in compatibility analysis instead of assuming that a new defaulted
+field is automatically safe [S22](sources.md#s22).
+
+For Kotlin/JVM, distinguish source from binary compatibility. Adding a defaulted
+parameter can preserve source calls on recompilation while breaking an existing
+compiled client. Preserve required old signatures and use the project's ABI
+validation tools [S22](sources.md#s22). Do not transfer this platform-specific
+rule unchanged to PHP or JavaScript, or prescribe experimental annotations
+without checking the version.
