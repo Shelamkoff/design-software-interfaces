@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from check_examples import (executable, require_completion, run, versioned_tool)
+from check_examples import (executable, require_completion, run, typescript_options, versioned_tool)
 from validate import ROOT, read_json, require, resolve_fixture
 
 CATALOG = r"""
@@ -90,7 +90,7 @@ def verify_fixture(key: str, source: str, directory: Path) -> None:
     elif lang == "ts":
         path = directory / "probe.ts"
         path.write_text(source + TS_PROBE + f"\nconsole.log('{marker}');\n", encoding="utf-8")
-        run(versioned_tool("tsc"), "--strict", "--target", "ES2020", "--outDir", str(directory), str(path))
+        run(*typescript_options(directory), "--outDir", str(directory), str(path))
         output = run(versioned_tool("node"), str(path.with_suffix(".js")), clean_stderr=True)
         expected = "99\n"
     else:

@@ -163,7 +163,7 @@ compiler diagnostics remain visible. It requires PHP 8.5+, Node.js 22+,
 TypeScript 5.x/6.x (tsc), Kotlin/JVM 1.9/2.x (kotlinc), and Java.
 Use `--allow-missing` for an explicitly partial local run; skipped cases are
 reported separately. A complete run requires all cases to pass and reach their
-completion marker. CI additionally checks PHP 8.1/8.2/8.4, TypeScript 5.0 and
+completion marker. CI additionally checks PHP 8.1/8.2/8.3/8.4, TypeScript 5.0 and 6.0, and
 Kotlin 1.9 with exact expected PHP skip counts. The fixture runner checks the
 actual paired code samples (including intentional negative witnesses); it does
 not evaluate model answers.

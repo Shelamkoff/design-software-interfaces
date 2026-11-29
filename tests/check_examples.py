@@ -263,6 +263,17 @@ def require_completion(output: str, expected: str, marker: str) -> None:
             f"Expected output and completion marker; got {output!r}")
 
 
+def typescript_options(directory: Path) -> list[str]:
+    # Explicit modern Node module resolution works on TS 5.0 through 6.x.
+    # Do not depend on deprecated node10 resolution or inferred output roots.
+    # Each isolated program uses CommonJS at runtime, even if a parent
+    # directory of the temporary workspace has an ESM package.json.
+    (directory / "package.json").write_text('{"type":"commonjs"}', encoding="utf-8")
+    return [versioned_tool("tsc"), "--strict", "--target", "ES2020",
+            "--module", "NodeNext", "--moduleResolution", "NodeNext",
+            "--moduleDetection", "force", "--rootDir", str(directory)]
+
+
 def verify(key: str, language: str, code: str, directory: Path) -> None:
     # Exit status alone is not evidence that the program reached its checks.
     marker = "SKILL_CHECK_COMPLETE_" + secrets.token_hex(16)
@@ -279,13 +290,12 @@ def verify(key: str, language: str, code: str, directory: Path) -> None:
         output = run(php, "-d", "display_errors=stderr", "-d", "error_reporting=-1", str(path), clean_stderr=True)
         require_completion(output, expected, marker)
     elif language == "ts":
-        tsc = versioned_tool("tsc")
         path = directory / "example.ts"
         expected = TS_CASES[key]
         if expected is not None:
             code += f"\nconsole.log('{marker}');\n"
         path.write_text(code, encoding="utf-8")
-        options = [tsc, "--strict", "--target", "ES2020", "--module", "commonjs"]
+        options = typescript_options(directory)
         if expected is None:
             run(*options, "--noEmit", str(path))
         else:
