@@ -101,6 +101,75 @@ try {
 }
 rejects(TypeError::class, fn() => readFromDevice(fn() => []));
 """),
+    "php-record-parser": (80100, "", r"""
+function withSources(string $data, callable $test): void
+{
+    $test(new StringSource($data));
+    $handle = fopen('php://temp', 'w+b');
+    try {
+        fwrite($handle, $data);
+        rewind($handle);
+        $test(new StreamSource($handle));
+        check(is_resource($handle), 'Borrowed stream closed by consumer');
+    } finally {
+        fclose($handle);
+    }
+}
+
+withSources('ABCDE', function (ByteSource $source): void {
+    rejects(InvalidArgumentException::class, fn() => $source->read(0));
+    check($source->read(2) === 'AB', 'Bounded read');
+    check($source->read(9) === 'CDE', 'Partial final read');
+    check($source->read(1) === '' && $source->read(1) === '', 'Repeat EOF');
+});
+$parser = new RecordParser();
+check($parser->parse('ABC') === 'ABC', 'Single record');
+rejects(InvalidRecord::class, fn() => $parser->parse(''));
+rejects(InvalidRecord::class, fn() => $parser->parse('ABCDEFGHI'));
+withSources('', fn(ByteSource $s) => check(iterator_to_array($parser->parseRecords($s)) === [], 'Empty sequence'));
+withSources("A\nBC\n", fn(ByteSource $s) => check(iterator_to_array($parser->parseRecords($s)) === [1 => 'A', 2 => 'BC'], 'Record order'));
+$many = str_repeat("ABCDEFG\n", 31) . "ABCDEF\n" . "ABCDEFGH\n";
+withSources($many, fn(ByteSource $s) => check(count(iterator_to_array($parser->parseRecords($s))) === 33, 'Chunk boundary'));
+foreach (["A\nB", "A\n\n", "A\nABCDEFGHI\n", "A\nB\r\n"] as $bad) {
+    withSources($bad, function (ByteSource $s) use ($parser): void {
+        $seen = [];
+        try {
+            foreach ($parser->parseRecords($s) as $record) {
+                $seen[] = $record;
+            }
+            throw new LogicException('Expected malformed record');
+        } catch (InvalidRecord $error) {
+            check($seen === ['A'] && $error->recordNumber === 2, 'Partial result and failure position');
+        }
+    });
+}
+$failedSource = new class implements ByteSource {
+    public int $calls = 0;
+    public function read(int $maxBytes): string
+    {
+        ++$this->calls;
+        throw new StreamReadFailure('failure');
+    }
+};
+$sequence = $parser->parseRecords($failedSource);
+check($failedSource->calls === 0, 'No eager read');
+rejects(ReadFailure::class, fn() => iterator_to_array($sequence));
+check($failedSource->calls === 1, 'Deferred I/O failure');
+$handle = fopen('php://temp', 'w+b');
+try {
+    fwrite($handle, "A\nB\n");
+    rewind($handle);
+    $source = new StreamSource($handle);
+    foreach ($parser->parseRecords($source) as $record) {
+        check($record === 'A', 'First record');
+        break;
+    }
+    check(is_resource($handle), 'Early termination preserves borrowed handle');
+} finally {
+    fclose($handle);
+}
+rejects(ReadFailure::class, fn() => $source->read(1));
+"""),
     "php85-wither": (80500, "", r"""
 $original = new RetryBudget(2);
 $copy = $original->withAttempts(3);

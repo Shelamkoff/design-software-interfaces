@@ -248,7 +248,8 @@ library from an API design review alone.
 - [Signatures](references/signatures.md): arguments, flags, defaults,
   options/config/request/value objects, DI, and builders.
 - [API surface design](references/api-surface-design.md): consumer scenarios,
-  missing/excess operations, atomicity, construction, and cost of public contracts.
+  missing/excess operations, atomicity, construction, and cost of public contracts;
+  [worked library design](references/worked-example.md) for a concrete example.
 - [Extensibility](references/extensibility.md): capabilities, strategy selection,
   resolvers, registries, factories, plugins, decorators, and composition.
 - [API family review](references/api-family-review.md): semantic comparison,

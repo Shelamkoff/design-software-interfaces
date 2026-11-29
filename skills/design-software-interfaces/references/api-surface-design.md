@@ -7,7 +7,7 @@
 - [Find missing and excessive operations](#find-missing-and-excessive-operations)
 - [Choose construction and lifecycle](#choose-construction-and-lifecycle)
 - [Review the cost of a contract](#review-the-cost-of-a-contract)
-- [Complete worked example](#complete-worked-example)
+- [Worked design sketch](#worked-design-sketch)
 - [Acceptance](#acceptance)
 
 This is a design and review procedure, not a demand to expose every useful
@@ -121,7 +121,7 @@ workloads with equivalent results, errors, and observable effects; record
 versions, inputs, warmup, repetitions, memory, and uncertainty. Preserve
 identity, lifetime, security scope, and other promised semantics.
 
-## Complete worked example
+## Worked design sketch
 
 A parser library supports parsing one in-memory document and processing large
 sequences of independently framed records. Current consumers use the
@@ -151,6 +151,8 @@ error; empty record sequence; multiple records in order; malformed second
 record after the first result; early termination; client cleanup on both
 success and failure; a large input with measured bounded memory under the
 specified framing assumptions. Compare old and new single-document behavior.
+For a complete concrete design and two implementations of a shared source role,
+see [Worked library example](worked-example.md).
 
 ## Acceptance
 

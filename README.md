@@ -126,6 +126,7 @@ The entry point is [SKILL.md](skills/design-software-interfaces/SKILL.md). Addit
 | [Signatures](skills/design-software-interfaces/references/signatures.md) | Parameter objects, options, configuration, DI, and builders |
 | [Contracts and compatibility](skills/design-software-interfaces/references/contracts-compatibility.md) | Errors, effects, substitution, caching, API evolution, and verification |
 | [API surface design](skills/design-software-interfaces/references/api-surface-design.md) | Consumer scenarios, missing/excess operations, construction, atomicity, and API cost |
+| [Worked library design](skills/design-software-interfaces/references/worked-example.md) | Complete bounded parser, shared source role, ownership and contract checks |
 | [Extensibility](skills/design-software-interfaces/references/extensibility.md) | Capabilities, strategies, resolvers, registries, plugins, factories, and decorators |
 | [API family review](skills/design-software-interfaces/references/api-family-review.md) | Semantic consistency, common contracts, duplication, migrations, and integration checks |
 | [Language examples](skills/design-software-interfaces/references/language-examples.md) | Index and separate PHP, TypeScript/JavaScript, and Kotlin examples |

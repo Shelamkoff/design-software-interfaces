@@ -105,7 +105,8 @@ error can ever occur. For result-based APIs, use the corresponding typed
 variants and preserve the same distinctions.
 
 See the [PHP exception example](php.md#php-contract-exceptions) for marker
-interfaces. Test the consumer's error handling, including preservation of
+interfaces and the [worked library example](worked-example.md) for shared source
+failures. Test the consumer's error handling, including preservation of
 the cause and separation of invalid input from I/O.
 
 ## Ownership and lifecycle
