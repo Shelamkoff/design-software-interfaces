@@ -76,6 +76,24 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(result["missing_trials"], [{"id": "example", "trial": 2}])
         self.assertEqual(result["expected_trials"], 2)
 
+    def test_unicode_line_separators_are_preserved_in_jsonl_answers(self):
+        identity = {"revision": "rev", "skill_sha256": "skill", "suite_sha256": "suite"}
+        value = {**row("trigger", None), **identity, "plan": PLAN,
+                 "prompt_sha256": report.digest("prompt")}
+        answer = "first\u2028second\u2029third\u0085fourth"
+        value["result"]["answer"] = answer
+        with tempfile.TemporaryDirectory() as tmp, patch.object(report, "provenance", return_value=identity), \
+                patch.object(report, "tasks", return_value=[("example", "prompt")]):
+            path = Path(tmp) / "results.jsonl"
+            path.write_text(report.canonical_json(value) + "\n", encoding="utf-8")
+            loaded, _ = report.load_rows(path, "trigger")
+            self.assertEqual(loaded[("example", 1)]["result"]["answer"], answer)
+            value["result"]["answer"] = chr(0xd800)
+            import json
+            path.write_text(json.dumps(value, ensure_ascii=True) + "\n", encoding="utf-8")
+            with self.assertRaises(UnicodeEncodeError):
+                report.load_rows(path, "trigger")
+
     def test_load_rows_rejects_missing_mixed_and_unplanned_trials(self):
         identity = {"revision": "rev", "skill_sha256": "skill", "suite_sha256": "suite"}
         valid = {**row("trigger", None), **identity, "plan": PLAN,

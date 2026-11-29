@@ -35,8 +35,11 @@ def validate_plan(plan, prompts) -> dict:
 
 
 def load_rows(path: Path, arm: str) -> tuple[dict, dict]:
-    lines = [parse_json(line) for line in path.read_text(encoding="utf-8").splitlines()
-             if line.strip()]
+    # JSON Lines is delimited by LF (or CRLF), not every Unicode character
+    # that str.splitlines() treats as a line break. Answers may contain U+2028,
+    # U+2029 or U+0085 as literal JSON string content.
+    with path.open(encoding="utf-8") as source:
+        lines = [parse_json(line) for line in source if line.strip()]
     require(bool(lines) and all(isinstance(row, dict) for row in lines), "Empty or invalid results")
     identity = provenance(lines[0]["revision"])
     prompts = dict(tasks(arm))
@@ -44,6 +47,8 @@ def load_rows(path: Path, arm: str) -> tuple[dict, dict]:
     planned_cases = set(plan["case_ids"])
     rows = {}
     for row in lines:
+        # Reject escaped lone surrogates in imported result files as well.
+        canonical_json(row).encode("utf-8")
         require(row.get("arm") == arm, "Unexpected result arm")
         require(all(row.get(k) == v for k, v in identity.items()), "Mismatched evaluation inputs")
         require(validate_plan(row.get("plan"), prompts) == plan, "Mismatched experiment plan")
