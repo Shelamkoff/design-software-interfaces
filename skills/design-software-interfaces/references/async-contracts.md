@@ -33,7 +33,11 @@ runtime already expresses the contract. Distinguish these outcomes:
 
 Describe the race between success and cancellation. A cancellation request is
 not generally rollback. Define the outcome seen by each party and how late
-results, errors and cleanup are handled. If cancellation is cooperative, do not
+results, errors and cleanup are handled. Specify timeout units and whether the
+limit is relative, a deadline, or an inactivity limit; distinguish an elapsed-time
+budget (use an appropriate monotonic clock) from a wall-clock timestamp.
+For composed calls, state whether they share one remaining budget or each has
+its own limit. Avoid multiplying a caller's deadline through retries. If cancellation is cooperative, do not
 promise immediate stop. Do not assume a cancellation signal propagates through
 every dependency. Preserve cancellation semantics in decorators and avoid
 translating cancellation into retryable provider failure.
@@ -57,12 +61,20 @@ const cancelledWait = new Promise((_, reject) => {
 });
 const observation = Promise.race([operation, cancelledWait]);
 stopWaiting();
+const otherObserver = operation.then(value => value);
 await assert.rejects(observation, /wait cancelled/);
 assert.equal(applied, false);
 complete();
+assert.equal(await otherObserver, "committed");
 assert.equal(await operation, "committed");
 assert.equal(applied, true);
 ```
+
+This is cancellation of one observation, not an implementation of cooperative
+operation cancellation. Other observers retain their promised result. For an
+API that starts background work, define who observes a late rejection even
+when the original caller no longer awaits it; do not leave errors silently
+unhandled or retain abandoned subscriptions indefinitely.
 
 For a significant effect, specify whether repeating a request is safe and
 which identity, scope, retention and conflict rules make it so. A timeout

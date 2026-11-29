@@ -171,6 +171,17 @@ try {
 }
 rejects(ReadFailure::class, fn() => $source->read(1));
 """),
+    "php-typed-lookup": (80100, "", r"""
+$clock = new FixedClock();
+$services = [ClockRole::class => $clock];
+check(resolveTyped(ClockRole::class, $services) === $clock, 'Typed role identity');
+check(resolveTyped(ClockRole::class, $services)->now() === 42, 'Typed role result');
+rejects(OutOfBoundsException::class, fn() => resolveTyped(ClockRole::class, []));
+rejects(UnexpectedValueException::class,
+    fn() => resolveTyped(ClockRole::class, [ClockRole::class => new stdClass()]));
+rejects(UnexpectedValueException::class,
+    fn() => resolveTyped(ClockRole::class, [ClockRole::class => 42]));
+"""),
     "php85-wither": (80500, "", r"""
 $original = new RetryBudget(2);
 $copy = $original->withAttempts(3);
@@ -185,7 +196,7 @@ TS_CASES = {"ts-options": None, "ts-readonly": "9\n", "ts-variance": "", "ts-wri
 EXPECTED = {**{key: "php" for key in PHP_CASES},
             **{key: "ts" for key in TS_CASES},
             "js-buffers": "javascript", "js-cancel-wait": "javascript", "kotlin-snapshot": "kotlin",
-            "kotlin-copy-invariant": "kotlin"}
+            "kotlin-copy-invariant": "kotlin", "kotlin-generics": "kotlin"}
 
 
 class MissingTool(RuntimeError):

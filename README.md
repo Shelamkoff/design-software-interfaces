@@ -85,7 +85,8 @@ Invoke the skill explicitly or ask for a relevant design or audit task. Example 
 - Design a sufficient API for this new library; map ordinary and failure scenarios, then justify every public capability and any extension points.
 - Compare these related packages for semantic duplication, contract consistency, performance constraints, and safe migration.
 
-The skill concerns software contracts, not visual UI/UX. It does not prescribe a universal maximum number of methods, arguments, or dependencies.
+The skill concerns software contracts (including UI component props, events,
+exposed methods and lifecycle), not visual-only UI/UX design. It does not prescribe a universal maximum number of methods, arguments, or dependencies.
 
 ## Updates and removal
 

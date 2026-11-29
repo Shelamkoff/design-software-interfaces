@@ -1,7 +1,7 @@
 ---
 name: design-software-interfaces
 description: >-
-  Design, implement, review, audit, and refactor software APIs and behavioral contracts, not visual UI. Use for public library and module design, class/interface/function boundaries, SOLID, information hiding, encapsulation, invariants, ownership, mutable aliases, state leaks, dependency lifetimes, DI, signatures, options/config objects, builders, generics, interface segregation, strategies, plugins, orchestrators, async and resource lifecycles, exceptions, API naming, consistency across packages, performance constraints, and compatibility. Check missing/excessive public operations and choose abstractions justified by actual or explicitly planned clients. Apply to relevant contract decisions even without an explicit skill invocation. Language-neutral; PHP, TypeScript/JavaScript, Kotlin examples. Not for UI/UX styling or routine edits without contract impact.
+  Design, implement, review, audit, and refactor software APIs and behavioral contracts. Use for public library and module design, class/interface/function boundaries, SOLID, information hiding, encapsulation, invariants, ownership, mutable aliases, state leaks, dependency lifetimes, DI, signatures, options/config objects, builders, generics, interface segregation, strategies, plugins, orchestrators, async and resource lifecycles, exceptions, API naming, consistency across packages, performance constraints, and compatibility, including Vue/other UI component props, events and imperative APIs. Check missing/excessive public operations and choose abstractions justified by actual or explicitly planned clients. Apply to relevant contract decisions even without an explicit skill invocation. Language-neutral; PHP, TypeScript/JavaScript, Kotlin examples. Not for visual-only UI/UX styling or routine edits without contract impact.
 ---
 
 # Design Software Interfaces
@@ -14,7 +14,9 @@ counts independently of meaning.
 Treat an interface as the entire observable contract: operations, types, results,
 errors, effects, lifecycle, ownership, and behavioral guarantees. Distinguish
 this from a language-level `interface` declaration, which expresses only part
-of that contract.
+of that contract. Public component props, events, exposed methods and their
+behavioral/lifecycle promises are software contracts too; visual styling alone
+is outside this skill's scope.
 
 ## Workflow
 

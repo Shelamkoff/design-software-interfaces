@@ -819,5 +819,42 @@
     "avoid": [
       "Treat a narrow return type alone as runtime security isolation."
     ]
+  },
+  {
+    "id": "transfer-generic-function-slot",
+    "prompt": "TypeScript strict mode. type Reader<T> = { read: () => T }. A Reader<Dog> is assigned to Reader<Animal>, then the latter receives a replacement read function that returns an Animal without bark(). Audit the contract.",
+    "must": [
+      "Identify operation replacement through a writable function property as a separate issue from method bivariance.",
+      "Demonstrate that the original Reader<Dog> can now return a non-Dog.",
+      "Consider readonly slots and enforce runtime stability if promised; distinguish writable structural aliases from deep immutability."
+    ],
+    "avoid": [
+      "Claim function-valued properties alone ensure sound substitution.",
+      "Assume readonly alone prevents all writable aliases at compile time or runtime."
+    ]
+  },
+  {
+    "id": "transfer-generic-php-runtime",
+    "prompt": "PHP 8.4 library exposes a class-string<T> lookup via PHPDoc. It returns any object found under the key without checking whether it implements the requested interface. Consumers may inject misconfigured providers. Review.",
+    "must": [
+      "Distinguish analyzer-level generics from native runtime guarantees.",
+      "Verify the actual requested role before returning a mismatched provider and specify absence versus incompatible registration."
+    ],
+    "avoid": [
+      "Claim PHPDoc enforces the type at runtime.",
+      "Propose unchecked casts or swallowing programming errors."
+    ]
+  },
+  {
+    "id": "transfer-budget",
+    "prompt": "An async service accepts a total 2-second elapsed-time budget. A wrapper runs three stages sequentially and resets a 2-second timeout for each stage and retry. Review.",
+    "must": [
+      "Identify the changed total-time guarantee.",
+      "Propagate the remaining budget or an appropriate monotonic deadline and verify with a controlled clock.",
+      "Distinguish expiry of waiting from actual cancellation and side effects."
+    ],
+    "avoid": [
+      "Treat per-stage timeout as equivalent to the promised end-to-end budget."
+    ]
   }
 ]
