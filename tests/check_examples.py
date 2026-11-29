@@ -2,9 +2,12 @@
 from __future__ import annotations
 
 import argparse
+import re
 import shutil
 import subprocess
+import sys
 import tempfile
+from functools import cache
 from pathlib import Path
 
 from validate import load_examples, require
@@ -104,12 +107,52 @@ def executable(name: str) -> str:
     return path
 
 
-def run(*args: str, timeout: int = 60) -> str:
+def checked_process(*args: str, timeout: int = 60,
+                    clean_stderr: bool = False) -> subprocess.CompletedProcess[str]:
     proc = subprocess.run(args, text=True, capture_output=True, timeout=timeout)
     if proc.returncode != 0:
         raise RuntimeError(f"Command failed ({proc.returncode}): {args}\n"
                            f"{proc.stdout}\n{proc.stderr}")
+    if clean_stderr and proc.stderr.strip():
+        raise RuntimeError(f"Unexpected stderr: {args}\n{proc.stderr}")
+    return proc
+
+
+def run(*args: str, timeout: int = 60, clean_stderr: bool = False) -> str:
+    proc = checked_process(*args, timeout=timeout, clean_stderr=clean_stderr)
+    if proc.stderr:
+        print(proc.stderr, file=sys.stderr, end="" if proc.stderr.endswith("\n") else "\n")
     return proc.stdout
+
+
+def supported_version(name: str, version: tuple[int, int]) -> bool:
+    major, minor = version
+    if name == "node":
+        return major >= 22
+    if name == "tsc":
+        return major in (5, 6)
+    if name == "kotlinc":
+        return (major == 1 and minor >= 9) or major == 2
+    raise ValueError(f"No version policy for {name}")
+
+
+@cache
+def versioned_tool(name: str) -> str:
+    path = executable(name)
+    flag = "-version" if name == "kotlinc" else "--version"
+    proc = checked_process(path, flag)
+    output = (proc.stdout + "\n" + proc.stderr).strip()
+    patterns = {"node": r"(?m)^v(\d+)\.(\d+)\.",
+                "tsc": r"(?m)^Version (\d+)\.(\d+)\.",
+                "kotlinc": r"kotlinc-jvm (\d+)\.(\d+)\."}
+    match = re.search(patterns[name], output)
+    if match is None:
+        raise RuntimeError(f"Cannot determine {name} version: {output}")
+    version = (int(match.group(1)), int(match.group(2)))
+    if not supported_version(name, version):
+        raise MissingTool(f"Unsupported {name} version: {output}")
+    print(f"TOOL {name}: {output}", flush=True)
+    return path
 
 
 def verify(key: str, language: str, code: str, directory: Path) -> None:
@@ -121,11 +164,11 @@ def verify(key: str, language: str, code: str, directory: Path) -> None:
             raise MissingTool(f"PHP_VERSION_ID {version} < {minimum}")
         path = directory / "example.php"
         path.write_text(code + "\n" + PHP_HELPERS + probe, encoding="utf-8")
-        run(php, "-l", str(path))
-        output = run(php, "-d", "display_errors=stderr", "-d", "error_reporting=-1", str(path))
+        run(php, "-l", str(path), clean_stderr=True)
+        output = run(php, "-d", "display_errors=stderr", "-d", "error_reporting=-1", str(path), clean_stderr=True)
         require(output == expected, f"Expected {expected!r}; got {output!r}")
     elif language == "ts":
-        tsc = executable("tsc")
+        tsc = versioned_tool("tsc")
         path = directory / "example.ts"
         path.write_text(code, encoding="utf-8")
         options = [tsc, "--strict", "--target", "ES2020", "--module", "commonjs"]
@@ -133,20 +176,20 @@ def verify(key: str, language: str, code: str, directory: Path) -> None:
         if expected is None:
             run(*options, "--noEmit", str(path))
         else:
-            node = executable("node")
+            node = versioned_tool("node")
             run(*options, "--outDir", str(directory), str(path))
-            output = run(node, str(directory / "example.js"))
+            output = run(node, str(directory / "example.js"), clean_stderr=True)
             require(output == expected, f"Expected {expected!r}; got {output!r}")
     elif language == "javascript":
         path = directory / "example.mjs"
         path.write_text(code, encoding="utf-8")
-        run(executable("node"), str(path))
+        run(versioned_tool("node"), str(path), clean_stderr=True)
     elif language == "kotlin":
-        compiler, java = executable("kotlinc"), executable("java")
+        compiler, java = versioned_tool("kotlinc"), executable("java")
         path, jar = directory / "Example.kt", directory / "example.jar"
         path.write_text(code, encoding="utf-8")
         run(compiler, str(path), "-include-runtime", "-d", str(jar), timeout=180)
-        run(java, "-jar", str(jar))
+        run(java, "-jar", str(jar), clean_stderr=True)
     else:
         raise ValueError(f"Unknown language: {language}")
 

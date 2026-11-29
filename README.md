@@ -133,18 +133,21 @@ The entry point is [SKILL.md](skills/design-software-interfaces/SKILL.md). Addit
 
 ## Development checks
 
-From the repository root:
+From the repository root, with Python 3.9 or later:
 
 ```sh
 python -m pip install -r requirements-dev.txt
 python tests/validate.py
+python -m unittest discover -s tests
 python tests/check_examples.py
 ```
 
 The first command installs the YAML parser; the structural validator checks
 skill metadata, Markdown references, example IDs, and evaluation fixtures.
-The example runner extracts the actual fenced code from the skill, compiles or
-executes it, and checks relevant behavior. It requires PHP 8.5+, Node.js 22+,
+The unit tests exercise the validators themselves. The example runner extracts
+the actual fenced code from the skill, compiles or executes it, and checks
+relevant behavior. Unexpected runtime diagnostics on stderr fail a check;
+compiler diagnostics remain visible. It requires PHP 8.5+, Node.js 22+,
 TypeScript 5.x/6.x (tsc), Kotlin/JVM 1.9/2.x (kotlinc), and Java.
 Use `--allow-missing` for an explicitly partial local run; skipped cases are
 reported separately. A complete run requires all cases to pass.

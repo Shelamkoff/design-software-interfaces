@@ -40,32 +40,74 @@ def load_examples() -> dict[str, tuple[str, str]]:
     return result
 
 
+class UniqueKeyLoader(yaml.SafeLoader):
+    """Reject ambiguous mappings instead of silently retaining the last value."""
+
+    def construct_mapping(self, node, deep=False):
+        self.flatten_mapping(node)
+        result = {}
+        for key_node, value_node in node.value:
+            key = self.construct_object(key_node, deep=deep)
+            require(isinstance(key, str), "YAML mapping keys must be strings")
+            require(key not in result, f"Duplicate YAML key: {key}")
+            result[key] = self.construct_object(value_node, deep=deep)
+        return result
+
+
+def load_mapping(source: str, label: str) -> dict:
+    value = yaml.load(source, Loader=UniqueKeyLoader)
+    require(isinstance(value, dict), f"Invalid {label} mapping")
+    return value
+
+
 def validate_metadata() -> None:
     source = (SKILL / "SKILL.md").read_text(encoding="utf-8")
-    match = re.match(r"\A---\n(.*?)\n---\n", source, re.S)
+    match = re.match(r"\A---\n(.*?)\n---(?:\n|$)", source, re.S)
     require(match is not None, "Missing YAML frontmatter")
-    metadata = yaml.safe_load(match.group(1))
-    require(isinstance(metadata, dict), "Invalid metadata mapping")
+    require(bool(source[match.end():].strip()), "Empty skill body")
+    metadata = load_mapping(match.group(1), "skill metadata")
+    require(set(metadata) <= {"name", "description", "license", "compatibility",
+                              "metadata", "allowed-tools"}, "Unknown skill metadata field")
     name = metadata.get("name")
     require(isinstance(name, str) and len(name) <= 64
             and re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name) is not None
             and name == SKILL.name, "Invalid skill name")
     description = metadata.get("description")
-    require(isinstance(description, str) and 0 < len(description) <= 1024,
+    require(nonempty_text(description) and len(description) <= 1024,
             "Invalid description length")
     # Project budget for progressive disclosure, not a format requirement.
     require(len(source.splitlines()) <= 500, "SKILL.md exceeds 500-line budget")
     require((ROOT / "LICENSE").read_bytes() == (SKILL / "LICENSE").read_bytes(),
             "Root and installable licenses differ")
-    agent = yaml.safe_load((SKILL / "agents" / "openai.yaml").read_text(encoding="utf-8"))
-    require(isinstance(agent, dict) and isinstance(agent.get("interface"), dict),
-            "Invalid agent metadata")
-    require(agent.get("policy", {}).get("allow_implicit_invocation") is True,
+    if "license" in metadata:
+        require(nonempty_text(metadata["license"]), "Invalid license")
+    if "compatibility" in metadata:
+        compatibility = metadata["compatibility"]
+        require(nonempty_text(compatibility) and len(compatibility) <= 500,
+                "Invalid compatibility")
+    if "metadata" in metadata:
+        extra = metadata["metadata"]
+        require(isinstance(extra, dict) and all(isinstance(v, str) for v in extra.values()),
+                "Invalid additional metadata")
+    if "allowed-tools" in metadata:
+        require(nonempty_text(metadata["allowed-tools"]), "Invalid allowed-tools")
+    agent = load_mapping((SKILL / "agents" / "openai.yaml").read_text(encoding="utf-8"),
+                         "agent metadata")
+    interface = agent.get("interface")
+    require(isinstance(interface, dict), "Invalid agent interface")
+    for key in ("display_name", "short_description", "default_prompt"):
+        require(nonempty_text(interface.get(key)), f"Invalid agent interface: {key}")
+    policy = agent.get("policy")
+    require(isinstance(policy, dict) and policy.get("allow_implicit_invocation") is True,
             "Expected implicit invocation to be enabled")
     for key in ("icon_small", "icon_large"):
-        relative = agent["interface"].get(key)
-        require(isinstance(relative, str) and (SKILL / relative).is_file(),
-                f"Missing agent icon: {key}")
+        relative = interface.get(key)
+        require(nonempty_text(relative) and not Path(relative).is_absolute()
+                and ".." not in Path(relative).parts and "\\" not in relative
+                and not re.match(r"^[A-Za-z]:", relative), f"Unsafe agent icon: {key}")
+        icon = (SKILL / relative).resolve()
+        require(icon.is_relative_to(SKILL.resolve()) and icon.is_file(),
+                f"Missing or external agent icon: {key}")
 
 
 def heading_anchors(source: str) -> set[str]:
@@ -108,7 +150,8 @@ def validate_evals() -> tuple[int, int]:
     triggers = json.loads((ROOT / "evals" / "triggers.json").read_text(encoding="utf-8"))
     cases = json.loads((ROOT / "evals" / "cases.json").read_text(encoding="utf-8"))
     for label, entries in (("triggers", triggers), ("cases", cases)):
-        require(isinstance(entries, list) and bool(entries), f"Empty {label}")
+        require(isinstance(entries, list) and bool(entries)
+                and all(isinstance(entry, dict) for entry in entries), f"Invalid {label}")
         ids = [entry.get("id") for entry in entries]
         require(all(nonempty_text(i) for i in ids) and len(set(ids)) == len(ids),
                 f"Invalid or duplicate IDs in {label}")
