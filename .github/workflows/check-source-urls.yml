@@ -1,0 +1,40 @@
+name: Check bibliography URLs
+
+on:
+  schedule:
+    - cron: '23 6 * * 1'
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'skills/design-software-interfaces/references/sources.md'
+      - 'tests/check_source_urls.py'
+      - '.github/workflows/check-source-urls.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  source-urls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r requirements-dev.txt
+      - name: Check bibliography page reachability
+        shell: bash
+        run: |
+          set -o pipefail
+          python tests/check_source_urls.py | tee "$RUNNER_TEMP/source-urls.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: source-url-report-${{ github.sha }}
+          path: ${{ runner.temp }}/source-urls.json
+          if-no-files-found: warn
+          retention-days: 30

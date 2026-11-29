@@ -156,8 +156,25 @@ fenced examples, and evaluation fixtures. Every numbered source must be
 cited by installed guidance; IDs need not be consecutive.
 Use an example marker immediately before every executable PHP, TypeScript,
 JavaScript or Kotlin fence; optional fence info attributes are supported.
-Pseudocode should use a text fence. External URLs and raw HTML links are not
-checked.
+Pseudocode should use a text fence. External URL availability and raw HTML
+links are not checked by the offline validator.
+
+The separate bibliography workflow runs weekly, on relevant default-branch
+changes, and on manual dispatch. It checks deduplicated HTTP(S) pages with
+bounded GET requests and saves a JSON report. A repeated 404/410 is reported
+as missing; timeouts, access restrictions and other failures are inconclusive,
+not proof that a source is dead. Both outcomes require review. This network
+check is deliberately not a packaging gate. It verifies reachability, not
+HTML fragments, source correctness, or the continuing applicability of advice.
+
+Run it manually with Python and curl:
+
+```sh
+python tests/check_source_urls.py
+```
+
+Exit codes: 0 = all pages reachable, 1 = at least one confirmed missing page,
+2 = unresolved reachability without a confirmed missing page.
 The unit tests exercise the validators themselves. The example runner extracts
 the actual fenced code from the skill, compiles or executes it, and checks
 relevant behavior. Unexpected runtime diagnostics on stderr fail a check;
