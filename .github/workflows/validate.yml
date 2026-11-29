@@ -1,0 +1,52 @@
+name: Validate skill
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          coverage: none
+      - name: Install development dependencies
+        run: |
+          python -m pip install -r requirements-dev.txt
+          npm install --global typescript@5.8.3
+      - name: Install Kotlin compiler
+        shell: bash
+        run: |
+          version=2.4.21
+          archive="$RUNNER_TEMP/kotlin-compiler-$version.zip"
+          curl --fail --location --silent --show-error --retry 3 "https://github.com/JetBrains/kotlin/releases/download/v$version/kotlin-compiler-$version.zip" --output "$archive"
+          echo "7cc140e76daf416a0424a5557f99afd7ca89ebd463ea1101261e3e01c33e75cd  $archive" | sha256sum --check
+          unzip -q "$archive" -d "$RUNNER_TEMP/kotlin"
+          echo "$RUNNER_TEMP/kotlin/kotlinc/bin" >> "$GITHUB_PATH"
+      - name: Validate structure and regression checks
+        run: |
+          python tests/validate.py
+          python -m unittest discover -s tests
+      - name: Execute all documentation examples (no skips)
+        run: python tests/check_examples.py
