@@ -46,8 +46,9 @@ because framing is fixed. Constants and the validation helper remain private.
 
 The stream adapter is scoped to borrowed readable blocking file/memory streams.
 It does not promise behavior for custom wrappers, concurrent external stream
-mutation, or arbitrary user-installed error handlers. It translates false,
-no-progress, and ErrorException from fread without swallowing programming
+mutation, or arbitrary user-installed error handlers. Plain file/memory streams need not report a blocked metadata field; an
+explicit false is rejected. It translates false, no-progress, and ErrorException
+from fread without swallowing programming
 errors. PHP has no native resource property type, so creation validates mixed.
 
 <!-- example: php-record-parser -->
@@ -104,7 +105,7 @@ final class StreamSource implements ByteSource
             throw new InvalidArgumentException('Expected open stream.');
         }
         $meta = stream_get_meta_data($stream);
-        if (!$meta['blocked'] ||
+        if (($meta['blocked'] ?? true) === false ||
             !(str_starts_with($meta['mode'], 'r') || str_contains($meta['mode'], '+'))) {
             throw new InvalidArgumentException('Expected readable blocking stream.');
         }
@@ -135,12 +136,17 @@ final class RecordParser
     private const MAX_RECORD_BYTES = 8;
     private const CHUNK_BYTES = 256;
 
+    /** @throws InvalidRecord */
     public function parse(string $record): string
     {
         return $this->validate($record, 1);
     }
 
-    /** @return iterable<int, string> Single traversal, one-based record keys. */
+    /**
+     * @return iterable<int, string> Single traversal, one-based record keys.
+     * @throws InvalidRecord during iteration
+     * @throws ReadFailure during iteration
+     */
     public function parseRecords(ByteSource $source): iterable
     {
         $record = '';
@@ -166,7 +172,8 @@ final class RecordParser
 
     private function validate(string $record, int $number): string
     {
-        if (preg_match('/\A[A-Z]{1,8}\z/', $record) !== 1) {
+        if (strlen($record) > self::MAX_RECORD_BYTES ||
+            preg_match('/\A[A-Z]+\z/', $record) !== 1) {
             throw new InvalidRecord($number);
         }
         return $record;
