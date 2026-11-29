@@ -454,7 +454,8 @@ do not equate cloning, copying, sharing, and ownership transfer.
 ## S43
 
 **PHP Manual — Property Hooks.** Official documentation:
-[property hooks](https://www.php.net/manual/en/language.oop5.property-hooks.php).
+[property hooks](https://www.php.net/manual/en/language.oop5.property-hooks.php),
+[property variance](https://www.php.net/manual/en/language.oop5.variance.php).
 
 PHP 8.4 introduces property hooks; the read/write capability can be virtual or
 backed. Account for visibility, hook effects, reference behavior, and the
@@ -470,6 +471,7 @@ and implemented RFC:
 
 PHP 8.5 adds clone with overrides. Overrides run after __clone(), honour
 property visibility and can change readonly properties on the new object.
+Assignments follow array order and may invoke property hooks and magic setters.
 Validate final state and consider copy/share semantics; constructor or
 pre-override validation alone does not prove final validity.
 

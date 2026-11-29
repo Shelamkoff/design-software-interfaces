@@ -265,14 +265,20 @@ hook is legal on the minimum supported version [S17](sources.md#s17).
   while executing behavior. Specify costs, effects, failure, reference access,
   and invariants as for methods. An interface get-only property requires public
   reading, not a guarantee that every implementation is immutable; a set
-  requirement grants public writing. Check actual variance and hook/readonly
-  restrictions in the selected version [S16](sources.md#s16), [S43](sources.md#s43).
+  requirement grants public writing. A get-only abstract/virtual property may be covariant, a set-only property
+  contravariant; a property with both operations is invariant. A concrete
+  read/write property satisfying a get-only interface does not become covariant
+  for subsequent inheritance. Check hook and readonly restrictions in the
+  selected version [S16](sources.md#s16), [S43](sources.md#s43).
 - PHP 8.5+ clone with property overrides (clone($object, [...])) can replace
   readonly slots on the new instance, subject to property visibility. Overrides
   occur after __clone(); constructor validation and validation performed only in
   __clone() cannot establish the validity of the final override combination.
   Validate the complete prospective state before cloning or use an appropriate
-  checked construction path. Publicly writable overrides can bypass a private
+  checked construction path. Overrides are assigned in array iteration order;
+  setters and magic __set can run during assignment. Review intermediate-state
+  observation and side effects rather than assuming the whole override is atomic.
+  Publicly writable overrides can bypass a private
   wither, and nested aliases remain shared unless handled explicitly
   [S44](sources.md#s44).
 - Preserve PSR-11 and PSR-7 semantics as well as their method names. PSR-11 does
