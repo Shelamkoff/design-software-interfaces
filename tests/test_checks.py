@@ -53,8 +53,8 @@ class MetadataTests(unittest.TestCase):
         (self.root / "LICENSE").write_text("test", encoding="utf-8")
         (self.skill / "LICENSE").write_text("test", encoding="utf-8")
         self.source = "---\nname: test-skill\ndescription: Test skill\n---\n# Instructions\n"
-        self.agent = ("interface:\n  display_name: Test Skill\n  short_description: Test description\n"
-                      "  default_prompt: Test prompt\n  icon_small: assets/icon.svg\n"
+        self.agent = ("interface:\n  display_name: Test Skill\n  short_description: Review API design and contracts\n"
+                      "  default_prompt: Use $test-skill to review an API.\n  icon_small: assets/icon.svg\n"
                       "  icon_large: assets/icon.svg\npolicy:\n  allow_implicit_invocation: true\n")
         self.write()
         for name, value in (("ROOT", self.root), ("SKILL", self.skill)):
@@ -92,6 +92,36 @@ class MetadataTests(unittest.TestCase):
         self.agent = self.agent.replace("icon_small: assets/icon.svg", "icon_small: ../outside.svg")
         self.write()
         with self.assertRaisesRegex(ValueError, "Unsafe agent icon"):
+            validate.validate_metadata()
+
+    def test_short_description_bounds(self):
+        self.agent = self.agent.replace("Review API design and contracts", "Short")
+        self.write()
+        with self.assertRaisesRegex(ValueError, "short_description"):
+            validate.validate_metadata()
+
+    def test_default_prompt_requires_exact_skill_name(self):
+        self.agent = self.agent.replace("$test-skill", "$test-skill-other")
+        self.write()
+        with self.assertRaisesRegex(ValueError, "default_prompt"):
+            validate.validate_metadata()
+
+    def test_product_restriction_not_in_portable_profile(self):
+        self.agent += "  products: [codex]\n"
+        self.write()
+        with self.assertRaisesRegex(ValueError, "portable policy"):
+            validate.validate_metadata()
+
+    def test_invalid_brand_color(self):
+        self.agent = self.agent.replace("policy:", "  brand_color: red\npolicy:")
+        self.write()
+        with self.assertRaisesRegex(ValueError, "brand_color"):
+            validate.validate_metadata()
+
+    def test_unknown_agent_fields(self):
+        self.agent += "unknown: true\n"
+        self.write()
+        with self.assertRaisesRegex(ValueError, "Unexpected agent metadata field"):
             validate.validate_metadata()
 
     def test_missing_agent_display_name(self):

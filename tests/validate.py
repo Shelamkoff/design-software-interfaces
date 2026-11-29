@@ -110,13 +110,29 @@ def validate_metadata() -> None:
         require(nonempty_text(metadata["allowed-tools"]), "Invalid allowed-tools")
     agent = load_mapping((SKILL / "agents" / "openai.yaml").read_text(encoding="utf-8"),
                          "agent metadata")
+    # Deliberately validate this skill's portable, dependency-free metadata
+    # profile, not every extension accepted by every Codex version.
+    require(set(agent) == {"interface", "policy"}, "Unexpected agent metadata field")
     interface = agent.get("interface")
-    require(isinstance(interface, dict), "Invalid agent interface")
+    require(isinstance(interface, dict)
+            and set(interface) <= {"display_name", "short_description", "default_prompt",
+                                   "icon_small", "icon_large", "brand_color"},
+            "Invalid agent interface")
     for key in ("display_name", "short_description", "default_prompt"):
         require(nonempty_text(interface.get(key)), f"Invalid agent interface: {key}")
+    require(25 <= len(interface["short_description"]) <= 64,
+            "Agent short_description must have 25–64 characters")
+    require(re.search(r"(?<![\w-])\$" + re.escape(SKILL.name) + r"(?![\w-])",
+                         interface["default_prompt"]) is not None,
+            "Agent default_prompt must explicitly invoke the skill")
+    if "brand_color" in interface:
+        require(isinstance(interface["brand_color"], str)
+                and re.fullmatch(r"#[0-9A-Fa-f]{6}", interface["brand_color"]) is not None,
+                "Invalid agent brand_color")
     policy = agent.get("policy")
-    require(isinstance(policy, dict) and policy.get("allow_implicit_invocation") is True,
-            "Expected implicit invocation to be enabled")
+    require(isinstance(policy, dict) and set(policy) == {"allow_implicit_invocation"}
+            and policy.get("allow_implicit_invocation") is True,
+            "Expected portable policy with implicit invocation enabled")
     for key in ("icon_small", "icon_large"):
         relative = interface.get(key)
         require(nonempty_text(relative) and not Path(relative).is_absolute()
