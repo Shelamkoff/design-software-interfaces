@@ -38,3 +38,43 @@ valid controls rather than bugs.
 
 No live model calls are required for static validation. Running the model evals
 requires an external agent runner and credentials or manual sessions.
+
+## Automated adapter protocol
+
+Run from the repository root after installing requirements-dev.txt. Supply
+your own agent adapter as an executable command; no account or CLI is assumed.
+For example, on a POSIX shell (replace the adapter path with a real one):
+
+```sh
+python evals/run.py --arm trigger --revision "$(git rev-parse HEAD)" \
+  --output triggers-run.jsonl --adapter python /absolute/path/to/adapter.py
+python evals/run.py --arm baseline --revision "$(git rev-parse HEAD)" \
+  --output baseline-run.jsonl --adapter python /absolute/path/to/adapter.py
+python evals/run.py --arm skill --revision "$(git rev-parse HEAD)" \
+  --output skill-run.jsonl --adapter python /absolute/path/to/adapter.py
+```
+
+Use the same model/settings in all arms; keep the checked-out tree unchanged.
+Each adapter call receives JSON on stdin containing arm, prompt, and skill_path
+(null for baseline). It runs in a fresh temporary working directory containing
+only a copy of the installed skill when applicable. It must create a fresh
+agent session, exclude all other copies of this skill and unrelated context,
+make the copied skill discoverable for trigger, explicitly activate it for
+skill, and leave it absent for baseline. A working directory alone is not an
+OS sandbox; the adapter is responsible for restricting agent access to rubric
+files, other cases, personal settings, and external modifying actions.
+The adapter writes one JSON object on stdout: answer (nonempty string),
+model (exact model/version), invoked (boolean or null), and invocation_evidence
+(nonempty trace evidence when invoked is a boolean). Include settings,
+agent version and relevant trace details when available; do not place
+credentials in the response. Use null when actual invocation is not observable.
+Exit nonzero on transport failure. Only the answering agent's prompt should
+contain the task text; never include expected labels or rubric.
+
+The runner saves one JSONL row per trial, including the revision, case ID, arm,
+trial, status and adapter response or error. It refuses to overwrite results.
+Use --case ID to run a subset and --repeat N for repeated trials. The runner
+does not grade behavioral outputs automatically. Compare the saved baseline and
+skill answers with the must/avoid rubric, and compute trigger accuracy from
+observable invocation traces; keep failures and unknowns separate. The
+transport unit tests use a fake adapter and do not count as model evaluations.
