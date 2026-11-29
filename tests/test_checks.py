@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import shutil
 import sys
 import tempfile
 import unittest
@@ -174,6 +175,35 @@ class ContentTests(unittest.TestCase):
     def test_fixture_must_be_under_fixtures(self):
         with self.assertRaisesRegex(ValueError, "Missing or external fixture"):
             validate.resolve_fixture("README.md")
+
+
+class ExampleCompletionTests(unittest.TestCase):
+    def test_missing_completion_marker_fails(self):
+        with self.assertRaisesRegex(ValueError, "completion marker"):
+            check_examples.require_completion("", "", "expected-marker")
+
+    def test_completion_marker_preserves_expected_output(self):
+        check_examples.require_completion("result\nmarker\n", "result\n", "marker")
+        with self.assertRaises(ValueError):
+            check_examples.require_completion("wrong\nmarker\n", "result\n", "marker")
+
+    @unittest.skipUnless(shutil.which("php"), "PHP unavailable")
+    def test_php_early_success_exit_fails(self):
+        if int(check_examples.run(shutil.which("php"), "-r", "echo PHP_VERSION_ID;")) < 80100:
+            self.skipTest("PHP 8.1+ required")
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(ValueError, "completion marker"):
+                check_examples.verify("stock", "php", "<?php\nexit(0);\n", Path(tmp))
+
+    @unittest.skipUnless(shutil.which("node"), "Node unavailable")
+    def test_javascript_early_success_exit_fails(self):
+        try:
+            check_examples.versioned_tool("node")
+        except check_examples.MissingTool as error:
+            self.skipTest(str(error))
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(ValueError, "completion marker"):
+                check_examples.verify("js-buffers", "javascript", "process.exit(0);\n", Path(tmp))
 
 
 if __name__ == "__main__":

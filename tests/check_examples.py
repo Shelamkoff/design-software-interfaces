@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -246,7 +247,14 @@ def versioned_tool(name: str) -> str:
     return path
 
 
+def require_completion(output: str, expected: str, marker: str) -> None:
+    require(output == expected + marker + "\n",
+            f"Expected output and completion marker; got {output!r}")
+
+
 def verify(key: str, language: str, code: str, directory: Path) -> None:
+    # Exit status alone is not evidence that the program reached its checks.
+    marker = "SKILL_CHECK_COMPLETE_" + secrets.token_hex(16)
     if language == "php":
         php = executable("php")
         minimum, expected, probe = PHP_CASES[key]
@@ -254,33 +262,51 @@ def verify(key: str, language: str, code: str, directory: Path) -> None:
         if version < minimum:
             raise MissingTool(f"PHP_VERSION_ID {version} < {minimum}")
         path = directory / "example.php"
-        path.write_text(code + "\n" + PHP_HELPERS + probe, encoding="utf-8")
+        path.write_text(code + "\n" + PHP_HELPERS + probe +
+                        f"\necho '{marker}', PHP_EOL;\n", encoding="utf-8")
         run(php, "-l", str(path), clean_stderr=True)
         output = run(php, "-d", "display_errors=stderr", "-d", "error_reporting=-1", str(path), clean_stderr=True)
-        require(output == expected, f"Expected {expected!r}; got {output!r}")
+        require_completion(output, expected, marker)
     elif language == "ts":
         tsc = versioned_tool("tsc")
         path = directory / "example.ts"
+        expected = TS_CASES[key]
+        if expected is not None:
+            code += f"\nconsole.log('{marker}');\n"
         path.write_text(code, encoding="utf-8")
         options = [tsc, "--strict", "--target", "ES2020", "--module", "commonjs"]
-        expected = TS_CASES[key]
         if expected is None:
             run(*options, "--noEmit", str(path))
         else:
             node = versioned_tool("node")
             run(*options, "--outDir", str(directory), str(path))
             output = run(node, str(directory / "example.js"), clean_stderr=True)
-            require(output == expected, f"Expected {expected!r}; got {output!r}")
+            require_completion(output, expected, marker)
     elif language == "javascript":
         path = directory / "example.mjs"
-        path.write_text(code, encoding="utf-8")
-        run(versioned_tool("node"), str(path), clean_stderr=True)
+        path.write_text(code + f"\nconsole.log('{marker}');\n", encoding="utf-8")
+        output = run(versioned_tool("node"), str(path), clean_stderr=True)
+        require_completion(output, "", marker)
     elif language == "kotlin":
         compiler, java = versioned_tool("kotlinc"), executable("java")
         path, jar = directory / "Example.kt", directory / "example.jar"
+        # Invoke the actual example main through a separate entry point.
+        # The marker must be printed only after main returns normally.
+        wrapper = directory / "Verifier.kt"
         path.write_text(code, encoding="utf-8")
-        run(compiler, str(path), "-include-runtime", "-d", str(jar), timeout=180)
-        run(java, "-jar", str(jar), clean_stderr=True)
+        wrapper.write_text(
+            "object SkillExampleVerifier {\n"
+            "    @JvmStatic fun main(args: Array<String>) {\n"
+            "        invokeExample()\n"
+            f'        println("{marker}")\n'
+            "    }\n"
+            "}\n"
+            "private fun invokeExample() { main() }\n",
+            encoding="utf-8",
+        )
+        run(compiler, str(path), str(wrapper), "-include-runtime", "-d", str(jar), timeout=180)
+        output = run(java, "-cp", str(jar), "SkillExampleVerifier", clean_stderr=True)
+        require_completion(output, "", marker)
     else:
         raise ValueError(f"Unknown language: {language}")
 
@@ -289,12 +315,21 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--allow-missing", action="store_true",
                         help="Report absent tools/versions as skips; not a complete run")
+    parser.add_argument("--language", choices=("php", "ts", "javascript", "kotlin"),
+                        action="append", help="Select a language for compatibility runs")
+    parser.add_argument("--expect-skipped", type=int,
+                        help="Require an exact skip count when testing an older runtime")
     args = parser.parse_args()
+    if args.expect_skipped is not None and (not args.allow_missing or args.expect_skipped < 0):
+        parser.error("--expect-skipped requires --allow-missing and a nonnegative count")
     examples = load_examples()
     require({key: language for key, (language, _) in examples.items()} == EXPECTED,
             "Example coverage mismatch: update runtime cases with Markdown changes")
+    selected = {key: item for key, item in examples.items()
+                if not args.language or item[0] in args.language}
+    require(bool(selected), "No selected examples")
     passed, skipped, failed = 0, 0, 0
-    for key, (language, code) in examples.items():
+    for key, (language, code) in selected.items():
         try:
             with tempfile.TemporaryDirectory(prefix="skill-example-") as tmp:
                 verify(key, language, code, Path(tmp))
@@ -311,7 +346,7 @@ def main() -> None:
             failed += 1
             print(f"FAIL {key}: {error}", flush=True)
     print(f"Examples: {passed} passed, {skipped} skipped, {failed} failed")
-    if failed:
+    if failed or (args.expect_skipped is not None and skipped != args.expect_skipped):
         raise SystemExit(1)
 
 
