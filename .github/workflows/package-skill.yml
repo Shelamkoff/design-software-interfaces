@@ -1,0 +1,45 @@
+name: Package installable skill
+
+on:
+  push:
+    branches: ['package/skill-93dbe93']
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '93dbe93796f03e88954c3455edd0d4bf73ba6756'
+          persist-credentials: false
+      - name: Verify revision and package
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "93dbe93796f03e88954c3455edd0d4bf73ba6756"
+          mkdir -p "$RUNNER_TEMP/stage"
+          git archive HEAD skills/design-software-interfaces | tar -x -C "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/skills/design-software-interfaces" "$RUNNER_TEMP/stage/design-software-interfaces"
+          python - <<'PY'
+          import hashlib, pathlib, subprocess, os
+          root = pathlib.Path(os.environ["RUNNER_TEMP"]) / "stage" / "design-software-interfaces"
+          files = sorted(p for p in root.rglob("*") if p.is_file())
+          assert len(files) == 18
+          for p in files:
+              name = p.relative_to(root).as_posix()
+              data = p.read_bytes()
+              sha = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+              expected = subprocess.check_output(["git", "rev-parse", "HEAD:skills/design-software-interfaces/" + name], text=True).strip()
+              assert sha == expected, name
+              print(sha, name)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: design-software-interfaces
+          path: ${{ runner.temp }}/stage/
+          if-no-files-found: error
+          retention-days: 30
