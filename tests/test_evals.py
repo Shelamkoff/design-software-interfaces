@@ -8,6 +8,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 spec = importlib.util.spec_from_file_location(
@@ -91,6 +92,62 @@ print(json.dumps({'answer':'transport only', 'model':'test-adapter', 'agent':'fa
     def test_canonical_digest_is_order_independent(self):
         self.assertEqual(runner.digest({"b": 1, "a": 2}), runner.digest({"a": 2, "b": 1}))
         self.assertNotEqual(runner.digest("one"), runner.digest("two"))
+
+
+class ProvenanceTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.root = Path(self.directory.name)
+        self.skill = self.root / "skills" / "example"
+        self.skill.mkdir(parents=True)
+        (self.root / "evals" / "fixtures").mkdir(parents=True)
+        (self.root / "tests").mkdir()
+        self.skill_file = self.skill / "SKILL.md"
+        self.skill_file.write_text("# Skill\n", encoding="utf-8")
+        for path in ("evals/cases.json", "evals/triggers.json", "evals/run.py",
+                     "evals/report.py", "tests/validate.py", "evals/fixtures/sample.php"):
+            (self.root / path).write_text("test\n", encoding="utf-8")
+        self.git("init", "-q")
+        self.git("config", "user.email", "test@example.invalid")
+        self.git("config", "user.name", "Test")
+        self.git("config", "core.autocrlf", "false")
+        self.git("add", ".")
+        self.git("commit", "-qm", "fixture")
+        self.revision = self.git("rev-parse", "HEAD")
+        for name, value in (("ROOT", self.root), ("SKILL", self.skill)):
+            patcher = patch.object(runner, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def git(self, *args):
+        return subprocess.check_output(["git", *args], cwd=self.root, text=True).strip()
+
+    def test_clean_commit_has_stable_hashes(self):
+        identity = runner.provenance(self.revision)
+        self.assertEqual(identity["revision"], self.revision)
+        self.assertEqual(len(identity["skill_sha256"]), 64)
+        self.assertEqual(identity, runner.provenance(self.revision))
+
+    def test_incorrect_revision_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "exact HEAD"):
+            runner.provenance("different")
+
+    def test_hidden_local_change_is_rejected(self):
+        self.git("update-index", "--assume-unchanged", "skills/example/SKILL.md")
+        self.skill_file.write_text("# Different\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "committed blob"):
+            runner.provenance(self.revision)
+
+    def test_extra_skill_file_is_rejected(self):
+        (self.skill / "untracked.md").write_text("not committed\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "committed blob"):
+            runner.provenance(self.revision)
+
+    def test_rubric_edit_is_rejected(self):
+        (self.root / "evals" / "cases.json").write_text("changed\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "committed blob"):
+            runner.provenance(self.revision)
 
 
 if __name__ == "__main__":

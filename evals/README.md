@@ -60,8 +60,10 @@ python evals/run.py --arm skill --revision "$(git rev-parse HEAD)" \
 
 Use the same model/settings in all arms; keep the checked-out tree unchanged.
 The revision must be the exact Git HEAD and evaluation inputs must be tracked
-and clean. The runner hashes the actual skill files and suite inputs, including
-rubrics and fixtures; it verifies these before and after every trial.
+and clean. The runner verifies exact file bytes against the HEAD tree and
+hashes the actual skill files and suite inputs, including rubrics and fixtures,
+before and after every trial. Use an unfiltered checkout with original LF line
+endings; working-tree transformations are deliberately not accepted.
 Each adapter call receives JSON on stdin containing arm, prompt, and skill_path
 (null for baseline). It runs in a fresh temporary working directory containing
 only a copy of the installed skill when applicable. It must create a fresh

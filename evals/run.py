@@ -39,12 +39,19 @@ def digest(value) -> str:
     return hashlib.sha256(canonical_json(value).encode("utf-8")).hexdigest()
 
 
-def file_manifest(paths) -> dict[str, str]:
+def file_manifest(paths, blobs: dict[str, str], object_format: str) -> dict[str, str]:
     manifest = {}
     for path in sorted(paths):
         if path.is_symlink() or not path.is_file():
             raise ValueError(f"Expected ordinary input file: {path}")
-        manifest[path.relative_to(ROOT).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
+        relative = path.relative_to(ROOT).as_posix()
+        data = path.read_bytes()
+        blob_hash = hashlib.new(object_format)
+        blob_hash.update(f"blob {len(data)}\0".encode("ascii"))
+        blob_hash.update(data)
+        if blobs.get(relative) != blob_hash.hexdigest():
+            raise ValueError(f"Input differs from committed blob: {relative}")
+        manifest[relative] = hashlib.sha256(data).hexdigest()
     return manifest
 
 
@@ -62,16 +69,26 @@ def provenance(revision: str) -> dict:
     inputs += [ROOT / "tests" / "validate.py"]
     inputs += [path for path in (ROOT / "evals" / "fixtures").rglob("*")
                if path.is_file() or path.is_symlink()]
-    skill_manifest = file_manifest(skill_files)
-    eval_manifest = file_manifest(inputs)
-    # Include ignored files in the actual manifest; a hidden extra skill file
-    # must not be silently copied into the evaluation environment.
-    rel = list(skill_manifest) + list(eval_manifest)
-    tracked = git("ls-files", "--", *rel).splitlines()
-    if set(tracked) != set(rel):
-        raise ValueError("Evaluation inputs contain untracked files")
     scopes = [SKILL.relative_to(ROOT).as_posix(), "evals/fixtures",
               "evals/cases.json", "evals/triggers.json", "evals/run.py", "evals/report.py", "tests/validate.py"]
+    object_format = git("rev-parse", "--show-object-format")
+    if object_format not in ("sha1", "sha256"):
+        raise ValueError(f"Unsupported Git object format: {object_format}")
+    blobs = {}
+    for entry in git("ls-tree", "-r", "-z", actual, "--", *scopes).split("\0"):
+        if not entry:
+            continue
+        header, relative = entry.split("\t", 1)
+        mode, kind, object_id = header.split(" ")
+        if kind != "blob" or mode not in ("100644", "100755"):
+            raise ValueError(f"Unsupported committed evaluation input: {relative}")
+        blobs[relative] = object_id
+    # Compare actual bytes to HEAD, even if Git status hides changes through
+    # assume-unchanged, sparse checkout or ignore rules.
+    skill_manifest = file_manifest(skill_files, blobs, object_format)
+    eval_manifest = file_manifest(inputs, blobs, object_format)
+    if set(skill_manifest) | set(eval_manifest) != set(blobs):
+        raise ValueError("Evaluation inputs differ from the committed file set")
     if git("status", "--porcelain", "--untracked-files=all", "--", *scopes):
         raise ValueError("Evaluation inputs differ from the recorded revision")
     return {"revision": actual, "skill_sha256": digest(skill_manifest),
