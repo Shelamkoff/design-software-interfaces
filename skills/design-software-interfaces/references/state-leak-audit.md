@@ -112,6 +112,14 @@ completion, disposal, and reuse. Check whether foreign code can observe an
 intermediate state, reenter an unfinished transition, or use retained authority
 after the promised lifetime. Reentrancy can occur in a single thread.
 
+Check whether initialization can be repeated through a supported public entry
+point, factory, deserialization hook or direct constructor call (where the
+language permits it). Validate before publishing or replacing stored state;
+a failed reinitialization must not invalidate a live object contrary to its
+contract. If reinitialization is unsupported, enforce or document that boundary
+as appropriate; do not treat reflection or malicious in-process access as
+ordinary supported use.
+
 Inspect `this`/self escape through constructor registration, callbacks, overridable
 calls, static storage, and factories. Account for subclass initialization. CERT's
 constructor-publication guidance supplies examples; its Java memory-model rules

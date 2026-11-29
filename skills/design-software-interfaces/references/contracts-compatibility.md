@@ -114,6 +114,14 @@ not reject valid inputs, omit promised effects, weaken result guarantees, or
 violate promised invariants and state transitions. It need not preserve
 unspecified implementation details.
 
+Compare declared input and output variance separately from semantics: a subtype
+should not narrow the accepted input domain or widen the possible result domain
+beyond the promise. In a read/write role, check both directions and the effects
+of aliases; a mutable generic container is not automatically safe under
+covariance. Language rules can permit unsound assignments (including
+TypeScript method bivariance), so run representative cross-implementation
+scenarios, not only compiler checks. See the language examples.
+
 For a cache, compare cached and uncached paths on relevant observable
 properties: arguments, dependencies, errors, results, scope, mutation, user or
 tenant, configuration, and invalidation. Establish whether callers need the
@@ -156,11 +164,26 @@ For a published boundary:
 4. Preserve existing call semantics; document deprecation and migration when needed.
 5. Run meaningful existing scenarios and checks of the new guarantees.
 
-If the project follows SemVer, choose the version from changes to its declared
-public API. For stable releases with a major version above zero, an incompatible
-public API change requires a major increment [S25](sources.md#s25). Do not evade
-that requirement by relabeling an existing public capability as internal.
-If the project follows another policy, apply it first and explain the consequences.
+If the project adopts SemVer 2.0.0, classify the aggregate change against the
+declared public API [S25](sources.md#s25). For major versions above zero:
+
+- PATCH: backward-compatible fixes of incorrect behavior.
+- MINOR: backward-compatible public additions or marking public functionality
+  deprecated; it may also include substantial internal improvements and fixes.
+- MAJOR: backward-incompatible public changes. Deprecate and document a migration
+  before removal where feasible. Do not evade the rule by relabeling a supported
+  capability as internal.
+
+Version 0.y.z denotes initial development; the API is not assumed stable by
+SemVer, but explicit project promises and downstream constraints still matter.
+The specification does not prescribe a universal minor/patch policy for 0.x.
+Never alter an already released version's contents.
+
+Distinguish a fix restoring documented behavior from changing a supported
+behavior. Even a documented-contract fix can disrupt widespread reliance on the
+old result; investigate affected clients, announce the impact, and consider a
+more conservative release or migration. Do not infer compatibility merely from
+the word "bugfix". For other versioning policies, follow the adopted policy.
 
 ## Verification and acceptance
 

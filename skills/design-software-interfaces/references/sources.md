@@ -1,6 +1,8 @@
 # Primary Sources and Applicability
 
-Relevant source material checked: **2026-11-22**.
+Source baseline reviewed: **2026-11-22**. PHP property/clone rules,
+TypeScript strict function variance and SemVer release guidance rechecked:
+**2026-11-29**. Recheck version-dependent sources when used.
 
 **Status of rules.** Apply PSR and SemVer requirements within a project's declared
 adoption of the relevant specification; distinguish `MUST`, `SHOULD`, and `MAY`.
@@ -14,8 +16,8 @@ synthesis unless explicitly attributed. Do not present them as universal standar
 - Foundations: [S01 Parnas](#s01), [S02 Bloch](#s02), [S03 Liskov and Wing](#s03).
 - SOLID: [S04 SRP](#s04), [S05 OCP](#s05), [S06 ISP](#s06), [S07 DIP](#s07).
 - Signatures and collaboration: [S08 C++](#s08), [S09 Swift](#s09), [S10 Parameter Object](#s10), [S11 Flags](#s11), [S12 Tell Don't Ask](#s12), [S13 Constructor Over-injection](#s13).
-- PHP: [S14 PSR-11](#s14), [S15 PSR-7](#s15), [S16 Interfaces](#s16), [S17 Properties](#s17), [S18 Visibility](#s18), [S34 Ownership and copies](#s34).
-- TypeScript/JavaScript: [S19 Object types](#s19), [S20 Classes](#s20), [S21 Compatibility](#s21), [S35 Object.freeze](#s35), [S39 Node.js events](#s39).
+- PHP: [S14 PSR-11](#s14), [S15 PSR-7](#s15), [S16 Interfaces](#s16), [S17 Properties](#s17), [S18 Visibility](#s18), [S34 Ownership and copies](#s34), [S43 Property hooks](#s43), [S44 Clone with](#s44).
+- TypeScript/JavaScript: [S19 Object types](#s19), [S20 Classes](#s20), [S21 Compatibility](#s21), [S35 Object.freeze](#s35), [S39 Node.js events](#s39), [S45 Strict function variance](#s45).
 - Binary storage and transfer: [S41 Buffer views](#s41), [S42 Structured cloning](#s42).
 - Kotlin and API evolution: [S22 Compatibility](#s22), [S23 Visibility/properties](#s23), [S24 Functions](#s24), [S25 SemVer](#s25), [S26 .NET parameters](#s26), [S31 LocalDate](#s31), [S36 Collections/copy](#s36).
 - Architecture and behavior: [S27 Role Interface](#s27), [S28 Service Layer](#s28), [S29 Transaction Script](#s29), [S30 CQS/CQRS](#s30), [S32 Ports and Adapters](#s32), [S33 Outbox](#s33).
@@ -261,9 +263,11 @@ an incoherent function responsibility.
 [SemVer](https://semver.org/spec/v2.0.0.html).
 
 First identify the declared public API and adopted version policy. For stable
-nonzero-major versions, incompatible public API changes require a major version.
-Adding a method/field does not prove compatibility; check implementers, callers,
-and behavioral guarantees.
+nonzero-major versions, incompatible public API changes require a major version,
+compatible additions and deprecation a minor version, and compatible fixes a
+patch version. Initial development (0.x) has different stability assumptions;
+do not modify an existing published release. Adding a method/field does not
+prove compatibility; check implementers, callers, and behavioral guarantees.
 
 ## S26
 
@@ -446,3 +450,36 @@ serialization copies bytes. Deserialization can create distinct objects around
 shared data. Transferring an eligible ordinary buffer detaches its source.
 Respect host restrictions, including browser cross-origin isolation requirements;
 do not equate cloning, copying, sharing, and ownership transfer.
+
+## S43
+
+**PHP Manual — Property Hooks.** Official documentation:
+[property hooks](https://www.php.net/manual/en/language.oop5.property-hooks.php).
+
+PHP 8.4 introduces property hooks; the read/write capability can be virtual or
+backed. Account for visibility, hook effects, reference behavior, and the
+version-specific restrictions on readonly properties. A property read contract
+does not universally promise constant-time work or an immutable object.
+
+## S44
+
+**PHP Manual — Object Cloning; PHP RFC Clone with v2.** Official documentation
+and implemented RFC:
+[cloning](https://www.php.net/manual/en/language.oop5.cloning.php),
+[RFC](https://wiki.php.net/rfc/clone_with_v2).
+
+PHP 8.5 adds clone with overrides. Overrides run after __clone(), honour
+property visibility and can change readonly properties on the new object.
+Validate final state and consider copy/share semantics; constructor or
+pre-override validation alone does not prove final validity.
+
+## S45
+
+**TypeScript — strictFunctionTypes.** Official language documentation:
+[TSConfig option](https://www.typescriptlang.org/tsconfig/strictFunctionTypes.html),
+[release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-6.html).
+
+Strict function parameter checking excludes method declarations. A compiler
+accepted assignment may therefore narrow a method's accepted input domain.
+Compare behavioral contracts and test the actual client call; use more strictly
+checked function types where appropriate.

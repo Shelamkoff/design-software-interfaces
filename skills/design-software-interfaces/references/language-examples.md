@@ -7,9 +7,11 @@
 - [PHP: incoming and outgoing mutable aliases](#php-incoming-and-outgoing-mutable-aliases)
 - [PHP: array copies and shallow clones](#php-array-copies-and-shallow-clones)
 - [PHP: compatibility surface](#php-compatibility-surface)
+- [PHP: property contracts and clone overrides](#php-property-contracts-and-clone-overrides)
 - [TypeScript: options and alternatives](#typescript-options-and-alternatives)
 - [TypeScript: readonly types and frozen objects](#typescript-readonly-types-and-frozen-objects)
 - [TypeScript: privacy and type boundaries](#typescript-privacy-and-type-boundaries)
+- [TypeScript: parameter variance and behavioral substitution](#typescript-parameter-variance-and-behavioral-substitution)
 - [JavaScript: buffer views, copies, and shared storage](#javascript-buffer-views-copies-and-shared-storage)
 - [Kotlin: read-only collections and snapshots](#kotlin-read-only-collections-and-snapshots)
 - [Kotlin: visibility and ABI](#kotlin-visibility-and-abi)
@@ -18,7 +20,7 @@
 These examples illustrate contract choices, not production storage, payments, or
 concurrent reservation systems. Check syntax and feature availability against the
 project's minimum version. PHP examples target PHP 8.1+ except the explicitly
-marked PHP 8.2+ readonly class; PHP 8.4+ features are discussed separately.
+marked PHP 8.2+ readonly class and explicitly versioned PHP 8.4/8.5 examples.
 TypeScript examples use features available in TypeScript 5.x/6.x; Kotlin examples
 use standard language and collection features available in Kotlin 1.9/2.x. These
 are compatibility scopes, not claims that every listed compiler was run.
@@ -38,11 +40,17 @@ declare(strict_types=1);
 
 final class Stock
 {
-    public function __construct(private int $available)
+    private int $available;
+
+    public function __construct(int $available)
     {
+        if (isset($this->available)) {
+            throw new LogicException('Stock is already initialized.');
+        }
         if ($available < 0) {
             throw new InvalidArgumentException('Stock cannot be negative.');
         }
+        $this->available = $available;
     }
 
     public function available(): int
@@ -66,7 +74,12 @@ final class Stock
 ```
 
 `available()` is a useful query; `reserve()` validates the complete transition.
-A rejected call leaves state unchanged. This does not provide atomicity across
+A rejected call leaves state unchanged. This example explicitly chooses one-time
+construction: PHP permits calling a public constructor as a method, so validating
+before assignment and rejecting reinitialization protects this lifecycle too.
+Do not add such guards indiscriminately; first establish whether reinitialization
+is supported, whether failure can leave an existing object invalid, and which
+construction paths the project supports. This does not provide atomicity across
 processes: a real store needs a transaction or conditional write and a conflict
 policy. If callers need to manage the reservation afterward, the operation might
 return a `Reservation` instead of `void`. The existence of `Stock` does not itself
@@ -83,13 +96,28 @@ declare(strict_types=1);
 
 final readonly class DateRange
 {
-    public function __construct(
-        public DateTimeImmutable $from,
-        public DateTimeImmutable $to,
-    ) {
-        if ($from >= $to) {
+    private DateTimeImmutable $from;
+    private DateTimeImmutable $to;
+
+    public function __construct(DateTimeInterface $from, DateTimeInterface $to)
+    {
+        $ownedFrom = DateTimeImmutable::createFromInterface($from);
+        $ownedTo = DateTimeImmutable::createFromInterface($to);
+        if ($ownedFrom >= $ownedTo) {
             throw new InvalidArgumentException('Expected from < to.');
         }
+        $this->from = $ownedFrom;
+        $this->to = $ownedTo;
+    }
+
+    public function from(): DateTimeImmutable
+    {
+        return DateTimeImmutable::createFromInterface($this->from);
+    }
+
+    public function to(): DateTimeImmutable
+    {
+        return DateTimeImmutable::createFromInterface($this->to);
     }
 }
 
@@ -102,16 +130,18 @@ different contract and boundary rules; a date need not have a time zone
 [S31](sources.md#s31). A zone and conversion rules become necessary when mapping
 local dates or times to instants. Do not treat this as a universal model of dates.
 
-This example shares the endpoint instances and assumes their ordinary immutable
-date-value operations; it does not promise independent endpoint identities or
-isolation against arbitrary reinitialization hooks/subclass behavior. When the
-boundary requires independently owned date objects, normalize them on intake and
-return independent values as in the next example.
-
-Replacing `DateTimeImmutable` with mutable `DateTime` would let `modify()` change
-the referenced value despite `readonly` [S17](sources.md#s17). Returning that same
-mutable object from a getter would not protect the invariant either. Choose an
-immutable value, an appropriate copy, or explicit shared ownership.
+This example promises independently owned endpoint values. Normalize the retained
+representation before checking its invariant, and return independent date values
+at the output boundary. Ordinary DateTimeImmutable modification methods return
+new values, but its public constructor can also be called again on an existing
+date object; relying only on the type and readonly properties would not protect
+this stronger ownership promise. PHP's readonly restriction protects the slots,
+not arbitrary behavior of their contents [S17](sources.md#s17),
+[S34](sources.md#s34). This is a supported-client contract, not a claim of
+isolation from reflection, crafted serialization, or hostile code in the same
+process. If independent endpoint ownership is not required, sharing an
+appropriately immutable value may be cheaper. See the next example for the
+general input/output alias distinction.
 
 ## PHP: incoming and outgoing mutable aliases
 
@@ -243,11 +273,94 @@ hook is legal on the minimum supported version [S17](sources.md#s17).
 - PHP 8.4+ `private(set)` limits writes, not necessarily reads. A public value with
   restricted assignment is different from a fully hidden property, and a mutable
   referenced object still needs ownership analysis [S18](sources.md#s18).
+- PHP 8.4+ property hooks can make a read/write look like ordinary property access
+  while executing behavior. Specify costs, effects, failure, reference access,
+  and invariants as for methods. An interface get-only property requires public
+  reading, not a guarantee that every implementation is immutable; a set
+  requirement grants public writing. Check actual variance and hook/readonly
+  restrictions in the selected version [S16](sources.md#s16), [S43](sources.md#s43).
+- PHP 8.5+ clone with property overrides (clone($object, [...])) can replace
+  readonly slots on the new instance, subject to property visibility. Overrides
+  occur after __clone(); constructor validation and validation performed only in
+  __clone() cannot establish the validity of the final override combination.
+  Validate the complete prospective state before cloning or use an appropriate
+  checked construction path. Publicly writable overrides can bypass a private
+  wither, and nested aliases remain shared unless handled explicitly
+  [S44](sources.md#s44).
 - Preserve PSR-11 and PSR-7 semantics as well as their method names. PSR-11 does
   not let consumers assume that every `get()` returns the same instance without
   an additional contract. PSR-7 message immutability does not make the reachable
   message-and-stream graph deeply immutable
   [S14](sources.md#s14), [S15](sources.md#s15).
+
+## PHP: property contracts and clone overrides
+
+PHP 8.4+ allows a readable interface property to be satisfied by a virtual hook.
+The contract concerns the read operation, not storage layout:
+
+```php
+<?php
+declare(strict_types=1);
+
+interface HasLabel
+{
+    public string $label { get; }
+}
+
+final class ItemLabel implements HasLabel
+{
+    public function __construct(private readonly string $code) {}
+
+    public string $label {
+        get => 'Item ' . $this->code;
+    }
+}
+```
+
+A setter requirement would be a different capability. Do not add a hook merely
+to replace a meaningful domain operation or expose a mutable child.
+
+PHP 8.5+ example: a controlled wither validates the new value before overriding
+a private readonly property. For an invariant involving several properties,
+validate the complete resulting combination, not each field independently.
+
+```php
+<?php
+declare(strict_types=1);
+
+final readonly class RetryBudget
+{
+    private int $attempts;
+
+    public function __construct(int $attempts)
+    {
+        self::validate($attempts);
+        $this->attempts = $attempts;
+    }
+
+    public function attempts(): int
+    {
+        return $this->attempts;
+    }
+
+    public function withAttempts(int $attempts): self
+    {
+        self::validate($attempts);
+        return clone($this, ['attempts' => $attempts]);
+    }
+
+    private static function validate(int $attempts): void
+    {
+        if ($attempts < 1) {
+            throw new InvalidArgumentException('Expected positive attempts.');
+        }
+    }
+}
+```
+
+The earlier PHP 8.1/8.2 examples remain applicable to projects without these
+features. No version-specific syntax should be introduced before checking the
+project minimum.
 
 ## TypeScript: options and alternatives
 
@@ -352,6 +465,55 @@ Separate class names with matching public instance members are also insufficient
 When confusion matters, use types with distinct brands/discriminants or appropriate
 private/protected members originating in different classes [S21](sources.md#s21).
 Check how values are created and validated; a type assertion performs no validation.
+
+## TypeScript: parameter variance and behavioral substitution
+
+With strictFunctionTypes, function parameter positions receive stricter checks,
+but method declarations remain bivariant. The following complete TypeScript
+probe compiles in strict mode and catches the runtime violation. Its
+@ts-expect-error is a negative type-check control, not a suppressed production
+error [S45](sources.md#s45).
+
+```ts
+interface MethodConsumer {
+  consume(value: string | number): void;
+}
+
+const unsafe: MethodConsumer = {
+  consume(value: string): void {
+    value.toLowerCase();
+  },
+};
+
+let rejected = false;
+try {
+  unsafe.consume(42);
+} catch (error) {
+  rejected = error instanceof TypeError;
+}
+if (!rejected) throw new Error('Expected method contract violation');
+
+interface FunctionConsumer {
+  consume: (value: string | number) => void;
+}
+
+const narrow = (value: string): void => { value.toLowerCase(); };
+// @ts-expect-error A string-only function cannot handle all promised inputs.
+const invalid: FunctionConsumer = { consume: narrow };
+
+const safe: FunctionConsumer = {
+  consume: value => { String(value).toLowerCase(); },
+};
+safe.consume(42);
+```
+
+For a consumer role, accepting at least the promised input domain and returning
+a result within the promised output domain is the behavioral baseline. Mutable
+containers and read/write positions often need invariance or explicit ownership
+restrictions; do not infer soundness from accepted assignments. Function-valued
+properties can help TypeScript enforce parameter variance but do not prove
+semantic substitution. Review existing public API compatibility before changing
+method syntax.
 
 ## JavaScript: buffer views, copies, and shared storage
 
