@@ -58,7 +58,7 @@ def provenance(revision: str) -> dict:
     if revision != actual:
         raise ValueError(f"Expected exact HEAD {actual}, got {revision}")
     skill_files = [path for path in SKILL.rglob("*") if path.is_file() or path.is_symlink()]
-    inputs = [ROOT / "evals" / name for name in ("cases.json", "triggers.json", "run.py")]
+    inputs = [ROOT / "evals" / name for name in ("cases.json", "triggers.json", "run.py", "report.py")]
     inputs += [ROOT / "tests" / "validate.py"]
     inputs += [path for path in (ROOT / "evals" / "fixtures").rglob("*")
                if path.is_file() or path.is_symlink()]
@@ -71,7 +71,7 @@ def provenance(revision: str) -> dict:
     if set(tracked) != set(rel):
         raise ValueError("Evaluation inputs contain untracked files")
     scopes = [SKILL.relative_to(ROOT).as_posix(), "evals/fixtures",
-              "evals/cases.json", "evals/triggers.json", "evals/run.py", "tests/validate.py"]
+              "evals/cases.json", "evals/triggers.json", "evals/run.py", "evals/report.py", "tests/validate.py"]
     if git("status", "--porcelain", "--untracked-files=all", "--", *scopes):
         raise ValueError("Evaluation inputs differ from the recorded revision")
     return {"revision": actual, "skill_sha256": digest(skill_manifest),
@@ -151,7 +151,7 @@ def main() -> int:
     executable = shutil.which(args.adapter[0])
     if executable is None:
         parser.error("Adapter executable not found")
-    command = [str(Path(executable).resolve()), *args.adapter[1:]]
+    command = [os.path.abspath(executable), *args.adapter[1:]]
     validate_evals()
     if os.name != "posix":
         parser.error("Use a POSIX environment (WSL on Windows) for agent evaluation")

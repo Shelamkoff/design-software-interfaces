@@ -141,6 +141,9 @@ python -m pip install -r requirements-dev.txt
 python tests/validate.py
 python -m unittest discover -s tests
 python tests/check_examples.py
+python tests/check_fixtures.py --language php --language ts
+# With Kotlin/JVM 1.9.x (required for the historical copy() fixtures):
+python tests/check_fixtures.py --language kt
 ```
 
 The first command installs development-only YAML and CommonMark parsers; the
@@ -156,7 +159,11 @@ relevant behavior. Unexpected runtime diagnostics on stderr fail a check;
 compiler diagnostics remain visible. It requires PHP 8.5+, Node.js 22+,
 TypeScript 5.x/6.x (tsc), Kotlin/JVM 1.9/2.x (kotlinc), and Java.
 Use `--allow-missing` for an explicitly partial local run; skipped cases are
-reported separately. A complete run requires all cases to pass.
+reported separately. A complete run requires all cases to pass and reach their
+completion marker. CI additionally checks PHP 8.1/8.2/8.4, TypeScript 5.0 and
+Kotlin 1.9 with exact expected PHP skip counts. The fixture runner checks the
+actual paired code samples (including intentional negative witnesses); it does
+not evaluate model answers.
 
 See [the evaluation protocol](evals/README.md) for trigger and behavioral
 evaluation with a model. Static validation and executed examples do not

@@ -1,7 +1,6 @@
 """Ensure reporting rejects mismatched experiments and never invents grades."""
 from __future__ import annotations
 
-import importlib.util
 import sys
 import unittest
 from pathlib import Path
@@ -22,7 +21,8 @@ def row(arm, invoked, **settings):
 class ReportTests(unittest.TestCase):
     def test_ungraded_does_not_imply_pass(self):
         before, after = row("baseline", False), row("skill", True)
-        result = report.compare({("example", 1): before}, {("example", 1): after}, {}, {})
+        result = report.compare({("example", 1): before}, {("example", 1): after},
+                                {"example": {"must": ["required"], "avoid": ["bad"]}}, {})
         self.assertEqual(result["counts"], {"not_fully_graded": 1})
 
     def test_settings_must_match(self):

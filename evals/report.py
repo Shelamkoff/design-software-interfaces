@@ -102,6 +102,10 @@ def compare(baseline: dict, skill: dict, rubrics: dict, grades: dict) -> dict:
     counts = Counter()
     details = []
     used = set()
+    configs = {canonical_json(model_config(row["result"]))
+               for rows in (baseline, skill) for row in rows.values()
+               if row["status"] == "completed"}
+    require(len(configs) <= 1, "Model or settings differ across the experiment")
     for k in sorted(set(baseline) | set(skill)):
         before, after = baseline.get(k), skill.get(k)
         item = {"id": k[0], "trial": k[1]}
@@ -138,7 +142,8 @@ def compare(baseline: dict, skill: dict, rubrics: dict, grades: dict) -> dict:
         counts[item["status"]] += 1
         details.append(item)
     require(used == set(grades), "Grades do not refer to comparable completed trials")
-    return {"counts": dict(counts), "trials": details}
+    return {"model_config": parse_json(next(iter(configs))) if configs else None,
+            "counts": dict(counts), "trials": details}
 
 
 def main():

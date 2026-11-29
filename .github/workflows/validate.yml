@@ -50,3 +50,72 @@ jobs:
           python -m unittest discover -s tests
       - name: Execute all documentation examples (no skips)
         run: python tests/check_examples.py
+      - name: Verify PHP and TypeScript evaluation fixtures
+        run: python tests/check_fixtures.py --language php --language ts
+
+  php-compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: '8.1'
+            skips: 3
+          - php: '8.2'
+            skips: 2
+          - php: '8.4'
+            skips: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - run: python -m pip install -r requirements-dev.txt
+      - name: Verify compatible PHP examples
+        run: python tests/check_examples.py --language php --allow-missing --expect-skipped ${{ matrix.skips }}
+
+  language-compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          python -m pip install -r requirements-dev.txt
+          npm install --global typescript@5.0.4
+      - name: Install Kotlin 1.9.0 for version-specific examples
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=1.9.0
+          archive="$RUNNER_TEMP/kotlin-compiler-$version.zip"
+          url="https://github.com/JetBrains/kotlin/releases/download/v$version/kotlin-compiler-$version.zip"
+          curl --fail --location --silent --show-error --retry 3 "$url" --output "$archive"
+          curl --fail --location --silent --show-error --retry 3 "$url.sha256" --output "$archive.sha256"
+          checksum=$(awk '{print $1}' "$archive.sha256" | tr -d '\r')
+          [[ "$checksum" =~ ^[a-fA-F0-9]{64}$ ]]
+          printf '%s  %s\n' "$checksum" "$archive" | sha256sum --check
+          unzip -q "$archive" -d "$RUNNER_TEMP/kotlin"
+          echo "$RUNNER_TEMP/kotlin/kotlinc/bin" >> "$GITHUB_PATH"
+      - name: Verify minimum TypeScript and Kotlin examples
+        run: python tests/check_examples.py --language ts --language kotlin
+      - name: Verify version-specific Kotlin and TypeScript fixtures
+        run: python tests/check_fixtures.py --language kt --language ts
