@@ -255,7 +255,8 @@ library from an API design review alone.
 - [API family review](references/api-family-review.md): semantic comparison,
   common contracts, duplication, adapters, and coordinated evolution.
 - [Contracts and compatibility](references/contracts-compatibility.md): errors,
-  ownership, async, caches, acceptance scenarios, and evolution.
+  ownership, async, caches, equality/matching/ordering, acceptance scenarios,
+  and evolution.
 - Language examples: [PHP](references/php.md),
   [TypeScript/JavaScript](references/typescript-javascript.md), and
   [Kotlin](references/kotlin.md). Load only the relevant language; see

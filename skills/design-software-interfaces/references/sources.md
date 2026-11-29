@@ -517,3 +517,22 @@ Older generated data-class copy methods can expose a non-public constructor.
 The migration is phased and can affect source and JVM binary compatibility.
 Check the selected compiler and flags; validate invariants along all supported
 creation paths, including copy.
+
+## S49
+
+**Java SE — Object.equals and Object.hashCode.** Official API documentation:
+[Object](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Object.html).
+
+Use as a concrete example of an equivalence relation and equal-hash
+requirement. Java's particular method and null rules are not universal;
+define the operand domain and follow the project's language/collection contract.
+
+## S50
+
+**Java SE — Comparator.** Official API documentation:
+[Comparator](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Comparator.html).
+
+Use for sign symmetry, transitivity, comparator equivalence, and the effect of
+inconsistency with equals in sorted collections. Do not interpret the Java
+total-order comparator contract as a requirement that every domain comparison
+be total; explicitly represent partial ordering when the domain needs it.

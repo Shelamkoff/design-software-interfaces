@@ -7,6 +7,7 @@
   - [Public failure categories](#public-failure-categories)
 - [Ownership and lifecycle](#ownership-and-lifecycle)
 - [Substitutability and optimization](#substitutability-and-optimization)
+- [Equality, matching, ordering, and hashing](#equality-matching-ordering-and-hashing)
 - [API evolution](#api-evolution)
 - [Verification and acceptance](#verification-and-acceptance)
 
@@ -168,6 +169,57 @@ scope, shared result aliases, and state retained between callers.
 Do not infer singleton semantics from the name `ContainerInterface`: PSR-11
 allows successive `get()` results to differ depending on implementation or
 configuration [S14](sources.md#s14).
+
+## Equality, matching, ordering, and hashing
+
+Choose semantics from the consumer's task rather than from method names.
+Reference identity, domain identity, value equality, compatibility/matching,
+and ordering are independent contracts. An identifier may represent the same
+entity across distinct instances; a value may be equal to another independently
+constructed value. Specify supported operand types, normalization, units,
+null/absence, and behavior for incompatible values.
+
+- equals denotes an equivalence relation over its declared domain: reflexive,
+  symmetric, and transitive, with consistent results while the relevant state
+  is unchanged. Define how subclasses, different representations, and special
+  values participate. Do not force floating-point NaN or approximate comparisons
+  into an equivalence relation without an explicit policy.
+- matches may be directional, contextual, wildcard-based, or approximate.
+  Define which operand is the pattern and which is the candidate, what is
+  considered compatible, and how partial input is handled. Matching need not
+  be symmetric or transitive. Do not substitute it for equality or use it
+  as a hash-key equivalence.
+- compare defines an ordering or partial ordering over a stated domain.
+  Document result signs or enum values and the meaning of zero/equivalent.
+  Require antisymmetry of comparison signs, transitivity, and consistent
+  equivalence classes for a total comparator. A total order compares every
+  supported pair; a partial order can have incomparable values. Represent
+  incomparability explicitly rather than silently treating it as equality.
+  A comparator returning zero for distinct values can be intentional; for
+  sorted sets/maps that may collapse keys, so document consistency with
+  equals and test actual collection behavior.
+- If hashing participates in lookup, equal keys must have equal hashes;
+  equal hashes need not imply equality. A hash need not be stable across
+  processes or versions unless promised. Keep equality/hash/order-relevant
+  state stable while an object is a key; otherwise remove and reinsert it
+  under the collection's rules or use an immutable key projection.
+
+Example: a normalized media type can define equality of its canonical type,
+subtype, and chosen parameter semantics. A media range with wildcards can
+match a concrete media type without being equal to it. A numeric comparison
+of quantities in incompatible units might be undefined until conversion.
+Do not choose normalization, ignored parameters, wildcard semantics, or
+cross-type equality without the actual specification or client requirements.
+
+Use property-style contract tests with same-instance, independently equal,
+unequal, incompatible, and normalization-edge values. Test reflexivity,
+symmetry, transitivity and stable hash agreement when applicable; test ordered
+triples, ties, and incomparability separately. Exercise actual maps/sets,
+including collisions and key mutation. Apply the adopted language or collection
+contract rather than inventing a universal equality method or requiring every
+value to be comparable. See [S49](sources.md#s49) and [S50](sources.md#s50)
+for concrete equality/hash and comparator contracts; their language-specific
+requirements do not automatically transfer to every API.
 
 ## API evolution
 

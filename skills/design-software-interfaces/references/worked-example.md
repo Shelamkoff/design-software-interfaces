@@ -31,16 +31,23 @@ because framing is fixed. Constants and the validation helper remain private.
 - A source returns at most the requested positive number of bytes; empty
   string means EOF, never temporary lack of data. Expected read failures are
   distinct from malformed records. Clients catch ReadFailure regardless of
-  implementation; invalid size is an input/programming error.
+  implementation; invalid size is an input/programming error. An invalid size
+  leaves the cursor unchanged. After an I/O failure the source position may be
+  indeterminate or partially advanced; no retry/resumption guarantee is made.
+  Abandon that traversal and let the caller decide whether to reopen the source.
 - The parser borrows the source. It never closes or seeks it. Clients retain
   an open readable blocking source during iteration, avoid other cursor
   changes, and release it when finished, including failure or early stop.
   Reads may advance the source ahead of the last yielded record by up to the
   current chunk; resumption at the record boundary is not promised.
-- The parser retains at most a chunk (256 bytes) and a record (up to 9 bytes
-  before rejection), independent of sequence length, excluding source storage,
-  caller-retained values, and runtime overhead. This is a source-based bound,
-  not a benchmark. A conforming ByteSource honors its bounded read contract.
+- The parser's own auxiliary storage is bounded independently of sequence
+  length: O(chunk size + maximum record size), with a constant number of
+  temporary buffers and values. The configured chunk is 256 bytes and an
+  overlength record is rejected after its ninth byte. This does not bound the
+  source's storage, caller-retained values, allocator/regex/stream overhead,
+  or transient allocations in the runtime. It is a source-based asymptotic
+  guarantee, not a measured memory limit or benchmark. A conforming ByteSource
+  honors its bounded read contract.
 
 ## Implementation
 
