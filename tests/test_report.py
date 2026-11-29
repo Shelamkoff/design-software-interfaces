@@ -43,12 +43,24 @@ class ReportTests(unittest.TestCase):
     def test_grading_is_bound_to_answer_and_rubric(self):
         before, after = row("baseline", False), row("skill", True)
         rubric = {"example": {"must": ["required"], "avoid": ["bad"]}}
+        rubric_sha = report.grading_context_digest(before, rubric["example"])
         grades = {("example", 1, "baseline"): {"answer_sha256": report.digest("baseline"),
+                                              "rubric_sha256": rubric_sha,
                                               "must": [False], "avoid": [False]},
                   ("example", 1, "skill"): {"answer_sha256": report.digest("skill"),
+                                           "rubric_sha256": rubric_sha,
                                            "must": [True], "avoid": [False]}}
         result = report.compare({("example", 1): before}, {("example", 1): after}, rubric, grades, PLAN)
         self.assertEqual(result["counts"], {"improvement": 1})
+        self.assertEqual(result["trials"][0]["rubric_sha256"], rubric_sha)
+        changed = {"example": {"must": ["different criterion"], "avoid": ["bad"]}}
+        with self.assertRaisesRegex(ValueError, "Grade rubric or prompt mismatch"):
+            report.compare({("example", 1): before}, {("example", 1): after}, changed, grades, PLAN)
+        changed_before = {**before, "prompt_sha256": "new prompt"}
+        changed_after = {**after, "prompt_sha256": "new prompt"}
+        with self.assertRaisesRegex(ValueError, "Grade rubric or prompt mismatch"):
+            report.compare({("example", 1): changed_before}, {("example", 1): changed_after},
+                           rubric, grades, PLAN)
         grades[("example", 1, "skill")]["answer_sha256"] = "wrong"
         with self.assertRaisesRegex(ValueError, "Grade answer mismatch"):
             report.compare({("example", 1): before}, {("example", 1): after}, rubric, grades, PLAN)
@@ -93,6 +105,22 @@ class ReportTests(unittest.TestCase):
             path.write_text(json.dumps(value, ensure_ascii=True) + "\n", encoding="utf-8")
             with self.assertRaises(UnicodeEncodeError):
                 report.load_rows(path, "trigger")
+
+    def test_load_rows_rejects_inconsistent_status_and_evidence(self):
+        identity = {"revision": "rev", "skill_sha256": "skill", "suite_sha256": "suite"}
+        valid = {**row("trigger", None), **identity, "plan": PLAN,
+                 "prompt_sha256": report.digest("prompt")}
+        bad_result = {**valid["result"], "invocation_evidence": ["not text"]}
+        with tempfile.TemporaryDirectory() as tmp, patch.object(report, "provenance", return_value=identity), \
+                patch.object(report, "tasks", return_value=[("example", "prompt")]):
+            path = Path(tmp) / "results.jsonl"
+            for invalid in ({**valid, "status": "error", "error": "adapter: timeout"},
+                            {**valid, "error": "adapter: timeout"},
+                            {**valid, "result": bad_result}):
+                with self.subTest(invalid=invalid):
+                    path.write_text(report.canonical_json(invalid) + "\n", encoding="utf-8")
+                    with self.assertRaises(ValueError):
+                        report.load_rows(path, "trigger")
 
     def test_load_rows_rejects_missing_mixed_and_unplanned_trials(self):
         identity = {"revision": "rev", "skill_sha256": "skill", "suite_sha256": "suite"}

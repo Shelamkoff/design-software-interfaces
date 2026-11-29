@@ -82,7 +82,11 @@ before and after every trial. Use an unfiltered checkout with original LF line
 endings; working-tree transformations are deliberately not accepted.
 Each adapter call receives JSON on stdin containing arm, prompt, and skill_path
 (null for baseline). It runs in a fresh temporary working directory containing
-only a copy of the installed skill when applicable. It must create a fresh
+only a copy of the installed skill when applicable. The runner verifies that
+copy against the recorded skill hash before and after execution; the adapter
+must leave it unchanged (copy it elsewhere if installation requires moving
+files). This detects persistent changes, not transient modification/restoration
+or use of other installations. It must create a fresh
 agent session, exclude all other copies of this skill and unrelated context,
 make the copied skill discoverable for trigger, explicitly activate it for
 skill, and leave it absent for baseline. A working directory alone is not an
@@ -92,7 +96,8 @@ The adapter writes one JSON object on stdout: answer (nonempty string),
 model (exact model/version), agent and agent_version (nonempty strings),
 settings (JSON object containing effective generation, tool and session settings),
 invoked (boolean or null), and invocation_evidence (nonempty trace evidence
-when invoked is a boolean). Do not put credentials or private trace content
+when invoked is a boolean; optional evidence for unknown invocation must
+also be nonempty text if supplied). Do not put credentials or private trace content
 in the response. A contradictory invocation in a baseline or explicit-skill
 arm is a protocol failure. Use null when actual invocation is not observable.
 Exit nonzero on transport failure. Only the answering agent's prompt should
@@ -128,7 +133,11 @@ No grade is inferred from a completed answer.
 
 For manual/independent grading add `--grades grades.json`. The JSON array
 contains one object per graded answer, with id, trial, arm, answer_sha256
-(from the initial comparison report), must and avoid arrays in rubric order.
+and rubric_sha256 (both from the initial comparison report), must and avoid
+arrays in rubric order. The rubric hash binds the ordered criteria to the
+actual prompt including fixture contents, so old grades cannot silently be
+reused when a criterion or prompt changes. Legacy grades without the hash
+must be checked against the original prompt and rubric before regrading.
 For must, true means satisfied; for avoid, true means prohibited behavior
 was present. Use false for the opposite and null for unknown. A definite
 failure takes precedence over uncertainty. The report counts improvements,

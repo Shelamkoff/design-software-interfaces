@@ -122,40 +122,71 @@ def execute_adapter(command: list[str], directory: Path, payload: dict, timeout:
         return stdout
 
 
-def run_one(arm: str, prompt: str, command: list[str], timeout: int) -> dict:
+def skill_copy_digest(directory: Path) -> str:
+    """Hash a skill copy using the same logical paths as provenance()."""
+    if directory.is_symlink() or not directory.is_dir():
+        raise ValueError("Expected an ordinary skill directory")
+    prefix = SKILL.relative_to(ROOT)
+    manifest = {}
+    for path in sorted(directory.rglob("*")):
+        if path.is_symlink():
+            raise ValueError("Unexpected symlink in skill copy")
+        if path.is_dir():
+            continue
+        if not path.is_file():
+            raise ValueError("Unexpected special file in skill copy")
+        name = (prefix / path.relative_to(directory)).as_posix()
+        manifest[name] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return digest(manifest)
+
+
+def normalize_adapter_result(arm: str, result) -> dict:
+    """Apply the same response contract when running or reading results."""
+    if not isinstance(result, dict):
+        raise ValueError("Adapter must return a JSON object")
+    for key in ("answer", "model", "agent", "agent_version"):
+        if not isinstance(result.get(key), str) or not result[key].strip():
+            raise ValueError(f"Adapter response missing {key}")
+    if not isinstance(result.get("settings"), dict):
+        raise ValueError("Adapter response missing settings mapping")
+    invoked = result.get("invoked")
+    if invoked is not None and type(invoked) is not bool:
+        raise ValueError("invoked must be true, false, or null")
+    evidence = result.get("invocation_evidence")
+    if (invoked is not None or evidence is not None) and (
+            not isinstance(evidence, str) or not evidence.strip()):
+        raise ValueError("A definite invocation decision requires trace evidence; "
+                         "optional evidence must also be nonempty text")
+    if (arm == "baseline" and invoked is True) or (arm == "skill" and invoked is False):
+        raise ValueError(f"Invocation contradicts evaluation arm: {arm}")
+    result = {key: result[key] for key in (
+        "answer", "model", "agent", "agent_version", "settings",
+        "invocation_evidence") if key in result}
+    result["invoked"] = invoked
+    # JSON permits escaped lone surrogates; our UTF-8 output format does not.
+    canonical_json(result).encode("utf-8")
+    return result
+
+
+def run_one(arm: str, prompt: str, command: list[str], timeout: int,
+            *, expected_skill_sha256: str | None = None) -> dict:
     with tempfile.TemporaryDirectory(prefix="interface-eval-") as tmp:
         directory = Path(tmp)
         installed = None
         if arm != "baseline":
+            expected = (expected_skill_sha256 if expected_skill_sha256 is not None
+                        else skill_copy_digest(SKILL))
             installed = directory / SKILL.name
-            shutil.copytree(SKILL, installed)
+            shutil.copytree(SKILL, installed, symlinks=True)
+            if skill_copy_digest(installed) != expected:
+                raise ValueError("Installed skill differs from evaluation inputs")
         # No ID, expected trigger label, grading rubric, or neighboring fixtures.
         payload = {"arm": arm, "prompt": prompt,
                    "skill_path": str(installed) if installed is not None else None}
-        result = parse_json(execute_adapter(command, directory, payload, timeout))
-        if not isinstance(result, dict):
-            raise ValueError("Adapter must return a JSON object")
-        for key in ("answer", "model", "agent", "agent_version"):
-            if not isinstance(result.get(key), str) or not result[key].strip():
-                raise ValueError(f"Adapter response missing {key}")
-        if not isinstance(result.get("settings"), dict):
-            raise ValueError("Adapter response missing settings mapping")
-        invoked = result.get("invoked")
-        if invoked is not None and not isinstance(invoked, bool):
-            raise ValueError("invoked must be true, false, or null")
-        evidence = result.get("invocation_evidence")
-        if invoked is not None and (not isinstance(evidence, str) or not evidence.strip()):
-            raise ValueError("A definite invocation decision requires trace evidence")
-        result["invoked"] = invoked
-        # JSON permits escaped lone surrogates; our UTF-8 output format does not.
-        # Validate before a successful row can reach the writer.
-        canonical_json(result).encode("utf-8")
-        if (arm == "baseline" and invoked is True) or (arm == "skill" and invoked is False):
-            raise ValueError(f"Invocation contradicts evaluation arm: {arm}")
-        # Persist only documented adapter fields, not arbitrary extra payloads.
-        return {key: result[key] for key in (
-            "answer", "model", "agent", "agent_version", "settings", "invoked",
-            "invocation_evidence") if key in result}
+        raw = execute_adapter(command, directory, payload, timeout)
+        if installed is not None and skill_copy_digest(installed) != expected:
+            raise ValueError("Installed skill changed during the trial")
+        return normalize_adapter_result(arm, parse_json(raw))
 
 
 def safe_error(error: Exception, stage: str) -> str:
@@ -215,7 +246,8 @@ def main() -> int:
                     if provenance(args.revision) != identity:
                         raise ValueError("Evaluation inputs changed during the run")
                     stage = "adapter"
-                    result = run_one(args.arm, prompt, command, args.timeout)
+                    result = run_one(args.arm, prompt, command, args.timeout,
+                                     expected_skill_sha256=identity["skill_sha256"])
                     stage = "input verification"
                     if provenance(args.revision) != identity:
                         raise ValueError("Evaluation inputs changed during the trial")

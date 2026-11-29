@@ -115,7 +115,8 @@ else:
                       "model":"fake","agent":"fake","agent_version":"1",
                       "settings":{},"invoked":None,"extra":"discard-me"}))
 """
-        identity = {"revision": "rev", "skill_sha256": "skill", "suite_sha256": "suite"}
+        identity = {"revision": "rev", "skill_sha256": runner.skill_copy_digest(runner.SKILL),
+                    "suite_sha256": "suite"}
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / "out.jsonl"
             argv = ["run.py", "--arm", "trigger", "--revision", "rev", "--output",
@@ -135,6 +136,34 @@ else:
             self.assertEqual(rows[-1]["result"]["answer"], "ok")
             self.assertTrue(all(r["plan"] == {"case_ids": ["a", "b", "c"], "repeat": 1}
                                 for r in rows))
+
+    @unittest.skipUnless(os.name == "posix", "POSIX process groups required")
+    def test_modified_installed_skill_is_rejected(self):
+        probe = """import json, pathlib, sys
+p = json.load(sys.stdin)
+(pathlib.Path(p["skill_path"]) / "SKILL.md").write_text("changed", encoding="utf-8")
+print(json.dumps({"answer":"x","model":"fake","agent":"fake","agent_version":"1",
+                  "settings":{},"invoked":None}))
+"""
+        original = runner.skill_copy_digest(runner.SKILL)
+        with self.assertRaisesRegex(ValueError, "Installed skill changed"):
+            runner.run_one("skill", "test", [sys.executable, "-c", probe], 15,
+                           expected_skill_sha256=original)
+        self.assertEqual(runner.skill_copy_digest(runner.SKILL), original)
+
+    @unittest.skipUnless(os.name == "posix", "POSIX process groups required")
+    def test_skill_copy_must_match_recorded_hash_before_adapter(self):
+        with self.assertRaisesRegex(ValueError, "differs from evaluation inputs"):
+            runner.run_one("trigger", "test", [sys.executable, "-c", "raise SystemExit(9)"],
+                           15, expected_skill_sha256="wrong")
+
+    def test_optional_invocation_evidence_must_be_text(self):
+        result = {"answer": "x", "model": "fake", "agent": "fake", "agent_version": "1",
+                  "settings": {}, "invoked": None, "invocation_evidence": {"unexpected": "data"}}
+        with self.assertRaisesRegex(ValueError, "optional evidence"):
+            runner.normalize_adapter_result("trigger", result)
+        result["invocation_evidence"] = "trace unavailable"
+        self.assertIsNone(runner.normalize_adapter_result("trigger", result)["invoked"])
 
     def test_canonical_digest_is_order_independent(self):
         self.assertEqual(runner.digest({"b": 1, "a": 2}), runner.digest({"a": 2, "b": 1}))

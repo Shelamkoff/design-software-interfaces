@@ -5,7 +5,7 @@ import argparse
 from collections import Counter
 from pathlib import Path
 
-from run import ROOT, canonical_json, digest, provenance, tasks
+from run import ROOT, canonical_json, digest, normalize_adapter_result, provenance, tasks
 from validate import parse_json, read_json, require
 
 
@@ -59,18 +59,11 @@ def load_rows(path: Path, arm: str) -> tuple[dict, dict]:
         require(key(row) not in rows, "Duplicate trial")
         require(row.get("status") in ("completed", "error"), "Invalid trial status")
         if row["status"] == "completed":
-            result = row.get("result")
-            require(isinstance(result, dict), "Missing adapter result")
-            require(all(isinstance(result.get(k), str) and result[k].strip()
-                        for k in ("answer", "model", "agent", "agent_version")),
-                    "Incomplete adapter result")
-            require(isinstance(result.get("settings"), dict), "Missing settings")
-            invoked = result.get("invoked")
-            require(invoked is None or type(invoked) is bool, "Invalid invocation status")
-            require(invoked is None or (isinstance(result.get("invocation_evidence"), str)
-                    and result["invocation_evidence"].strip()), "Missing invocation evidence")
-            require(not (arm == "baseline" and invoked is True)
-                    and not (arm == "skill" and invoked is False), "Contaminated evaluation arm")
+            require("error" not in row, "Completed trial also has an error")
+            row["result"] = normalize_adapter_result(arm, row.get("result"))
+        else:
+            require("result" not in row and isinstance(row.get("error"), str)
+                    and bool(row["error"].strip()), "Invalid failed trial")
         rows[key(row)] = row
     return rows, plan
 
@@ -115,10 +108,18 @@ def read_grades(path: Path | None) -> dict:
     return grades
 
 
+def grading_context_digest(row, rubric) -> str:
+    """Bind ordered criteria to the actual prompt, including fixture contents."""
+    return digest({"prompt_sha256": row["prompt_sha256"],
+                   "must": rubric["must"], "avoid": rubric["avoid"]})
+
+
 def grade_row(row, grade, rubric):
     if grade is None:
         return "ungraded"
     require(grade.get("answer_sha256") == digest(row["result"]["answer"]), "Grade answer mismatch")
+    require(grade.get("rubric_sha256") == grading_context_digest(row, rubric),
+            "Grade rubric or prompt mismatch")
     for field in ("must", "avoid"):
         verdicts = grade.get(field)
         require(isinstance(verdicts, list) and len(verdicts) == len(rubric[field])
@@ -160,13 +161,15 @@ def compare(baseline: dict, skill: dict, rubrics: dict, grades: dict, plan: dict
             if before["result"].get("invoked") is not False or after["result"].get("invoked") is not True:
                 item["status"] = "unverified_invocation"
             else:
+                rubric = rubrics[k[0]]
+                item["rubric_sha256"] = grading_context_digest(before, rubric)
                 scores = []
                 for row in (before, after):
                     grade_key = (*k, row["arm"])
                     grade = grades.get(grade_key)
                     if grade is not None:
                         used.add(grade_key)
-                    scores.append(grade_row(row, grade, rubrics[k[0]]))
+                    scores.append(grade_row(row, grade, rubric))
                     item[row["arm"] + "_answer_sha256"] = digest(row["result"]["answer"])
                 item["baseline_grade"], item["skill_grade"] = scores
                 if scores == ["pass", "fail"]:
