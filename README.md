@@ -172,6 +172,27 @@ evaluation with a model. Static validation and executed examples do not
 establish model effectiveness. Developer tests and eval fixtures are not
 part of the installed skill directory.
 
+## Package the skill
+
+The validation workflow on the default branch publishes a commit-identified
+ZIP artifact only after all validation and compatibility jobs pass. It
+contains the installable skill directory, not repository tests, evals, or
+developer documentation. Download the artifact from the corresponding
+[Actions run](https://github.com/Shelamkoff/design-software-interfaces/actions)
+and use the contained `design-software-interfaces.zip`.
+
+To package a specific committed revision locally:
+
+```bash
+python tests/package_skill.py --revision "$(git rev-parse HEAD)" --output design-software-interfaces.zip
+```
+
+The packager uses only committed blobs, rejects symlinks, verifies the archive
+against the selected commit, and reports its SHA-256. Repeated builds with
+the same Python/zlib toolchain and committed inputs produce identical bytes.
+The output file must not already exist. Packaging does not publish a tagged
+release or assert that empirical model evaluations have been completed.
+
 ## License
 
 [MIT](LICENSE).

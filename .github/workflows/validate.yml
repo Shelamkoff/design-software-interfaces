@@ -119,3 +119,24 @@ jobs:
         run: python tests/check_examples.py --language ts --language kotlin
       - name: Verify version-specific Kotlin and TypeScript fixtures
         run: python tests/check_fixtures.py --language kt --language ts
+
+  package:
+    needs: [validate, php-compatibility, language-compatibility]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Package the verified commit
+        run: python tests/package_skill.py --revision "$GITHUB_SHA" --output "$RUNNER_TEMP/design-software-interfaces.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: design-software-interfaces-${{ github.sha }}
+          path: ${{ runner.temp }}/design-software-interfaces.zip
+          if-no-files-found: error
+          retention-days: 30
