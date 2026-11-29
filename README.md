@@ -123,7 +123,9 @@ The entry point is [SKILL.md](skills/design-software-interfaces/SKILL.md). Addit
 | [Abstraction decisions](skills/design-software-interfaces/references/abstraction-decisions.md) | Functions, classes, interfaces, abstract bases, and orchestration |
 | [Encapsulation and SOLID](skills/design-software-interfaces/references/encapsulation-solid.md) | Visibility, invariants, sufficient APIs, inheritance, and dependency boundaries |
 | [State-leak audit](skills/design-software-interfaces/references/state-leak-audit.md) | Ownership and authority tracing, lifecycle probes, evidence, repairs, and false-positive controls |
-| [Signatures](skills/design-software-interfaces/references/signatures.md) | Parameter objects, options, configuration, DI, and builders |
+| [Signatures](skills/design-software-interfaces/references/signatures.md) | Naming, parameter objects, options, configuration, DI, and builders |
+| [Generic contracts](skills/design-software-interfaces/references/generic-contracts.md) | Type relationships, variance, and typed extension boundaries |
+| [Async contracts](skills/design-software-interfaces/references/async-contracts.md) | Cancellation, lifecycle, backpressure, concurrency, and deferred errors |
 | [Contracts and compatibility](skills/design-software-interfaces/references/contracts-compatibility.md) | Errors, effects, substitution, caching, API evolution, and verification |
 | [API surface design](skills/design-software-interfaces/references/api-surface-design.md) | Consumer scenarios, missing/excess operations, construction, atomicity, and API cost |
 | [Worked library design](skills/design-software-interfaces/references/worked-example.md) | Complete bounded parser, shared source role, ownership and contract checks |

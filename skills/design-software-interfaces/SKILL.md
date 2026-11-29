@@ -1,7 +1,7 @@
 ---
 name: design-software-interfaces
 description: >-
-  Design, implement, review, audit, and refactor software APIs and behavioral contracts for classes, functions, modules, libraries, services, ports, and plugins. Use when designing a new library or public API, assessing architecture, choosing abstractions, or reviewing SOLID, encapsulation, information hiding, invariants, ownership, mutable aliases, state leaks, shared caches, dependency injection, service locators, method signatures, parameter/options/config objects, builders, interface segregation, composition, extensibility, API consistency, performance constraints, or backward compatibility. Decide between functions, concrete classes, interfaces, abstract bases, strategies, and orchestrators. Apply to relevant API and contract decisions even when the skill is not named explicitly, including cross-package audits and missing or excessive public operations. Language-neutral; PHP, TypeScript/JavaScript, Kotlin examples. Not for visual UI/UX, styling, or unrelated routine edits.
+  Design, implement, review, audit, and refactor software APIs and behavioral contracts, not visual UI. Use for public library and module design, class/interface/function boundaries, SOLID, information hiding, encapsulation, invariants, ownership, mutable aliases, state leaks, dependency lifetimes, DI, signatures, options/config objects, builders, generics, interface segregation, strategies, plugins, orchestrators, async and resource lifecycles, exceptions, API naming, consistency across packages, performance constraints, and compatibility. Check missing/excessive public operations and choose abstractions justified by actual or explicitly planned clients. Apply to relevant contract decisions even without an explicit skill invocation. Language-neutral; PHP, TypeScript/JavaScript, Kotlin examples. Not for UI/UX styling or routine edits without contract impact.
 ---
 
 # Design Software Interfaces
@@ -20,8 +20,11 @@ of that contract.
 
 1. **Identify the boundary.** Establish language and minimum version, clients,
    contract owner, application/library status, implementations, and compatibility
-   constraints. Read local instructions, APIs, call sites, and tests. Without code,
-   state assumptions; do not invent requirements or block useful work on minor gaps.
+   constraints. Read local instructions, APIs, call sites, and tests. Distinguish
+   normative requirements, published promises, observed behavior and approved
+   changes. Resolve conflicts explicitly using [contract evidence](references/contracts-compatibility.md#resolve-conflicting-contract-evidence).
+   Without code, state assumptions; do not invent requirements or block useful
+   work on minor gaps.
 2. **Write client scenarios.** Show ordinary, boundary/failure, and advanced calls.
    One meaningful call can suffice for a small function. Identify what the client
    must know or coordinate.
@@ -41,11 +44,15 @@ of that contract.
    Establish an observable contract violation before labeling exposure a bug.
 6. **Review signatures and SOLID.** Assess call-site clarity, types, independent
    concepts, valid combinations, and dependency roles. Use the decision tree in
-   [Signatures](references/signatures.md), not a mechanical refactoring threshold.
+   [Signatures](references/signatures.md), including naming and units, not a
+   mechanical refactoring threshold. For type parameters, constraints and
+   variance, use [Generic contracts](references/generic-contracts.md).
 7. **Specify behavior.** Record relevant preconditions, postconditions, errors,
    effects, ownership, lifecycle, and limits. Define public failure categories and
    their implementation mapping using [Contracts](references/contracts-compatibility.md).
-   Do not fill irrelevant template sections.
+   For promises, jobs, streams or callbacks with deferred work, use
+   [Async contracts](references/async-contracts.md). Do not fill irrelevant
+   template sections.
 8. **Check evolution.** Consider callers, external implementers, subclasses,
    serialization, and ABI where applicable; check behavior separately. A new
    default argument is not proof of compatibility. For related packages, use
@@ -71,8 +78,8 @@ can fulfill; a separate interface is optional. A concrete class already has an A
 | Abstract base class | An intentional inheritance contract and shared family implementation/state justify it. Similar code alone does not. In C++, a pure abstract class can itself represent an interface. |
 | Orchestrator / application service | One use case coordinates participants, sequencing, results, and failures. This role combines with the forms above. |
 
-For each new interface, name its consumer, semantic role, and the dependency it
-actually separates. One production implementation can justify an interface;
+For each new interface, name its existing or explicitly planned consumer,
+semantic role, and the dependency it actually separates. One production implementation can justify an interface;
 two matching signatures do not establish a common behavioral contract. Do not
 create `FooInterface` for every `Foo` merely for DI, SOLID, or mock-tool convenience.
 Reuse appropriate existing ecosystem/project contracts.
@@ -245,8 +252,12 @@ library from an API design review alone.
   representation, behavior, inheritance, and useful abstractions.
 - [State-leak audit](references/state-leak-audit.md): ownership/authority tracing,
   mutation and lifecycle probes, evidence, repairs, and false-positive controls.
-- [Signatures](references/signatures.md): arguments, flags, defaults,
+- [Signatures](references/signatures.md): names, arguments, flags, defaults,
   options/config/request/value objects, DI, and builders.
+- [Generic contracts](references/generic-contracts.md): type relationships,
+  variance, constraints, and typed extension boundaries.
+- [Async contracts](references/async-contracts.md): lifecycle, cancellation,
+  backpressure, concurrency, and deferred errors.
 - [API surface design](references/api-surface-design.md): consumer scenarios,
   missing/excess operations, atomicity, construction, and cost of public contracts;
   [worked library design](references/worked-example.md) for a concrete example.

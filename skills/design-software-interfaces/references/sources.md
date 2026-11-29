@@ -536,3 +536,27 @@ Use for sign symmetry, transitivity, comparator equivalence, and the effect of
 inconsistency with equals in sorted collections. Do not interpret the Java
 total-order comparator contract as a requirement that every domain comparison
 be total; explicitly represent partial ordering when the domain needs it.
+
+## S51
+
+**TypeScript Handbook: Generics.** Official language/toolchain guidance:
+[generics and variance](https://www.typescriptlang.org/docs/handbook/2/generics.html).
+Variance annotations describe structural variance; they do not change all
+structural comparisons. Apply to the selected TypeScript compiler, not to
+nominal languages.
+
+## S52
+
+**PHPStan: Generics by Examples.** Analyzer-specific documentation:
+[examples and bounds](https://phpstan.org/blog/generics-by-examples).
+PHPDoc templates preserve relationships for static analysis; they do not add
+runtime PHP generics. Verify the project's analyzer and version.
+
+## S53
+
+**Reactive Streams for the JVM.** Adopted protocol specification:
+[Reactive Streams specification](https://github.com/reactive-streams/reactive-streams-jvm).
+Provides normative requirements on demand, signal ordering and cancellation
+for conforming implementations. The bounded-work and lifecycle checklist
+is a synthesis; do not transfer specific Reactive Streams requirements to
+unrelated async APIs.

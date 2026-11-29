@@ -42,7 +42,7 @@ design quality.
    behavior, identity, a lifecycle, or persistent dependencies. Closures can also
    retain configuration or state; choose for clarity, not by a blanket rule.
    Concrete types do not need a hierarchy by default [S08](sources.md#s08).
-3. **Check the need for an independent boundary.** Name an existing consumer,
+3. **Check the need for an independent boundary.** Name an existing or explicitly planned consumer,
    the replaceable detail, and the present benefit of a separate contract. If
    there is no demonstrable benefit, keep a concrete dependency or module API.
    Otherwise, choose an interface, protocol, callable type, or another idiomatic

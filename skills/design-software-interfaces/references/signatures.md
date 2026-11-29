@@ -7,6 +7,7 @@
 - [Distinguishing object roles](#distinguishing-object-roles)
 - [Parameter object requirements](#parameter-object-requirements)
 - [Types, names, and flags](#types-names-and-flags)
+- [Semantic naming review](#semantic-naming-review)
 - [Constructors and dependencies](#constructors-and-dependencies)
 - [Builders and design cost](#builders-and-design-cost)
 
@@ -146,6 +147,38 @@ Do not disguise undocumented business policy as a convenient default.
 Usually return a result instead of using output reference parameters. For
 several related results, consider a named result type. Preserve platform idioms,
 FFI or streaming APIs, and low-level exceptions justified by measurements.
+
+## Semantic naming review
+
+Start from the consumer's operation and the project's established vocabulary.
+A name suggests a promise but cannot define it by itself. Compare sibling APIs
+and ordinary call sites; avoid renaming solely to conform to a foreign convention.
+
+| Related names | Distinction to establish |
+| --- | --- |
+| get / find / require | What absence means, expected exceptions, and lookup scope. |
+| has / exists / contains | Scope, freshness, equality/matching policy, cost, and advisory versus atomic guarantees. |
+| create / resolve / open | New versus shared identity, acquisition, ownership, initialization and I/O. |
+| read / readExact / readAll | Units, partial reads, limits, EOF versus temporary absence, and deferred failures. |
+| set / update / with | Mutation versus a new value, identity, valid transitions and resulting state. |
+| close / dispose / release | What is relinquished, who may call, repeatability and in-flight work. |
+| supports / canExecute | Intrinsic capability, input validity, current state and actual operation failure. |
+| equals / matches / compare | Equivalence, directionality, ordering and incomparable operands. |
+
+Prefer the clearest term in the target language/ecosystem. For example, a
+documented nullable get is not inherently defective, and a wither need not
+allocate a new object when unchanged identity is permitted. Check the actual
+contract rather than enforcing the table as a naming standard.
+
+Use the same words for the same semantics within a family of APIs; intentionally
+different semantics may warrant different names. Preserve published names or
+provide a compatible alias/deprecation and migration. In PHP, include parameter
+names used by named arguments; in other languages consider labels, exported
+names, overloads, serialization and generated accessors. Avoid abbreviations
+unless domain conventions establish them. If names imply units, verify the
+actual units and conversions instead of merely renaming.
+
+For generic signatures, see [Generic contracts](generic-contracts.md).
 
 ## Constructors and dependencies
 

@@ -3,6 +3,7 @@
 ## Contents
 
 - [Describing a contract](#describing-a-contract)
+- [Resolve conflicting contract evidence](#resolve-conflicting-contract-evidence)
 - [Errors and effects](#errors-and-effects)
   - [Public failure categories](#public-failure-categories)
 - [Ownership and lifecycle](#ownership-and-lifecycle)
@@ -38,6 +39,39 @@ cannot show: a `[from, to)` interval, object identity, allowed stale results,
 atomicity, callback order, or errors deferred until iteration. Do not promise
 precise performance without measurements; state any required complexity
 guarantee separately.
+
+## Resolve conflicting contract evidence
+
+Do not treat tests, implementation, or comments as automatically authoritative.
+Separate these evidence sources:
+
+- Applicable mandatory protocol/language/framework requirements and expressly
+  adopted standards. Verify scope and versions; recommendations are not mandates.
+- Published API promises, stability policies, and approved product requirements.
+- Observed implementation behavior, existing tests and real consumer reliance.
+- A proposed future contract, including authorized incompatible changes.
+
+Record each conflicting promise, its source and affected clients. Determine
+whether the current behavior violates a binding requirement, reflects a deliberate
+compatibility commitment, or exposes an unspecified contract. A test asserting
+a legacy behavior is evidence of reliance, not proof that it is normative.
+An implementation detail does not become a supported promise merely because it
+is observable; persistent and widespread reliance can nevertheless make a fix
+operationally breaking.
+
+If an adopted standard conflicts with a published promise, do not silently
+discard either: identify the incompatible obligations, impact, and options
+such as a standards-compliant adapter, deprecation, versioned contract or
+explicitly approved migration. Correctness/security requirements can justify an
+urgent fix, but record its compatibility consequences separately. Do not weaken
+a documented invariant or change a test merely to make existing code pass.
+
+If the user has explicitly authorized a breaking change, state exactly which
+promise changes, why, and what consumers must do; permission is not proof that
+the change is architecturally justified. When a material ambiguity remains,
+present a provisional decision and the evidence or approval needed before
+irreversibly changing the published boundary. Preserve a witness of the old
+behavior and test the intended new promise plus unaffected controls.
 
 ## Errors and effects
 
@@ -141,6 +175,10 @@ the [state-leak audit](state-leak-audit.md).
 Do not expose a partially initialized working object. If `unstarted` is a
 valid state, make it an intentional part of the lifecycle rather than a hidden
 requirement to remember three setter calls first.
+
+For cancellable, asynchronous or streaming boundaries, see
+[Async contracts](async-contracts.md) for the detailed lifecycle and bounded-work
+procedure.
 
 ## Substitutability and optimization
 

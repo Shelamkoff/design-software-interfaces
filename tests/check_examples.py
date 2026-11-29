@@ -181,10 +181,10 @@ rejects(Error::class, fn() => clone($original, ['attempts' => 0]));
 check($original->attempts() === 2, 'Rejected override changed original');
 """),
 }
-TS_CASES = {"ts-options": None, "ts-readonly": "9\n", "ts-variance": "", "ts-writable-alias": ""}
+TS_CASES = {"ts-options": None, "ts-readonly": "9\n", "ts-variance": "", "ts-writable-alias": "", "ts-generics": ""}
 EXPECTED = {**{key: "php" for key in PHP_CASES},
             **{key: "ts" for key in TS_CASES},
-            "js-buffers": "javascript", "kotlin-snapshot": "kotlin",
+            "js-buffers": "javascript", "js-cancel-wait": "javascript", "kotlin-snapshot": "kotlin",
             "kotlin-copy-invariant": "kotlin"}
 
 
