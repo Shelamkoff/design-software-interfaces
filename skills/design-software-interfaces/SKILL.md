@@ -2,6 +2,8 @@
 name: design-software-interfaces
 description: >-
   Design, review, and refactor software APIs and behavioral contracts. Use for public library, module and component API design (including props, events and exposed methods); choosing abstractions and extension points; auditing encapsulation, SOLID and state ownership; reviewing signatures and generic contracts; defining errors, async and resource lifecycles; or assessing compatibility and consistency across packages. Apply when implementation or optimization requires designing, changing, or verifying contract guarantees. Language-neutral; PHP, TypeScript/JavaScript and Kotlin examples. Not for visual-only styling, syntax tutorials, or routine edits that do not require contract decisions or verification.
+metadata:
+  version: "1.1.0"
 ---
 
 # Design Software Interfaces

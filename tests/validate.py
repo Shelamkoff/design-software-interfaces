@@ -102,10 +102,14 @@ def validate_metadata() -> None:
         compatibility = metadata["compatibility"]
         require(nonempty_text(compatibility) and len(compatibility) <= 500,
                 "Invalid compatibility")
-    if "metadata" in metadata:
-        extra = metadata["metadata"]
-        require(isinstance(extra, dict) and all(isinstance(v, str) for v in extra.values()),
-                "Invalid additional metadata")
+    extra = metadata.get("metadata")
+    require(isinstance(extra, dict) and all(isinstance(v, str) for v in extra.values()),
+            "Invalid additional metadata")
+    version = extra.get("version")
+    # This repository publishes stable x.y.z skill versions.
+    require(isinstance(version, str) and re.fullmatch(
+        r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", version) is not None,
+        "Invalid or missing skill version (expected stable x.y.z)")
     if "allowed-tools" in metadata:
         require(nonempty_text(metadata["allowed-tools"]), "Invalid allowed-tools")
     agent = load_mapping((SKILL / "agents" / "openai.yaml").read_text(encoding="utf-8"),

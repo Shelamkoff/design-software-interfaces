@@ -4,6 +4,10 @@ A language-neutral [Agent Skill](https://agentskills.io/) for designing, reviewi
 
 The skill helps coding agents decide what to expose or hide, choose useful abstractions, protect invariants and ownership, trace state leaks, review method signatures, and evaluate compatibility without introducing unnecessary interfaces or refactoring solely to meet numerical thresholds.
 
+The installed skill declares its version in the `metadata.version` field of
+[SKILL.md](skills/design-software-interfaces/SKILL.md). See [CHANGELOG.md](CHANGELOG.md)
+for version history.
+
 ## Installation
 
 Use the [Skills CLI](https://github.com/vercel-labs/skills). It requires Node.js/npm and access to GitHub. No separate npm package or custom installer is needed.

@@ -52,7 +52,8 @@ class MetadataTests(unittest.TestCase):
         (self.skill / "assets" / "icon.svg").write_text("<svg/>", encoding="utf-8")
         (self.root / "LICENSE").write_text("test", encoding="utf-8")
         (self.skill / "LICENSE").write_text("test", encoding="utf-8")
-        self.source = "---\nname: test-skill\ndescription: Test skill\n---\n# Instructions\n"
+        self.source = ('---\nname: test-skill\ndescription: Test skill\n'
+                       'metadata:\n  version: "1.0.0"\n---\n# Instructions\n')
         self.agent = ("interface:\n  display_name: Test Skill\n  short_description: Review API design and contracts\n"
                       "  default_prompt: Use $test-skill to review an API.\n  icon_small: assets/icon.svg\n"
                       "  icon_large: assets/icon.svg\npolicy:\n  allow_implicit_invocation: true\n")
@@ -68,6 +69,21 @@ class MetadataTests(unittest.TestCase):
 
     def test_valid_metadata(self):
         validate.validate_metadata()
+
+    def test_missing_skill_version(self):
+        self.source = self.source.replace('  version: "1.0.0"\n', '  author: Example\n')
+        self.write()
+        with self.assertRaisesRegex(ValueError, "Invalid or missing skill version"):
+            validate.validate_metadata()
+
+    def test_invalid_skill_versions(self):
+        original = self.source
+        for version in ("1", "1.2", "v1.2.3", "01.2.3", "1.02.3", "1.2.03", "1.2.3-beta"):
+            with self.subTest(version=version):
+                self.source = original.replace("1.0.0", version)
+                self.write()
+                with self.assertRaisesRegex(ValueError, "Invalid or missing skill version"):
+                    validate.validate_metadata()
 
     def test_duplicate_yaml_key(self):
         self.source = self.source.replace("name: test-skill", "name: wrong\nname: test-skill")
