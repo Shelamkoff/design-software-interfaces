@@ -43,7 +43,9 @@ of that contract.
    concepts, valid combinations, and dependency roles. Use the decision tree in
    [Signatures](references/signatures.md), not a mechanical refactoring threshold.
 7. **Specify behavior.** Record relevant preconditions, postconditions, errors,
-   effects, ownership, lifecycle, and limits. Do not fill irrelevant template sections.
+   effects, ownership, lifecycle, and limits. Define public failure categories and
+   their implementation mapping using [Contracts](references/contracts-compatibility.md).
+   Do not fill irrelevant template sections.
 8. **Check evolution.** Consider callers, external implementers, subclasses,
    serialization, and ABI where applicable; check behavior separately. A new
    default argument is not proof of compatibility. For related packages, use

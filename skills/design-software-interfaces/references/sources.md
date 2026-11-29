@@ -16,10 +16,10 @@ synthesis unless explicitly attributed. Do not present them as universal standar
 - Foundations: [S01 Parnas](#s01), [S02 Bloch](#s02), [S03 Liskov and Wing](#s03).
 - SOLID: [S04 SRP](#s04), [S05 OCP](#s05), [S06 ISP](#s06), [S07 DIP](#s07).
 - Signatures and collaboration: [S08 C++](#s08), [S09 Swift](#s09), [S10 Parameter Object](#s10), [S11 Flags](#s11), [S12 Tell Don't Ask](#s12), [S13 Constructor Over-injection](#s13).
-- PHP: [S14 PSR-11](#s14), [S15 PSR-7](#s15), [S16 Interfaces](#s16), [S17 Properties](#s17), [S18 Visibility](#s18), [S34 Ownership and copies](#s34), [S43 Property hooks](#s43), [S44 Clone with](#s44).
+- PHP: [S14 PSR-11](#s14), [S15 PSR-7](#s15), [S16 Interfaces](#s16), [S17 Properties](#s17), [S18 Visibility](#s18), [S34 Ownership and copies](#s34), [S43 Property hooks](#s43), [S44 Clone with](#s44), [S46 Intersection types](#s46), [S47 Throwable](#s47).
 - TypeScript/JavaScript: [S19 Object types](#s19), [S20 Classes](#s20), [S21 Compatibility](#s21), [S35 Object.freeze](#s35), [S39 Node.js events](#s39), [S45 Strict function variance](#s45).
 - Binary storage and transfer: [S41 Buffer views](#s41), [S42 Structured cloning](#s42).
-- Kotlin and API evolution: [S22 Compatibility](#s22), [S23 Visibility/properties](#s23), [S24 Functions](#s24), [S25 SemVer](#s25), [S26 .NET parameters](#s26), [S31 LocalDate](#s31), [S36 Collections/copy](#s36).
+- Kotlin and API evolution: [S22 Compatibility](#s22), [S23 Visibility/properties](#s23), [S24 Functions](#s24), [S25 SemVer](#s25), [S26 .NET parameters](#s26), [S31 LocalDate](#s31), [S36 Collections/copy](#s36), [S48 Copy visibility](#s48).
 - Architecture and behavior: [S27 Role Interface](#s27), [S28 Service Layer](#s28), [S29 Transaction Script](#s29), [S30 CQS/CQRS](#s30), [S32 Ports and Adapters](#s32), [S33 Outbox](#s33).
 - Ownership and lifecycle: [S37 CERT mutable inputs/outputs](#s37), [S38 Constructor escape](#s38), [S40 DI lifetimes](#s40).
 
@@ -485,3 +485,35 @@ Strict function parameter checking excludes method declarations. A compiler
 accepted assignment may therefore narrow a method's accepted input domain.
 Compare behavioral contracts and test the actual client call; use more strictly
 checked function types where appropriate.
+
+## S46
+
+**PHP Manual — Type declarations and interfaces.** Official documentation:
+[intersection types](https://www.php.net/manual/en/language.types.declarations.php),
+[interfaces](https://www.php.net/manual/en/language.oop5.interfaces.php).
+
+PHP 8.1 introduces intersection types. A conjunction of interface types is
+not identical to a nominal interface extending the component roles. Check
+the actual type and behavioral requirements at the consumer boundary.
+
+## S47
+
+**PHP Manual — Throwable and exceptions.** Official documentation:
+[Throwable](https://www.php.net/manual/en/class.throwable.php),
+[exceptions](https://www.php.net/manual/en/language.exceptions.php).
+
+A user-defined throwable class inherits from an existing exception/error
+hierarchy. An interface may extend Throwable for an implementation-independent
+failure category. Document expected public errors and preserve causes;
+marker interfaces do not establish a checked-exception mechanism.
+
+## S48
+
+**Kotlin — ConsistentCopyVisibility and Kotlin 2.0.20.** Official documentation:
+[copy visibility](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-consistent-copy-visibility/),
+[migration overview](https://kotlinlang.org/docs/whatsnew2020.html).
+
+Older generated data-class copy methods can expose a non-public constructor.
+The migration is phased and can affect source and JVM binary compatibility.
+Check the selected compiler and flags; validate invariants along all supported
+creation paths, including copy.

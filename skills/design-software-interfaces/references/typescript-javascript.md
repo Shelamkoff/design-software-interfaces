@@ -6,6 +6,7 @@ TypeScript examples use strict checking with features available in TypeScript 5.
 
 - [TypeScript: options and alternatives](#typescript-options-and-alternatives)
 - [TypeScript: readonly types and frozen objects](#typescript-readonly-types-and-frozen-objects)
+- [TypeScript: readonly alias compatibility](#typescript-readonly-alias-compatibility)
 - [TypeScript: privacy and type boundaries](#typescript-privacy-and-type-boundaries)
 - [TypeScript: parameter variance and behavioral substitution](#typescript-parameter-variance-and-behavioral-substitution)
 - [JavaScript: buffer views, copies, and shared storage](#javascript-buffer-views-copies-and-shared-storage)
@@ -97,6 +98,36 @@ caller-owned object in place can also violate the caller's mutation contract;
 copy first when independent ownership is promised. Do not generalize this
 example into a universal deep-freeze helper: accessor behavior, class private
 state, and resources need their own analysis.
+
+## TypeScript: readonly alias compatibility
+
+TypeScript's structural property compatibility can accept a writable alias
+to a readonly property even without a cast. A mutation through that alias is
+visible in the original object. Do not confuse a readonly annotation with
+a runtime protection or a complete compile-time ownership mechanism
+[S19](sources.md#s19). This probe also distinguishes the readonly array type,
+which does not assign to a mutable array type in the same way.
+
+<!-- example: ts-writable-alias -->
+```ts
+const owner = { value: 1 };
+const view: Readonly<{ value: number }> = owner;
+const writable: { value: number } = view;
+writable.value = 7;
+if (view.value !== 7) throw new Error('Expected shared writable alias');
+
+const snapshot = Object.freeze({ value: owner.value });
+owner.value = 9;
+if (snapshot.value !== 7) throw new Error('Snapshot changed');
+
+const list: ReadonlyArray<number> = [1];
+// @ts-expect-error ReadonlyArray is not assignable to Array.
+const mutableList: number[] = list;
+```
+
+ReadonlyArray can still share a mutable original array. The point is to trace
+actual assignment and storage semantics, not assume every readonly type has
+the same compatibility rules. Preserve a documented live view when intended.
 
 ## TypeScript: privacy and type boundaries
 

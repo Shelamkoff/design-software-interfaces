@@ -10,6 +10,8 @@ Examples use PHP 8.1+ unless marked 8.2, 8.4 or 8.5. Verify the project minimum 
 - [PHP: array copies and shallow clones](#php-array-copies-and-shallow-clones)
 - [PHP: compatibility surface](#php-compatibility-surface)
 - [PHP: property contracts and clone overrides](#php-property-contracts-and-clone-overrides)
+- [PHP: composite and intersection contracts](#php-composite-and-intersection-contracts)
+- [PHP: contract exceptions](#php-contract-exceptions)
 
 ## PHP: a complete operation instead of arbitrary writes
 
@@ -357,3 +359,109 @@ final readonly class RetryBudget
 The earlier PHP 8.1/8.2 examples remain applicable to projects without these
 features. No version-specific syntax should be introduced before checking the
 project minimum.
+
+## PHP: composite and intersection contracts
+
+PHP 8.1+ supports intersection types for class/interface types. Unlike an
+intersection, a new named derived interface is a nominal contract: implementing
+its parents separately does not imply implementing the derived interface.
+Use the intersection when the consumer needs just the conjunction of roles;
+use a named composite when it expresses a meaningful stable combined role
+and implementations explicitly adopt it [S46](sources.md#s46).
+
+<!-- example: php-composite -->
+```php
+<?php
+declare(strict_types=1);
+
+interface Reader
+{
+    /** Read up to $length bytes; empty string means EOF. */
+    public function read(int $length): string;
+}
+
+interface Seekable
+{
+    /** Seek to an absolute byte offset within the source, including EOF. */
+    public function seek(int $offset): void;
+}
+
+interface SeekableReader extends Reader, Seekable {}
+
+final class MemoryReader implements Reader, Seekable
+{
+    private int $offset = 0;
+
+    public function __construct(private readonly string $bytes) {}
+
+    public function read(int $length): string
+    {
+        if ($length < 1) {
+            throw new InvalidArgumentException('Expected positive length.');
+        }
+        $part = substr($this->bytes, $this->offset, $length);
+        $this->offset += strlen($part);
+        return $part;
+    }
+
+    public function seek(int $offset): void
+    {
+        if ($offset < 0 || $offset > strlen($this->bytes)) {
+            throw new InvalidArgumentException('Offset outside source.');
+        }
+        $this->offset = $offset;
+    }
+}
+
+function readFirst(Reader&Seekable $source): string
+{
+    $source->seek(0);
+    return $source->read(1);
+}
+```
+
+MemoryReader satisfies Reader&Seekable, but is not an instance of SeekableReader.
+Changing its declaration to implement SeekableReader would opt into that named
+contract. Neither type mechanism proves the behavioral guarantees. Here seek
+and read use byte offsets, reject invalid arguments, and share a cursor. Check
+those semantics in addition to the declared types.
+
+## PHP: contract exceptions
+
+A public failure category can be a marker interface extending Throwable;
+the concrete implementation must inherit from an existing exception class.
+Use a marker only if independent implementations need the same catchable role.
+The PHP language does not enforce @throws declarations [S47](sources.md#s47).
+
+This example models one boundary that translates a specific documented device
+failure; the callback must return a string or throw DeviceReadFailure for
+expected device failure. It deliberately does not catch TypeError or arbitrary
+Throwable, and preserves the original failure as the previous exception.
+
+<!-- example: php-exceptions -->
+```php
+<?php
+declare(strict_types=1);
+
+interface ReadFailureInterface extends Throwable {}
+
+final class StreamReadFailure extends RuntimeException
+    implements ReadFailureInterface {}
+
+final class DeviceReadFailure extends RuntimeException {}
+
+function readFromDevice(callable $provider): string
+{
+    try {
+        return $provider();
+    } catch (DeviceReadFailure $error) {
+        throw new StreamReadFailure('Read failed.', 0, $error);
+    }
+}
+```
+
+A caller can catch ReadFailureInterface without knowing the provider error.
+A single public concrete exception may be simpler if the library owns the
+failure type. Do not automatically translate all exceptions, require marker
+interfaces everywhere, or leak provider-specific details merely for uniformity.
+See [Contracts](contracts-compatibility.md#public-failure-categories).

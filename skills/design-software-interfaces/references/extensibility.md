@@ -43,6 +43,13 @@ failure modes, ordering, ownership, lifetime, and configuration. Combining
 incompatible promises into one inherited interface makes implementations
 impossible or misleading. Keep roles independent when they vary independently.
 Intersection or inheritance syntax does not resolve semantic conflicts.
+In nominal type systems a class implementing two parent roles need not implement
+an interface derived from both. PHP intersection types can accept both roles
+without requiring a new named interface; a derived named contract may add
+stronger semantic guarantees and requires explicit adoption. TypeScript's
+structural compatibility differs. Kotlin has nominal interfaces; prefer a named
+composite or generic bounds as appropriate, not syntax borrowed from PHP.
+See the [PHP composition example](php.md#php-composite-and-intersection-contracts).
 
 Illustrative pseudocode:
 
@@ -118,8 +125,10 @@ operation to the shared role.
 ## Worked selection example
 
 A format converter supports a demonstrated open set of external codecs.
-Consumers need to know supported conversions, but actual input validity and
-resource availability are checked during conversion.
+Consumers need to check whether a known source/target format pair is supported;
+no consumer needs an enumeration of all targets. Actual input validity and
+resource availability are checked during conversion. Registrations are fixed
+and format matching is deterministic for the life of the converter.
 
 Illustrative pseudocode, not a production implementation:
 
@@ -127,17 +136,23 @@ Illustrative pseudocode, not a production implementation:
 Codec.supports(sourceFormat, targetFormat): Boolean
 Codec.convert(source, targetFormat, options): Result
 CodecResolver.resolve(sourceFormat, targetFormat): Codec | NoMatch | Ambiguous
+Converter.canConvertFormat(sourceFormat, targetFormat): Boolean
 Converter.convert(source, targetFormat, options): Result
 ```
 
 Here the resolver selects by format pair using documented priority and
 ambiguity policy. The converter coordinates detection (if required),
 resolution, and execution. A registry is optional: a fixed injected list is
-sufficient when registrations do not change. A supported-format catalog
-can be useful for a UI that must offer possible targets; it must reflect the
-same selection policy and distinguish unknown/dynamic support. A pair-level
-supports query cannot promise an individual file is valid or that conversion
-will succeed. No match, invalid input, and codec failure remain distinguishable.
+sufficient when registrations do not change. The public canConvertFormat delegates to the same resolution policy: false for
+NoMatch, true for a unique codec, and a documented ambiguity error for Ambiguous
+(both query and conversion report that configuration failure). Matching has no
+I/O in this example. A client can plan a conversion without knowing any codec
+or resolver; convert still resolves and validates independently. A catalog of
+targets is unnecessary for these consumers; introduce one if enumeration becomes
+a supported task, with the same selection policy and explicit unknown/dynamic
+support. A positive pair check never proves that a file is valid or that
+conversion will succeed. No match, ambiguous configuration, invalid input, and
+codec failure remain distinguishable.
 No fallback after a partial write unless the contract defines safe recovery.
 
 If the supported set is small and intentionally closed, a direct lookup or

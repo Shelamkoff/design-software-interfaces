@@ -6,6 +6,7 @@ Examples use standard language and collection features in Kotlin 1.9/2.x. Distin
 
 - [Kotlin: read-only collections and snapshots](#kotlin-read-only-collections-and-snapshots)
 - [Kotlin: visibility and ABI](#kotlin-visibility-and-abi)
+- [Kotlin: generated copy and invariants](#kotlin-generated-copy-and-invariants)
 
 ## Kotlin: read-only collections and snapshots
 
@@ -65,3 +66,40 @@ compiled client. Preserve required old signatures and use the project's ABI
 validation tools [S22](sources.md#s22). Do not transfer this platform-specific
 rule unchanged to PHP or JavaScript, or prescribe experimental annotations
 without checking the version.
+
+## Kotlin: generated copy and invariants
+
+In older Kotlin versions, a data class with a private primary constructor can
+still expose public copy(). A factory-only positive-value check can therefore
+be bypassed by Positive.of(1).copy(value = -1). Kotlin introduced a phased
+migration to consistent copy visibility starting in 2.0.20; inspect the compiler
+version, language mode, flags, annotations, and existing JVM callers rather
+than assuming the same visibility in every Kotlin 2.x release
+[S48](sources.md#s48).
+
+If construction and copying are intended to be public, validate the invariant
+in the constructor/init path shared by both. This example works without a
+version-specific copy-visibility annotation:
+
+<!-- example: kotlin-copy-invariant -->
+```kotlin
+data class Positive(val value: Int) {
+    init {
+        require(value > 0)
+    }
+}
+
+fun main() {
+    val value = Positive(1)
+    check(value.copy(value = 2).value == 2)
+    check(runCatching { value.copy(value = -1) }.exceptionOrNull()
+            is IllegalArgumentException)
+    check(runCatching { Positive(0) }.exceptionOrNull()
+            is IllegalArgumentException)
+    check(value.value == 1)
+}
+```
+
+When a factory must control construction or identity, choose a regular class
+or a version-appropriate consistent copy visibility policy. Revisit source
+and binary compatibility before changing a published generated method.

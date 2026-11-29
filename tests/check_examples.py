@@ -80,6 +80,27 @@ check($quantity === 9 && $withReference['quantity'] === 9, 'Explicit reference')
 $label = new ItemLabel('A');
 check($label instanceof HasLabel && $label->label === 'Item A', 'Virtual get contract');
 """),
+    "php-composite": (80100, "", r"""
+$reader = new MemoryReader('ABC');
+check($reader instanceof Reader && $reader instanceof Seekable, 'Parent roles');
+check(!($reader instanceof SeekableReader), 'Derived role is nominal');
+check(readFirst($reader) === 'A' && $reader->read(2) === 'BC', 'Read/seek contract');
+check($reader->read(1) === '', 'EOF');
+rejects(InvalidArgumentException::class, fn() => $reader->seek(4));
+rejects(InvalidArgumentException::class, fn() => $reader->read(0));
+"""),
+    "php-exceptions": (80100, "", r"""
+check(readFromDevice(fn() => 'A') === 'A', 'Successful read');
+$cause = new DeviceReadFailure('device failure');
+try {
+    readFromDevice(fn() => throw $cause);
+    throw new LogicException('Expected failure');
+} catch (ReadFailureInterface $error) {
+    check($error instanceof StreamReadFailure, 'Public category');
+    check($error->getPrevious() === $cause, 'Preserved cause');
+}
+rejects(TypeError::class, fn() => readFromDevice(fn() => []));
+"""),
     "php85-wither": (80500, "", r"""
 $original = new RetryBudget(2);
 $copy = $original->withAttempts(3);
@@ -90,10 +111,11 @@ rejects(Error::class, fn() => clone($original, ['attempts' => 0]));
 check($original->attempts() === 2, 'Rejected override changed original');
 """),
 }
-TS_CASES = {"ts-options": None, "ts-readonly": "9\n", "ts-variance": ""}
+TS_CASES = {"ts-options": None, "ts-readonly": "9\n", "ts-variance": "", "ts-writable-alias": ""}
 EXPECTED = {**{key: "php" for key in PHP_CASES},
             **{key: "ts" for key in TS_CASES},
-            "js-buffers": "javascript", "kotlin-snapshot": "kotlin"}
+            "js-buffers": "javascript", "kotlin-snapshot": "kotlin",
+            "kotlin-copy-invariant": "kotlin"}
 
 
 class MissingTool(RuntimeError):

@@ -4,6 +4,7 @@
 
 - [Describing a contract](#describing-a-contract)
 - [Errors and effects](#errors-and-effects)
+  - [Public failure categories](#public-failure-categories)
 - [Ownership and lifecycle](#ownership-and-lifecycle)
 - [Substitutability and optimization](#substitutability-and-optimization)
 - [API evolution](#api-evolution)
@@ -74,6 +75,38 @@ the key's scope and lifetime, behavior for the same key with a different
 payload, which effects are protected, and the result returned on repetition.
 An `idempotencyKey` field alone does not establish exactly-once processing or
 retry safety.
+
+### Public failure categories
+
+Define failures from the consumer's required response: correct invalid input,
+retry unavailable infrastructure, resolve a domain conflict, cancel, or stop
+on a violated invariant. Map each public operation to these categories, their
+stable data and post-failure state. Error messages and provider codes are
+diagnostic details unless explicitly part of the contract.
+
+Keep expected input/domain/availability errors distinct from programming
+errors and broken invariants. A standard exception or result is sufficient
+when it expresses the required stable meaning. A custom concrete exception
+is reasonable for a stable category controlled by one library. Introduce an
+exception interface or shared failure type when independent implementations
+need to expose the same recoverable category without consumers depending on
+each implementation. Do not create a separate marker for every internal error
+or invent a universal exception hierarchy for unrelated roles.
+
+At adapter boundaries, translate documented provider failures into the public
+categories when consumers need provider independence. Preserve the cause and
+relevant safe diagnostic context; avoid exposing credentials or private
+provider state in public errors. Catch only failures the boundary can
+meaningfully translate. Do not turn arbitrary programming errors, cancellation,
+or fatal failures into an ordinary retryable error. In languages without
+checked exception declarations, document relevant errors and enforce them
+with shared contract scenarios; do not promise that no unexpected runtime
+error can ever occur. For result-based APIs, use the corresponding typed
+variants and preserve the same distinctions.
+
+See the [PHP exception example](php.md#php-contract-exceptions) for marker
+interfaces. Test the consumer's error handling, including preservation of
+the cause and separation of invalid input from I/O.
 
 ## Ownership and lifecycle
 
