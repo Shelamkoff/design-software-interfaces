@@ -15,6 +15,7 @@ but retains references to its elements [S36](sources.md#s36). This complete
 Kotlin 1.9/2.x example contrasts a live alias, a shallow snapshot, and a projection
 to independent string values:
 
+<!-- example: kotlin-snapshot -->
 ```kotlin
 data class Item(var name: String)
 

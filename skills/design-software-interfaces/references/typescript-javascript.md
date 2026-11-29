@@ -17,6 +17,7 @@ be optional. A discriminated union can express alternative pagination modes.
 Numeric bounds still require runtime validation. This declaration and call-site
 sketch omits the implementation of `searchProducts`:
 
+<!-- example: ts-options -->
 ```ts
 type Pagination =
   | {
@@ -69,6 +70,7 @@ that same object. It does not recursively freeze referenced objects
 [S35](sources.md#s35). This complete TypeScript example demonstrates the failed
 controls and then copies and freezes a known plain-data shape:
 
+<!-- example: ts-readonly -->
 ```ts
 type RetryOptions = {
   policy: { maxAttempts: number };
@@ -122,6 +124,7 @@ probe compiles in strict mode and catches the runtime violation. Its
 @ts-expect-error is a negative type-check control, not a suppressed production
 error [S45](sources.md#s45).
 
+<!-- example: ts-variance -->
 ```ts
 interface MethodConsumer {
   consume(value: string | number): void;
@@ -171,6 +174,7 @@ shares bytes, unlike ordinary typed-array `slice()`; `subarray()` is also a view
 even through distinct wrapper objects [S42](sources.md#s42). This complete Node.js
 example checks the observable behavior:
 
+<!-- example: js-buffers -->
 ```javascript
 import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";

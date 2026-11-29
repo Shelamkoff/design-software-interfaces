@@ -131,6 +131,29 @@ The entry point is [SKILL.md](skills/design-software-interfaces/SKILL.md). Addit
 | [Language examples](skills/design-software-interfaces/references/language-examples.md) | Index and separate PHP, TypeScript/JavaScript, and Kotlin examples |
 | [Primary sources](skills/design-software-interfaces/references/sources.md) | Sources, their status, and applicability |
 
+## Development checks
+
+From the repository root:
+
+```sh
+python -m pip install -r requirements-dev.txt
+python tests/validate.py
+python tests/check_examples.py
+```
+
+The first command installs the YAML parser; the structural validator checks
+skill metadata, Markdown references, example IDs, and evaluation fixtures.
+The example runner extracts the actual fenced code from the skill, compiles or
+executes it, and checks relevant behavior. It requires PHP 8.5+, Node.js 22+,
+TypeScript 5.x/6.x (tsc), Kotlin/JVM 1.9/2.x (kotlinc), and Java.
+Use `--allow-missing` for an explicitly partial local run; skipped cases are
+reported separately. A complete run requires all cases to pass.
+
+See [the evaluation protocol](evals/README.md) for trigger and behavioral
+evaluation with a model. Static validation and executed examples do not
+establish model effectiveness. Developer tests and eval fixtures are not
+part of the installed skill directory.
+
 ## License
 
 [MIT](LICENSE).

@@ -1,0 +1,162 @@
+[
+  {
+    "id": "T01",
+    "query": "Design the public API of a new byte-stream reader in PHP.",
+    "should_trigger": true
+  },
+  {
+    "id": "T02",
+    "query": "Проверь, какие операции избыточны и каких не хватает в интерфейсе библиотеки.",
+    "should_trigger": true
+  },
+  {
+    "id": "T03",
+    "query": "Should this one concrete service have an interface for dependency injection?",
+    "should_trigger": true
+  },
+  {
+    "id": "T04",
+    "query": "Audit these related packages for duplicated contracts and incompatible semantics.",
+    "should_trigger": true
+  },
+  {
+    "id": "T05",
+    "query": "Can callers mutate internal state through the returned collection?",
+    "should_trigger": true
+  },
+  {
+    "id": "T06",
+    "query": "Проверь инкапсуляцию, SOLID и утечки состояния в сервисах.",
+    "should_trigger": true
+  },
+  {
+    "id": "T07",
+    "query": "Review this TypeScript callback contract for substitutability.",
+    "should_trigger": true
+  },
+  {
+    "id": "T08",
+    "query": "Should these eight constructor dependencies become a config object?",
+    "should_trigger": true
+  },
+  {
+    "id": "T09",
+    "query": "Design a plugin resolver with overlapping matches and a default strategy.",
+    "should_trigger": true
+  },
+  {
+    "id": "T10",
+    "query": "Check compatibility when adding an optional parameter to a public interface.",
+    "should_trigger": true
+  },
+  {
+    "id": "T11",
+    "query": "The service caches request-specific instances; audit scope and ownership.",
+    "should_trigger": true
+  },
+  {
+    "id": "T12",
+    "query": "Нужен ли отдельный контракт для опциональной возможности seek?",
+    "should_trigger": true
+  },
+  {
+    "id": "T13",
+    "query": "Make this public Kotlin API safe for previously compiled consumers.",
+    "should_trigger": true
+  },
+  {
+    "id": "T14",
+    "query": "Review why callers need to reproduce the library's validation.",
+    "should_trigger": true
+  },
+  {
+    "id": "T15",
+    "query": "Design the smallest sufficient contract for a batch operation with partial failures.",
+    "should_trigger": true
+  },
+  {
+    "id": "T16",
+    "query": "Can a public readonly property still leak a mutable date object?",
+    "should_trigger": true
+  },
+  {
+    "id": "T17",
+    "query": "Refactor this orchestrator without introducing unnecessary abstraction layers.",
+    "should_trigger": true
+  },
+  {
+    "id": "T18",
+    "query": "Choose between an options object, value object, and separate operations.",
+    "should_trigger": true
+  },
+  {
+    "id": "T19",
+    "query": "Audit whether streaming versus eager output changes the public contract.",
+    "should_trigger": true
+  },
+  {
+    "id": "T20",
+    "query": "Unify factory and exception semantics across these packages.",
+    "should_trigger": true
+  },
+  {
+    "id": "T21",
+    "query": "Make the dashboard interface look more modern with a dark palette.",
+    "should_trigger": false
+  },
+  {
+    "id": "T22",
+    "query": "Change the CSS margin from 12px to 16px.",
+    "should_trigger": false
+  },
+  {
+    "id": "T23",
+    "query": "Translate this README paragraph into Russian, preserving the meaning.",
+    "should_trigger": false
+  },
+  {
+    "id": "T24",
+    "query": "Fix this typo in a log message without changing behavior.",
+    "should_trigger": false
+  },
+  {
+    "id": "T25",
+    "query": "Add a missing semicolon to this isolated statement.",
+    "should_trigger": false
+  },
+  {
+    "id": "T26",
+    "query": "What is the weather in Stockholm?",
+    "should_trigger": false
+  },
+  {
+    "id": "T27",
+    "query": "Create a visual prototype for a checkout screen.",
+    "should_trigger": false
+  },
+  {
+    "id": "T28",
+    "query": "Explain how to install PHP on my computer.",
+    "should_trigger": false
+  },
+  {
+    "id": "T29",
+    "query": "Convert this SQL query's formatting without changing its API or behavior.",
+    "should_trigger": false
+  },
+  {
+    "id": "T30",
+    "query": "Rename a private local variable for readability, with no contract changes.",
+    "should_trigger": false
+  },
+  {
+    "id": "T31",
+    "query": "Write a release announcement using this already approved changelog.",
+    "should_trigger": false
+  },
+  {
+    "id": "T32",
+    "query": "Поменяй цвет кнопки и выравнивание текста в интерфейсе сайта.",
+    "should_trigger": false
+  }
+]

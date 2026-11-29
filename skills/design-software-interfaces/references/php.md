@@ -17,6 +17,7 @@ Making a stock field private and adding an unrestricted setter is insufficient.
 The caller needs a valid state transition, and the object must protect its local
 invariant. This standalone PHP 8.1+ example performs one in-memory operation:
 
+<!-- example: stock -->
 ```php
 <?php
 declare(strict_types=1);
@@ -73,6 +74,7 @@ justify a separate interface.
 A shared invariant can justify a type even for two parameters. This PHP 8.2+
 declaration represents a nonempty, half-open interval of instants `[from, to)`:
 
+<!-- example: date-range -->
 ```php
 <?php
 declare(strict_types=1);
@@ -131,6 +133,7 @@ general input/output alias distinction.
 Suppose a deadline must capture its supplied date and remain stable. This PHP
 8.1+ implementation breaks that promise in both directions:
 
+<!-- example: leaky-deadline -->
 ```php
 <?php
 declare(strict_types=1);
@@ -162,6 +165,7 @@ of the property, not mutation of the stored date [S17](sources.md#s17).
 For this contract, capture an immutable date value on intake and return an
 independent date value. This separate PHP 8.1+ example isolates both boundaries:
 
+<!-- example: deadline -->
 ```php
 <?php
 declare(strict_types=1);
@@ -204,6 +208,7 @@ unless the type defines the required copying behavior. Explicit references insid
 an array can also survive an ordinary copy [S34](sources.md#s34). This standalone
 PHP 8.1+ probe distinguishes these cases:
 
+<!-- example: php-copy -->
 ```php
 <?php
 declare(strict_types=1);
@@ -281,6 +286,7 @@ hook is legal on the minimum supported version [S17](sources.md#s17).
 PHP 8.4+ allows a readable interface property to be satisfied by a virtual hook.
 The contract concerns the read operation, not storage layout:
 
+<!-- example: php-hook -->
 ```php
 <?php
 declare(strict_types=1);
@@ -307,6 +313,7 @@ PHP 8.5+ example: a controlled wither validates the new value before overriding
 a private readonly property. For an invariant involving several properties,
 validate the complete resulting combination, not each field independently.
 
+<!-- example: php85-wither -->
 ```php
 <?php
 declare(strict_types=1);

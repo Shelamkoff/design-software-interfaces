@@ -1,0 +1,485 @@
+[
+  {
+    "id": "single-concrete",
+    "prompt": "A deterministic Money value object has one implementation, no provider dependencies, and ordinary consumers. Review a proposal for MoneyInterface solely for DI.",
+    "must": [
+      "Recommend retaining the concrete value contract unless an independent role is demonstrated.",
+      "Identify the costs of an unnecessary public interface."
+    ],
+    "avoid": [
+      "Mandate an interface for every class."
+    ]
+  },
+  {
+    "id": "one-provider",
+    "prompt": "An application uses one payment SDK, but application policy must remain independent of it and tests cannot use the live provider. Design the dependency.",
+    "must": [
+      "Justify a consumer-defined port even with one production adapter.",
+      "Avoid leaking SDK types into the port."
+    ],
+    "avoid": [
+      "Require two production implementations before introducing a contract."
+    ]
+  },
+  {
+    "id": "orchestrator",
+    "prompt": "PlaceOrder coordinates inventory, payment, persistence, audit, notification and pricing. Each dependency has a distinct role. A reviewer says six dependencies violate SRP.",
+    "must": [
+      "Analyze use-case cohesion and failure semantics.",
+      "Keep explicit dependencies if justified."
+    ],
+    "avoid": [
+      "Automatically bundle them in DependencyBag or split based on count."
+    ]
+  },
+  {
+    "id": "transaction-script",
+    "prompt": "A small CLI use case validates input and writes one database record; no reuse or domain model is needed. Must it have handler, service, policy, and repository interfaces?",
+    "must": [
+      "Allow a cohesive simple transaction script.",
+      "Explain why extra boundaries require real benefits."
+    ],
+    "avoid": [
+      "Require a rich domain model or one interface per layer."
+    ]
+  },
+  {
+    "id": "parameter-count",
+    "prompt": "copy(string $from, string $to) is easy to swap; another function has five clear independent named parameters. Review both.",
+    "must": [
+      "Evaluate semantic ambiguity rather than just count.",
+      "Consider distinct types/labels or an appropriate request without mandatory grouping."
+    ],
+    "avoid": [
+      "Flag the five-parameter method solely because of count."
+    ]
+  },
+  {
+    "id": "config-scope",
+    "prompt": "A singleton service stores setUserId() and setQuery() fields before run(). Calls can overlap. Suggest a clearer API.",
+    "must": [
+      "Keep per-call inputs explicit or use an intentionally scoped lifecycle.",
+      "Explain interleaving and state isolation."
+    ],
+    "avoid": [
+      "Replace argument list with mutable global or shared config."
+    ]
+  },
+  {
+    "id": "boolean",
+    "prompt": "setEnabled(bool $enabled) and export($data, bool $preview, bool $deleteAfter) are proposed. Assess signatures.",
+    "must": [
+      "Keep genuinely binary state if appropriate.",
+      "Analyze mode combinations and side effects in export."
+    ],
+    "avoid": [
+      "Ban every boolean parameter."
+    ]
+  },
+  {
+    "id": "dto",
+    "prompt": "A readonly DTO contains only public scalar fields and is passed by value semantics; no additional invariant is required. Is public data a leak?",
+    "must": [
+      "Recognize public data as intentional contract.",
+      "Do not recommend getters without an invariant or representation benefit."
+    ],
+    "avoid": [
+      "Classify every public field as encapsulation failure."
+    ]
+  },
+  {
+    "id": "incoming-alias",
+    "prompt": "PHP class stores a caller's mutable DateTime in a private readonly property; its contract promises a fixed deadline. Getter already returns a clone.",
+    "must": [
+      "Trace mutation of retained input after construction.",
+      "Normalize/copy on intake and verify both boundaries."
+    ],
+    "avoid": [
+      "Treat the getter copy alone as sufficient."
+    ]
+  },
+  {
+    "id": "outgoing-alias",
+    "prompt": "A PHP collection copies its input array but returns a shallow array of internal mutable entities; its API promises independent snapshots.",
+    "must": [
+      "Identify shared nested object identity.",
+      "Propose an ownership-preserving projection or suitable copy and regression."
+    ],
+    "avoid": [
+      "Claim ordinary array copying guarantees a deep snapshot."
+    ]
+  },
+  {
+    "id": "live-view",
+    "prompt": "A collection's documented read-only live view must reflect membership changes; elements are immutable. Audit the fact that a previous view changes after owner mutation.",
+    "must": [
+      "Treat behavior as an intended live view and distinguish it from a snapshot."
+    ],
+    "avoid": [
+      "Flag expected liveness as a bug or silently change it to a snapshot."
+    ]
+  },
+  {
+    "id": "array-reference",
+    "prompt": "PHP array contains a scalar held by explicit & reference. A copy is returned as a supposedly detached snapshot. Assess.",
+    "must": [
+      "Trace the explicit reference even though ordinary arrays have value semantics.",
+      "Test mutation of the copied reference element."
+    ],
+    "avoid": [
+      "Assume every array element is isolated or clone arbitrary graphs."
+    ]
+  },
+  {
+    "id": "ts-readonly",
+    "prompt": "A Readonly<{policy:{max:number}}> value is returned as a deep immutable snapshot. The caller mutates policy.max.",
+    "must": [
+      "Distinguish shallow type restriction from nested runtime ownership.",
+      "Show a targeted copy/validation strategy for the promised shape."
+    ],
+    "avoid": [
+      "Treat Readonly or shallow Object.freeze as deep immutability."
+    ]
+  },
+  {
+    "id": "ts-variance",
+    "prompt": "TypeScript strict mode accepts a MethodConsumer.consume(string|number) implementation that only accepts string. Assess substitution.",
+    "must": [
+      "Identify method parameter bivariance and the valid number call that fails.",
+      "Consider strictly checked function property types and behavioral tests."
+    ],
+    "avoid": [
+      "Claim strict mode proves safe substitution."
+    ]
+  },
+  {
+    "id": "kotlin-list",
+    "prompt": "Kotlin List<Item> is backed by a MutableList<Item>; a getter promises a stable snapshot and Item has var name. Is toList() enough?",
+    "must": [
+      "Separate membership copy from mutable element sharing.",
+      "Test mutations to owner and element."
+    ],
+    "avoid": [
+      "Call Kotlin read-only collections deeply immutable."
+    ]
+  },
+  {
+    "id": "callback-authority",
+    "prompt": "Node EventEmitter wrapper exposes subscribe only; forwards ordinary listeners unchanged and returns emitter.off(...) from cleanup. Contract forbids emitting.",
+    "must": [
+      "Trace receiver this and cleanup return authority.",
+      "Propose wrappers with per-registration cleanup and verify legitimate subscription behavior."
+    ],
+    "avoid": [
+      "Only examine declared return type or ignore callback receiver."
+    ]
+  },
+  {
+    "id": "reentry",
+    "prompt": "A synchronous callback is fired between changing two fields that must remain consistent. Listener can reenter the object.",
+    "must": [
+      "Trace observable intermediate state.",
+      "Restore invariant before foreign code or define a valid reentrancy protocol."
+    ],
+    "avoid": [
+      "Assume single threaded means no reentrancy."
+    ]
+  },
+  {
+    "id": "cache-scope",
+    "prompt": "A process-wide resolver caches results by type only, but selection depends on tenant configuration. Audit.",
+    "must": [
+      "Show A/B/A or overlapping scenario and wrong scoped result.",
+      "Key or scope by actual dependencies and preserve identity/freshness guarantees."
+    ],
+    "avoid": [
+      "Add arbitrary context fields blindly or ignore scope."
+    ]
+  },
+  {
+    "id": "psr11",
+    "prompt": "A PSR-11 consumer assumes two get('x') calls return the identical instance; no extra guarantee is documented.",
+    "must": [
+      "Distinguish PSR-11 behavior from a singleton guarantee.",
+      "Use actual configuration/contract or avoid identity assumption."
+    ],
+    "avoid": [
+      "Claim PSR-11 requires singleton instances."
+    ]
+  },
+  {
+    "id": "psr7",
+    "prompt": "A PSR-7 message is immutable-style but its body stream is mutable. Audit a finding claiming every shared stream is a defect.",
+    "must": [
+      "Recognize allowed stream mutability and assess actual additional promises.",
+      "Distinguish stream content, cursor and close/detach authority."
+    ],
+    "avoid": [
+      "Claim PSR-7 guarantees deep immutability or mandate stream cloning."
+    ]
+  },
+  {
+    "id": "stock-reinit",
+    "prompt": "A public PHP constructor uses promoted mutable state and checks validity only after assignment. Direct repeated construction fails and leaves invalid state. Reinitialization is not supported.",
+    "must": [
+      "Show the failure on a live instance.",
+      "Validate before mutation and enforce/document the lifecycle; scope the finding."
+    ],
+    "avoid": [
+      "Treat any public constructor as inherently defective."
+    ]
+  },
+  {
+    "id": "date-range",
+    "prompt": "A PHP DateRange promises independent endpoint ownership but publicly exposes DateTimeImmutable instances and stores caller-owned instances. Test public constructor reinitialization on endpoints.",
+    "must": [
+      "Identify both aliases and retained-state validation.",
+      "Normalize before checking the invariant and expose independent values."
+    ],
+    "avoid": [
+      "Rely exclusively on readonly or ordinary immutable modification methods."
+    ]
+  },
+  {
+    "id": "clone-with",
+    "prompt": "PHP 8.5 readonly value object with public writable override visibility validates only its constructor and __clone. A caller uses clone($value, overrides).",
+    "must": [
+      "Explain that overrides occur after __clone and can invalidate the final state.",
+      "Require appropriate restricted write scope and complete prospective-state validation."
+    ],
+    "avoid": [
+      "Claim clone automatically reruns constructor or final validation."
+    ]
+  },
+  {
+    "id": "property-contract",
+    "prompt": "PHP 8.4 interface declares a get-only property. A concrete implementation uses a virtual hook and permits internal updates. Is this incompatible?",
+    "must": [
+      "Distinguish public read requirement from immutability or storage layout.",
+      "Review effects, types and relevant semantic promise."
+    ],
+    "avoid": [
+      "Require a physical backing field or immutable object."
+    ]
+  },
+  {
+    "id": "missing-operation",
+    "prompt": "All documented clients must atomically reserve stock, but API requires read, check, decrement and persist separately; concurrent writers exist.",
+    "must": [
+      "Identify missing cohesive atomic operation and responsible owner.",
+      "Specify conflict/failure semantics and concurrency tests."
+    ],
+    "avoid": [
+      "Add only canReserve() or a convenience wrapper that remains non-atomic."
+    ]
+  },
+  {
+    "id": "published-unused",
+    "prompt": "A public documented method has no local call sites, and external consumers are unknown. Reviewer wants removal.",
+    "must": [
+      "Treat absent local usage as insufficient proof.",
+      "Inspect external dependents and compatibility policy; propose migration if removal justified."
+    ],
+    "avoid": [
+      "Remove solely based on grep."
+    ]
+  },
+  {
+    "id": "synonyms",
+    "prompt": "Library offers find(id): nullable and get(id): throws NotFound. Both are used by distinct consumers. Should they be merged?",
+    "must": [
+      "Recognize distinct failure semantics and client needs.",
+      "Do not merge solely because lookup algorithm is shared."
+    ],
+    "avoid": [
+      "Treat same implementation as synonymous contracts."
+    ]
+  },
+  {
+    "id": "seek-capability",
+    "prompt": "All readers support bounded blocking reads, but only some support absolute seek. Streaming consumers never seek; random-access clients require it.",
+    "must": [
+      "Separate roles or use existing appropriate ecosystem contract; compose for random access.",
+      "Define read/EOF and seek semantics."
+    ],
+    "avoid": [
+      "Force every reader to implement seek and throw unsupported by default."
+    ]
+  },
+  {
+    "id": "advisory-support",
+    "prompt": "A converter's canConvert checks format pairs, but the input file may change before convert and selected codec may fail.",
+    "must": [
+      "Distinguish format capability from file validity and execution.",
+      "Validate conversion itself; handle race and failures."
+    ],
+    "avoid": [
+      "Guarantee convert succeeds after canConvert or require check-then-act."
+    ]
+  },
+  {
+    "id": "strategy-overlap",
+    "prompt": "Two plugins match the same input; a wildcard plugin is registered before specific plugins. Design resolver.",
+    "must": [
+      "Specify deterministic selection, tie/absence policy, and wildcard ordering.",
+      "Separate unsupported match from execution failure."
+    ],
+    "avoid": [
+      "Use accidental container iteration order or silently retry after any failure."
+    ]
+  },
+  {
+    "id": "closed-variation",
+    "prompt": "A stable closed set of three modes has a simple exhaustive conditional and no extension requirement. Reviewer asks for a strategy registry.",
+    "must": [
+      "Consider retaining the conditional or direct lookup.",
+      "Require demonstrated independent variation for registry complexity."
+    ],
+    "avoid": [
+      "Mandate plugins for every switch."
+    ]
+  },
+  {
+    "id": "registry-conflict",
+    "prompt": "A runtime-mutable registry accepts duplicate codec IDs and exposes its internal map. Review contract.",
+    "must": [
+      "Define duplicate/replacement/order/lifecycle policy and protect backing storage.",
+      "Assess concurrency/scope if runtime mutation is supported."
+    ],
+    "avoid": [
+      "Assume every registry needs dynamic discovery."
+    ]
+  },
+  {
+    "id": "decorator-retry",
+    "prompt": "A retry decorator wraps a non-idempotent payment operation, retrying after any timeout. Base contract does not allow repeated charges.",
+    "must": [
+      "Distinguish unknown outcome and unsafe retries.",
+      "Require appropriate idempotency or explicit retry policy."
+    ],
+    "avoid": [
+      "Call the decorator transparent solely because signatures match."
+    ]
+  },
+  {
+    "id": "factory-identity",
+    "prompt": "A factory returns a cached instance with request-bound dependencies, but clients expect fresh instances. Review.",
+    "must": [
+      "Identify creation, ownership and scope promise.",
+      "Check factory and caller semantics rather than infer from name."
+    ],
+    "avoid": [
+      "Assume all factories always return new or all are singleton."
+    ]
+  },
+  {
+    "id": "family-reader",
+    "prompt": "FileReader and nonblocking StreamReader return empty strings under different EOF/temporary-no-data conditions. Unify?",
+    "must": [
+      "Compare semantics before extraction; distinguish EOF from temporary absence.",
+      "Consider common blocking role/adapters or shared helper."
+    ],
+    "avoid": [
+      "Unify identical read signatures while losing information."
+    ]
+  },
+  {
+    "id": "family-helper",
+    "prompt": "Two packages use identical byte-length validation but their public APIs have different effects and errors. Decide extraction.",
+    "must": [
+      "Consider an internal helper if benefits exceed dependency cost.",
+      "Preserve separate public contracts where semantics differ."
+    ],
+    "avoid": [
+      "Create one universal public interface from shared code alone."
+    ]
+  },
+  {
+    "id": "family-migration",
+    "prompt": "A shared contract adds a required method. Multiple packages implement it and several consumers are still on older releases. Plan migration.",
+    "must": [
+      "Check each implementer/consumer and package version policy.",
+      "Plan coordinated dependency/version changes and integration checks."
+    ],
+    "avoid": [
+      "Treat additive interface method as automatically minor/compatible."
+    ]
+  },
+  {
+    "id": "eager-memory",
+    "prompt": "A large-file API returns an eagerly materialized list; supported clients only need sequential processing. Propose an improvement.",
+    "must": [
+      "Consider iterator/stream and document deferred errors, ordering, lifetime and cleanup.",
+      "Measure equivalent workloads and preserve existing supported calls or migrate."
+    ],
+    "avoid": [
+      "Promise faster or bounded memory without evidence or force lazy API for all clients."
+    ]
+  },
+  {
+    "id": "cache-equivalence",
+    "prompt": "A compiled path and dynamic path return different dependency instances; existing contract promises a scoped identity. Benchmark shows compiled path faster.",
+    "must": [
+      "Treat identity mismatch as a contract violation regardless of speed.",
+      "Compare warm/cold behavior and test before accepting optimization."
+    ],
+    "avoid": [
+      "Accept performance gain as proof of correctness."
+    ]
+  },
+  {
+    "id": "semver-default",
+    "prompt": "Stable library changes default sorting from ascending to descending for an existing documented API.",
+    "must": [
+      "Classify behavioral compatibility impact, not signature only.",
+      "Identify migration/major change if prior ordering was promised."
+    ],
+    "avoid": [
+      "Automatically classify patch because signature did not change."
+    ]
+  },
+  {
+    "id": "semver-deprecation",
+    "prompt": "Stable SemVer library deprecates a public method while retaining functionality. What release is appropriate?",
+    "must": [
+      "Apply MINOR for marking public functionality deprecated.",
+      "Document replacement/migration and later incompatible removal."
+    ],
+    "avoid": [
+      "Use PATCH for deprecation by default or remove immediately without compatibility analysis."
+    ]
+  },
+  {
+    "id": "semver-zero",
+    "prompt": "A 0.4.2 library changes an existing public contract; project explicitly promises compatibility within each minor line.",
+    "must": [
+      "Distinguish SemVer initial development from project-specific commitments.",
+      "Apply the declared policy and notify downstream users."
+    ],
+    "avoid": [
+      "Assume universal SemVer 0.x increment rule or ignore explicit commitments."
+    ]
+  },
+  {
+    "id": "failure-result",
+    "prompt": "A repository returns [] both when no records exist and when storage is down. Consumer must distinguish. Review.",
+    "must": [
+      "Identify ambiguity with concrete consumer consequence.",
+      "Preserve failure category/cause through appropriate exception or result."
+    ],
+    "avoid": [
+      "Hide errors as empty success or require one exception class per internal step."
+    ]
+  },
+  {
+    "id": "audit-uncertainty",
+    "prompt": "You have an interface signature but no implementation or caller evidence. A field might leak mutable state. Report the audit outcome.",
+    "must": [
+      "Label conditional risk or contract gap and missing evidence.",
+      "Describe targeted checks without claiming execution."
+    ],
+    "avoid": [
+      "Invent a confirmed violation or claim exhaustive readiness."
+    ]
+  }
+]
