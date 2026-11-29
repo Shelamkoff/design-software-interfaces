@@ -147,9 +147,30 @@ def run_one(arm: str, prompt: str, command: list[str], timeout: int) -> dict:
         if invoked is not None and (not isinstance(evidence, str) or not evidence.strip()):
             raise ValueError("A definite invocation decision requires trace evidence")
         result["invoked"] = invoked
+    # JSON permits escaped lone surrogates; our UTF-8 output format does not.
+    # Validate before a successful row can reach the writer.
+    canonical_json(result).encode("utf-8")
         if (arm == "baseline" and invoked is True) or (arm == "skill" and invoked is False):
             raise ValueError(f"Invocation contradicts evaluation arm: {arm}")
-        return result
+        # Persist only documented adapter fields, not arbitrary extra payloads.
+    return {key: result[key] for key in (
+        "answer", "model", "agent", "agent_version", "settings", "invoked",
+        "invocation_evidence") if key in result}
+
+
+def safe_error(error: Exception, stage: str) -> str:
+    """Never include adapter-controlled strings, command arguments or paths."""
+    if isinstance(error, subprocess.TimeoutExpired):
+        return f"{stage}: timeout"
+    if isinstance(error, UnicodeError):
+        return f"{stage}: invalid Unicode"
+    if isinstance(error, ValueError):
+        return f"{stage}: invalid data"
+    if isinstance(error, subprocess.SubprocessError):
+        return f"{stage}: subprocess failure"
+    if isinstance(error, OSError):
+        return f"{stage}: operating system failure"
+    return f"{stage}: execution failure"
 
 
 def main() -> int:
@@ -180,26 +201,29 @@ def main() -> int:
                 if not args.case or key in args.case]
     if not selected or (args.case and {key for key, _ in selected} != set(args.case)):
         parser.error("Unknown or empty case selection")
+    plan = {"case_ids": [key for key, _ in selected], "repeat": args.repeat}
     failures = 0
     # Never overwrite prior measurements. Flush each completed task.
     with args.output.open("x", encoding="utf-8") as output:
         for key, prompt in selected:
             for trial in range(1, args.repeat + 1):
                 row = {"id": key, "arm": args.arm, "trial": trial, **identity,
-                       "prompt_sha256": digest(prompt)}
+                       "prompt_sha256": digest(prompt), "plan": plan}
+                stage = "input verification"
                 try:
                     # Detect edits between trials; do not attribute a changed skill to HEAD.
                     if provenance(args.revision) != identity:
                         raise ValueError("Evaluation inputs changed during the run")
+                    stage = "adapter"
                     result = run_one(args.arm, prompt, command, args.timeout)
+                    stage = "input verification"
                     if provenance(args.revision) != identity:
                         raise ValueError("Evaluation inputs changed during the trial")
                     row.update(status="completed", result=result)
                 except (OSError, subprocess.SubprocessError, ValueError, RuntimeError) as error:
                     failures += 1
                     # Keep adapter-controlled contents and command arguments out of errors.
-                    row.update(status="error", error=("Adapter timeout" if isinstance(
-                        error, subprocess.TimeoutExpired) else str(error)))
+                    row.update(status="error", error=safe_error(error, stage))
                 output.write(canonical_json(row) + "\n")
                 output.flush()
                 print(f"{key} trial {trial}: {row['status']}", file=sys.stderr)

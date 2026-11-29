@@ -89,6 +89,21 @@ print(json.dumps({'answer':'transport only', 'model':'test-adapter', 'agent':'fa
             time.sleep(1.7)
             self.assertFalse(sentinel.exists())
 
+    @unittest.skipUnless(os.name == "posix", "POSIX process groups required")
+    def test_adapter_rejects_lone_surrogate_before_writing(self):
+        probe = ("import json; print(json.dumps({'answer':chr(0xd800),'model':'fake',"
+                 "'agent':'fake','agent_version':'1','settings':{},'invoked':None}))")
+        with self.assertRaises(UnicodeEncodeError) as caught:
+            runner.run_one("trigger", "test", [sys.executable, "-c", probe], 15)
+        self.assertEqual(runner.safe_error(caught.exception, "adapter"), "adapter: invalid Unicode")
+
+    def test_adapter_error_does_not_expose_duplicate_key(self):
+        with self.assertRaises(ValueError) as caught:
+            runner.parse_json('{"private-token": 1, "private-token": 2}')
+        message = runner.safe_error(caught.exception, "adapter")
+        self.assertEqual(message, "adapter: invalid data")
+        self.assertNotIn("private-token", message)
+
     def test_canonical_digest_is_order_independent(self):
         self.assertEqual(runner.digest({"b": 1, "a": 2}), runner.digest({"a": 2, "b": 1}))
         self.assertNotEqual(runner.digest("one"), runner.digest("two"))

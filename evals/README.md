@@ -83,8 +83,11 @@ Exit nonzero on transport failure. Only the answering agent's prompt should
 contain the task text; never include expected labels or rubric.
 
 The runner saves one JSONL row per trial, including the revision, case ID, arm,
-trial, skill_sha256, suite_sha256, prompt_sha256, status and adapter response
-or error. Nonfinite numbers and duplicate JSON keys are rejected. It refuses to overwrite results.
+trial, skill_sha256, suite_sha256, prompt_sha256, the complete planned case IDs
+and repeat count, status and adapter response or a sanitized error category.
+Nonfinite numbers, duplicate JSON keys and invalid UTF-8/Unicode are rejected.
+Only documented adapter fields are retained; credentials must never be placed
+in those fields. It refuses to overwrite results.
 Use --case ID to run a subset and --repeat N for repeated trials. The runner
 does not grade behavioral outputs automatically. Compare the saved baseline and
 skill answers with the must/avoid rubric, and compute trigger accuracy from
@@ -98,7 +101,13 @@ Check out the exact clean revision used for the experiment. Run
 trigger outcomes, unknowns, and transport errors per model/settings.
 Run `python evals/report.py --baseline baseline-run.jsonl --skill skill-run.jsonl`
 to match trials by case and trial number and verify identical inputs and
-settings. Unknown invocation, missing pairs and errors are reported separately.
+settings and identical experiment plans. Unknown invocation, missing one or
+both arms, and errors are reported separately against the planned trials,
+even when neither arm contains a particular result. Trigger reports likewise
+list missing trials independently of model-specific counts. A wholly empty
+file is invalid, not a successful experiment. Use the same --case selection
+and --repeat in both arms. Older JSONL without the plan must be rerun (or
+retained as historical data, not treated as a complete new experiment).
 No grade is inferred from a completed answer.
 
 For manual/independent grading add `--grades grades.json`. The JSON array

@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import sys
+import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 EVALS = Path(__file__).resolve().parents[1] / "evals"
@@ -18,21 +20,24 @@ def row(arm, invoked, **settings):
                        "agent_version": "1", "settings": settings, "invoked": invoked}}
 
 
+PLAN = {"case_ids": ["example"], "repeat": 1}
+
+
 class ReportTests(unittest.TestCase):
     def test_ungraded_does_not_imply_pass(self):
         before, after = row("baseline", False), row("skill", True)
         result = report.compare({("example", 1): before}, {("example", 1): after},
-                                {"example": {"must": ["required"], "avoid": ["bad"]}}, {})
+                                {"example": {"must": ["required"], "avoid": ["bad"]}}, {}, PLAN)
         self.assertEqual(result["counts"], {"not_fully_graded": 1})
 
     def test_settings_must_match(self):
         with self.assertRaisesRegex(ValueError, "settings differ"):
             report.compare({("example", 1): row("baseline", False, seed=1)},
-                           {("example", 1): row("skill", True, seed=2)}, {}, {})
+                           {("example", 1): row("skill", True, seed=2)}, {}, {}, PLAN)
 
     def test_unknown_invocation_is_separate(self):
         result = report.compare({("example", 1): row("baseline", False)},
-                                {("example", 1): row("skill", None)}, {}, {})
+                                {("example", 1): row("skill", None)}, {}, {}, PLAN)
         self.assertEqual(result["counts"], {"unverified_invocation": 1})
 
     def test_grading_is_bound_to_answer_and_rubric(self):
@@ -42,15 +47,57 @@ class ReportTests(unittest.TestCase):
                                               "must": [False], "avoid": [False]},
                   ("example", 1, "skill"): {"answer_sha256": report.digest("skill"),
                                            "must": [True], "avoid": [False]}}
-        result = report.compare({("example", 1): before}, {("example", 1): after}, rubric, grades)
+        result = report.compare({("example", 1): before}, {("example", 1): after}, rubric, grades, PLAN)
         self.assertEqual(result["counts"], {"improvement": 1})
         grades[("example", 1, "skill")]["answer_sha256"] = "wrong"
         with self.assertRaisesRegex(ValueError, "Grade answer mismatch"):
-            report.compare({("example", 1): before}, {("example", 1): after}, rubric, grades)
+            report.compare({("example", 1): before}, {("example", 1): after}, rubric, grades, PLAN)
 
     def test_trigger_unknown_is_not_false_negative(self):
-        result = report.trigger_report({("example", 1): row("trigger", None)}, {"example": True})
-        self.assertEqual(list(result.values()), [{"unknown_positive": 1}])
+        result = report.trigger_report({("example", 1): row("trigger", None)}, {"example": True}, PLAN)
+        self.assertEqual(list(result["counts_by_config"].values()), [{"unknown_positive": 1}])
+        self.assertEqual(result["missing_trials"], [])
+
+    def test_missing_both_and_one_arm_are_not_omitted(self):
+        plan = {"case_ids": ["example", "other"], "repeat": 2}
+        result = report.compare({("example", 1): row("baseline", False)},
+                                {("example", 1): row("skill", True),
+                                 ("other", 2): row("skill", True)},
+                                {"example": {"must": ["required"], "avoid": ["bad"]}},
+                                {}, plan)
+        self.assertEqual(result["expected_pairs"], 4)
+        self.assertEqual(result["counts"], {"not_fully_graded": 1, "missing_both": 2,
+                                            "unpaired": 1})
+        self.assertEqual(result["trials"][-1]["missing_arm"], "baseline")
+
+    def test_trigger_missing_trials(self):
+        result = report.trigger_report({("example", 1): row("trigger", True)},
+                                       {"example": True}, {"case_ids": ["example"], "repeat": 2})
+        self.assertEqual(result["missing_trials"], [{"id": "example", "trial": 2}])
+        self.assertEqual(result["expected_trials"], 2)
+
+    def test_load_rows_rejects_missing_mixed_and_unplanned_trials(self):
+        identity = {"revision": "rev", "skill_sha256": "skill", "suite_sha256": "suite"}
+        valid = {**row("trigger", None), **identity, "plan": PLAN,
+                 "prompt_sha256": report.digest("prompt")}
+        with tempfile.TemporaryDirectory() as tmp, patch.object(report, "provenance", return_value=identity), \
+                patch.object(report, "tasks", return_value=[("example", "prompt"), ("other", "other")]):
+            path = Path(tmp) / "results.jsonl"
+            path.write_text(report.canonical_json(valid) + "\n", encoding="utf-8")
+            loaded, plan = report.load_rows(path, "trigger")
+            self.assertEqual(plan, PLAN)
+            self.assertEqual(len(loaded), 1)
+            invalid_rows = (
+                [{k: v for k, v in valid.items() if k != "plan"}],
+                [{**valid, "trial": 2}],
+                [valid, {**valid, "trial": 2, "plan": {"case_ids": ["example"], "repeat": 2}}],
+                [{**valid, "plan": {"case_ids": ["other"], "repeat": 1}}],
+            )
+            for rows in invalid_rows:
+                with self.subTest(rows=rows):
+                    path.write_text("".join(report.canonical_json(r) + "\n" for r in rows), encoding="utf-8")
+                    with self.assertRaises(ValueError):
+                        report.load_rows(path, "trigger")
 
 
 if __name__ == "__main__":
