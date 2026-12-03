@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.0 — 2026-12-03
+
+- Guide contract design from the caller's task and evidence through observable
+  guarantees, ownership, compatibility, and acceptance checks.
+- Add guides for contract architecture, verification, and component lifecycles.
+  Expand exception contracts, cancellation, retries, and resource cleanup.
+- Use pseudocode for worked designs and keep executable language probes for
+  compiler- and runtime-dependent guarantees.
+- Expand contract and activation cases, verify TypeScript 7 probes, and check
+  public API behavior in CPython, Node.js, Java, React, and PostgreSQL.
+
 ## 1.1.1 — 2026-11-29
 
 - Clarified that the worked example's verification runner belongs to the source

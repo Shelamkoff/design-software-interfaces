@@ -4,7 +4,10 @@ Source baseline reviewed: **2026-11-22**. PHP property/clone rules,
 TypeScript strict function variance, SemVer release guidance, TypeScript/PHPStan
 generics and Reactive Streams references rechecked: **2026-11-29**.
 The original S05–S07 PDFs and the Node.js Buffer deprecation guidance were
-also rechecked on **2026-11-29**. Recheck version-dependent sources when used.
+also rechecked on **2026-11-29**. The design and verification sources S54–S61
+were rechecked against the cited works on **2026-12-03**, including the
+2021 correction to the definition of linearizability. Recheck version-dependent
+sources when used.
 
 Source identifiers are stable across revisions; S26 was retired rather than
 renumbering existing citations.
@@ -29,6 +32,22 @@ synthesis unless explicitly attributed. Do not present them as universal standar
 - Ownership and lifecycle: [S37 CERT mutable inputs/outputs](#s37), [S38 Constructor escape](#s38), [S40 DI lifetimes](#s40).
 - Equality and ordering: [S49 Object](#s49), [S50 Comparator](#s50).
 - Generics and async: [S51 TypeScript generics](#s51), [S52 PHPStan generics](#s52), [S53 Reactive Streams](#s53).
+- Contract design and verification: [S54 Meyer](#s54), [S55 MIT specifications and testing](#s55), [S56 state and time](#s56), [S57 linearizability](#s57), [S58 QuickCheck](#s58), [S59 idempotent retries](#s59), [S60 Pact](#s60), [S61 component lifecycle](#s61).
+
+## Designing and verifying contracts
+
+The workflow combines research, descriptive references, and engineering
+guidance. Follow the row relevant to the guarantee being considered.
+
+| Design question | What to take from the sources | Scope |
+| --- | --- | --- |
+| What belongs in the promise? | Define client obligations, provider guarantees, and invariants. Specify the abstract state and an appropriate strength of outcome. [S54](#s54) [S55](#s55) | Enforcement depends on the boundary and language. |
+| Where should that promise live? | Hide replaceable decisions. Identify what the client needs from the role and check behavioral substitution. [S01](#s01) [S03](#s03) [S27](#s27) | Add roles where a consumer benefits from the boundary. |
+| What can happen across calls? | Model observable states, allowed transitions, and conditions for progress. Use linearizability when real-time ordering and an atomic sequential view are required. [S56](#s56) [S57](#s57) | The needed consistency model is a client requirement. |
+| What happens after a lost response? | Define the identity of a retried intent, conflicting input, late repetition, and the lifetime of the duplicate record. [S59](#s59) | Replay safety depends on which underlying effects honor those guarantees. |
+| What does failure guarantee? | Specify preserved invariants, resource obligations, and the scope of any rollback. [S62](#s62) | Confirmed effects and unconfirmed effects need distinct promises. |
+| How can the promise be checked? | Derive partitions and properties from the contract. Verify consumer interactions at the proper boundary and exercise domain and resource behavior. [S55](#s55) [S58](#s58) [S60](#s60) | Each check supports claims about its inputs, evidence, and scope. |
+| What survives disposal? | Identify host lifecycle hooks and the scope of owned, borrowed, and shared work. Verify effects that can arrive after disposal. [S56](#s56) [S61](#s61) | Framework callbacks and a component's own promises each need review. |
 
 ## S01
 
@@ -161,7 +180,11 @@ when actual responsibilities justify them.
 Preserve `SHOULD NOT` for injecting a container into an ordinary object to obtain
 its own dependencies; do not restate it as `MUST NOT`. The meta document discusses
 routers and factories, qualifying its factory example with a replaceable factory
-interface. Repeated `get()` calls do not universally guarantee the same instance.
+interface. Successive `get()` calls for the same identifier SHOULD return the
+same value. PSR-11 advises callers against relying on equal returns. A
+specific container may document an additional guarantee. A false `has()`
+requires `get()` to throw the specified not-found category. A true `has()` can
+still be followed by a construction or other container error.
 
 ## S15
 
@@ -481,7 +504,8 @@ pre-override validation alone does not prove final validity.
 [TSConfig option](https://www.typescriptlang.org/tsconfig/strictFunctionTypes.html),
 [release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-6.html).
 
-Strict function parameter checking excludes method declarations. A compiler
+Strict function parameter checking excludes types originating in method or
+constructor declarations. A compiler
 accepted assignment may therefore narrow a method's accepted input domain.
 Compare behavioral contracts and test the actual client call; use more strictly
 checked function types where appropriate.
@@ -500,6 +524,7 @@ the actual type and behavioral requirements at the consumer boundary.
 
 **PHP Manual — Throwable and exceptions.** Official documentation:
 [Throwable](https://www.php.net/manual/en/class.throwable.php),
+[Error](https://www.php.net/manual/en/class.error.php),
 [try...catch](https://www.php.net/manual/en/control-structures.try-catch.php).
 
 A user-defined throwable class inherits from an existing exception/error
@@ -515,8 +540,9 @@ marker interfaces do not establish a checked-exception mechanism.
 
 Older generated data-class copy methods can expose a non-public constructor.
 The migration is phased and can affect source and JVM binary compatibility.
-Check the selected compiler and flags; validate invariants along all supported
-creation paths, including copy.
+Treat the dates in the migration plan as estimates. Verify the actual compiler
+version, language mode, and flags. Test invariants along all supported creation
+paths, including copy.
 
 ## S49
 
@@ -563,3 +589,119 @@ Provides normative requirements on demand, signal ordering and cancellation
 for conforming implementations. The bounded-work and lifecycle checklist
 is a synthesis; do not transfer specific Reactive Streams requirements to
 unrelated async APIs.
+
+## S54
+
+**Bertrand Meyer — Applying “Design by Contract” (1992).** Original paper:
+[paper](https://www.kth.se/social/files/59526bfb56be5b4f17000807/meyer-92-contracts.pdf).
+
+Use caller preconditions, supplier postconditions, and invariants to state
+obligations and guarantees. Adapt enforcement to the actual boundary. A
+public validation outcome belongs in the promised behavior. Selective runtime
+assertions and language mechanisms have their own scope.
+
+## S55
+
+**MIT 6.031 — Software Construction readings.** Course guidance:
+[specifications](https://web.mit.edu/6.031/www/sp22/classes/06-specifications/),
+[designing specifications](https://web.mit.edu/6.031/www/sp22/classes/07-designing-specs/),
+[abstraction functions and representation invariants](https://web.mit.edu/6.031/www/sp22/classes/11-abstraction-functions-rep-invariants/),
+[testing](https://web.mit.edu/6.031/www/sp22/classes/03-testing/).
+
+Use preconditions and postconditions, declarative results, sufficient
+determinacy, and deliberate strength. Separate the abstract value that a
+client can reason about from the representation invariant that an implementer
+checks. Choose behavioral partitions and boundary cases from the specification.
+
+## S56
+
+**Leslie Lamport — Specifying Systems.** Author's book and examples:
+[book and contents](https://lamport.azurewebsites.net/tla/book.html),
+[author's PDF](https://lamport.azurewebsites.net/tla/book-02-08-08.pdf).
+
+Use Chapter 3 for asynchronous interfaces and Chapter 8 for liveness and
+fairness. Separate rules forbidding observable invalid histories from progress
+promises that need environment or scheduling assumptions. A state table
+captures these decisions for modest designs. Formal modeling and verification
+depend on the guarantees and assumptions of the actual system.
+
+## S57
+
+**Maurice P. Herlihy and Jeannette M. Wing — Linearizability: A Correctness
+Condition for Concurrent Objects (1990)** and **Gal Sela, Maurice Herlihy,
+and Erez Petrank — Linearizability: A Typo (2021).** Original definition
+and research correction.
+[1990 paper, §2.2](https://www.cs.cmu.edu/~wing/publications/HerlihyWing90.pdf#page=6)
+[2021 correction](https://arxiv.org/abs/2105.06737)
+
+Linearizability relates concurrent histories to legal sequential behavior.
+The corrected definition applies real-time precedence to the extended history
+that includes responses added for selected pending invocations. A finite set
+of passing histories gives bounded evidence. The client contract determines
+whether linearizability or a weaker consistency model is appropriate.
+
+## S58
+
+**Koen Claessen and John Hughes — QuickCheck: A Lightweight Tool for Random
+Testing of Haskell Programs (2000).** Original work:
+[publication](https://research.chalmers.se/en/publication/237427),
+[original paper](https://www.cs.tufts.edu/comp/150FP/archive/john-hughes/quick.pdf).
+
+Derive executable properties from the contract and generate suitable inputs.
+Use targeted boundaries and controls alongside generated cases. Generators,
+properties, and the sampled inputs determine the strength of the evidence.
+The approach applies beyond the paper's Haskell implementation.
+
+## S59
+
+**Malcolm Featonby — Making Retries Safe with Idempotent APIs.** AWS
+engineering guidance:
+[article](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/).
+
+Distinguish repeated intent from a different request sharing an identifier.
+Define the caller scope, duplicate record lifetime, late arrivals, and conflict
+behavior. Featonby describes a response with equivalent semantics within the
+retry window and an atomic record of the intent together with the protected
+effect in the example service. Derive the actual replay and recovery guarantees
+from the authority available for those effects.
+
+## S60
+
+**Pact — How Pact works.** Tool documentation:
+[consumer and provider verification](https://docs.pact.io/getting_started/how_pact_works).
+
+Replay a consumer's independently specified interactions with the provider
+and compare responses to the consumer's expectations under the relevant
+provider states. Use the approach across independent deployments where valuable.
+Domain invariants, ordering across interactions, ownership, and concurrency
+need checks that observe those properties.
+
+## S61
+
+**Vue — Lifecycle Hooks and Global API.** Official framework documentation.
+[Unmount lifecycle](https://vuejs.org/api/composition-api-lifecycle.html#onunmounted)
+[DOM update timing and nextTick](https://vuejs.org/api/general.html#nexttick)
+
+Use the actual host's mount, rendering, and cleanup rules. Vue distinguishes
+a reactive state mutation from the later DOM flush. That distinction motivates
+checking the observable commit before a ready event. The component's guarantees
+about retired requests, shared work, and notifications require their own design.
+
+## S62
+
+**David Abrahams — Exception-Safety in Generic Components.** Author's paper
+on C++ library components: [exception guarantees](https://www.boost.org/doc/libs/1_32_0/more/generic_exception_safety.html).
+
+Use the distinction between preserving invariants and resources, rolling
+back the operation's state, and guaranteeing a particular operation does not
+throw. The paper's guarantees are scoped to C++ components. Apply the
+distinction to the observable state and effects an API can control.
+
+## S63
+
+**RFC 9457 — Problem Details for HTTP APIs.** IETF specification:
+[security considerations](https://www.rfc-editor.org/rfc/rfc9457.html#section-5).
+
+Problem Details represents a problem at the HTTP interface. It can expose
+safe fields that clients use while keeping implementation diagnostics at
+their own boundary. Apply the format's normative rules when the API adopts it.

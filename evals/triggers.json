@@ -81,7 +81,7 @@
   },
   {
     "id": "T17",
-    "query": "Refactor this orchestrator without introducing unnecessary abstraction layers.",
+    "query": "Refactor this orchestrator while preserving the promised rollback and notification order. Decide which collaborator boundaries the use case needs.",
     "should_trigger": true
   },
   {
@@ -186,7 +186,7 @@
   },
   {
     "id": "T38",
-    "query": "Add a Vue prop for a purely visual CSS color; keep all existing application contracts unchanged.",
+    "query": "Implement the agreed Vue color prop with its specified type, default, and precedence, and apply it to the existing CSS.",
     "should_trigger": false
   },
   {
@@ -362,6 +362,91 @@
   {
     "id": "T73",
     "query": "Покажи синтаксис объявления интерфейса и абстрактного класса в PHP, без выбора архитектуры.",
+    "should_trigger": false
+  },
+  {
+    "id": "T74",
+    "query": "Для Button нужен публичный параметр цвета. Определи значение по умолчанию, приоритет над темой и совместимость со старыми потребителями.",
+    "should_trigger": true
+  },
+  {
+    "id": "T75",
+    "query": "Два покупателя одновременно заказывают последний экземпляр товара. Что можно обещать каждому и какой компонент обеспечивает это обещание?",
+    "should_trigger": true
+  },
+  {
+    "id": "T76",
+    "query": "Хост передаёт компоненту документы A, B и снова A. Старый запрос к A может закончиться последним. Какое событие должен получить хост?",
+    "should_trigger": true
+  },
+  {
+    "id": "T77",
+    "query": "What can a timed-out caller safely conclude about a completed payment, and how should a retry carry the same intent?",
+    "should_trigger": true
+  },
+  {
+    "id": "T78",
+    "query": "Клиенты вызывают exists, потом remove. Иногда элемент успевает исчезнуть. Спроектируй операцию, позволяющую клиенту обработать этот исход.",
+    "should_trigger": true
+  },
+  {
+    "id": "T79",
+    "query": "Two readers return different valid chunk lengths. Define the shared outcomes and which observations the conformance suite should assert.",
+    "should_trigger": true
+  },
+  {
+    "id": "T80",
+    "query": "Реализуй адаптер по согласованному договору. Типы, ошибки, побочные эффекты и поведение повторных вызовов уже заданы.",
+    "should_trigger": false
+  },
+  {
+    "id": "T81",
+    "query": "Apply the approved visual spacing tokens to this component using its existing API.",
+    "should_trigger": false
+  },
+  {
+    "id": "T82",
+    "query": "Переведи утверждённые правила жизненного цикла компонента на английский. Оценивается качество перевода.",
+    "should_trigger": false
+  },
+  {
+    "id": "T83",
+    "query": "Verify that both reader implementations meet the promised behavior after a partial read and after a read failure.",
+    "should_trigger": true
+  },
+  {
+    "id": "T84",
+    "query": "Две реализации поставщика возвращают одинаковый тип, но одна передаёт заимствованный буфер до следующего чтения. Можно ли подставить её перед очередью?",
+    "should_trigger": true
+  },
+  {
+    "id": "T85",
+    "query": "Reformat the state transition table without changing its text or requirements.",
+    "should_trigger": false
+  },
+  {
+    "id": "T86",
+    "query": "Отрицательное количество приходит из формы. Где оно является допустимым входом с результатом ошибки, а где должно отсекаться типом?",
+    "should_trigger": true
+  },
+  {
+    "id": "T87",
+    "query": "Определи, означает ли результат загрузки приём заявки или готовность файла к использованию. От этого зависит следующий шаг клиента.",
+    "should_trigger": true
+  },
+  {
+    "id": "T88",
+    "query": "Загрузчик уже возвращает Queued и Ready согласно утверждённому API. Напиши короткие русские подписи для этих состояний.",
+    "should_trigger": false
+  },
+  {
+    "id": "T89",
+    "query": "После подтверждённого сохранения черновика close бросает исключение. Какой исход должен получить клиент, чтобы безопасно решить, повторять ли запись?",
+    "should_trigger": true
+  },
+  {
+    "id": "T90",
+    "query": "Покажи синтаксис try, catch и finally в PHP на коротком учебном примере, без разбора контракта приложения.",
     "should_trigger": false
   }
 ]

@@ -12,6 +12,8 @@ Examples use PHP 8.1+ unless marked 8.2, 8.4 or 8.5. Verify the project minimum 
 - [PHP: property contracts and clone overrides](#php-property-contracts-and-clone-overrides)
 - [PHP: composite and intersection contracts](#php-composite-and-intersection-contracts)
 - [PHP: contract exceptions](#php-contract-exceptions)
+- [PHP: a typed lookup with a runtime check](#php-a-typed-lookup-with-a-runtime-check)
+- [PHP: bounded stream reads](#php-bounded-stream-reads)
 
 ## PHP: a complete operation instead of arbitrary writes
 
@@ -376,13 +378,19 @@ declare(strict_types=1);
 
 interface Reader
 {
-    /** Read up to $length bytes; empty string means EOF. */
+    /**
+     * Read 1..$length bytes, advancing by the number returned, or '' at EOF.
+     * @throws InvalidArgumentException for length < 1, with no cursor change
+     */
     public function read(int $length): string;
 }
 
 interface Seekable
 {
-    /** Seek to an absolute byte offset within the source, including EOF. */
+    /**
+     * Seek to an absolute byte offset from zero through the source length.
+     * @throws InvalidArgumentException if out of range, with no cursor change
+     */
     public function seek(int $offset): void;
 }
 
@@ -428,8 +436,9 @@ those semantics in addition to the declared types.
 
 ## PHP: contract exceptions
 
-A public failure category can be a marker interface extending Throwable;
-the concrete implementation must inherit from an existing exception class.
+A public failure category can be a marker interface extending Throwable.
+A user-defined throwable class inherits from Exception or Error, directly
+or indirectly.
 Use a marker only if independent implementations need the same catchable role.
 The PHP language does not enforce @throws declarations [S47](sources.md#s47).
 
@@ -464,4 +473,88 @@ A caller can catch ReadFailureInterface without knowing the provider error.
 A single public concrete exception may be simpler if the library owns the
 failure type. Do not automatically translate all exceptions, require marker
 interfaces everywhere, or leak provider-specific details merely for uniformity.
-See [Contracts](contracts-compatibility.md#public-failure-categories).
+See [Exception contracts](contracts-compatibility.md#exception-contracts).
+
+## PHP: a typed lookup with a runtime check
+
+A class-string type parameter can link the expected runtime role and returned
+type for an analyzer. Do not cast a registry entry to that type merely because
+its lookup key has the same name. This PHP 8.1+ example is a focused lookup
+operation; it is not a complete DI container or dynamic plugin loader.
+
+<!-- example: php-typed-lookup -->
+```php
+<?php
+declare(strict_types=1);
+
+/**
+ * @template T of object
+ * @param class-string<T> $type
+ * @param array<string, object> $services
+ * @return T
+ * @throws OutOfBoundsException When the requested key is absent.
+ * @throws UnexpectedValueException When a registered value violates the role.
+ */
+function resolveTyped(string $type, array $services): object
+{
+    if (!array_key_exists($type, $services)) {
+        throw new OutOfBoundsException('No service for the requested key.');
+    }
+    $service = $services[$type];
+    if (!$service instanceof $type) {
+        throw new UnexpectedValueException('Service has an incompatible type.');
+    }
+    return $service;
+}
+
+interface ClockRole
+{
+    public function now(): int;
+}
+
+final class FixedClock implements ClockRole
+{
+    public function now(): int { return 42; }
+}
+```
+
+The PHPDoc type relationship is intended for a compatible static analyzer.
+The runtime probes verify identity, missing registration and invalid values,
+including an untyped caller supplying a scalar. They do not prove PHPStan or
+Psalm inference; run the project's actual analyzer for that claim. This
+example only accepts known class/interface keys from the caller's contract;
+arbitrary external names require a separate validated lookup or allowlist.
+
+## PHP: bounded stream reads
+
+A read role can accept a maximum requested size while allowing a shorter result.
+A blocking file or memory adapter can then limit its own request to `fread()`,
+including when a caller supplies a large positive maximum. This example borrows
+an already open, readable, blocking stream. The caller releases it. The limit
+bounds the maximum requested bytes and result length of this adapter. Runtime
+and stream buffering have their own costs.
+
+<!-- example: php-bounded-stream-read -->
+```php
+<?php
+declare(strict_types=1);
+
+/** @param resource $stream An open, readable, blocking file or memory stream. */
+function readBounded($stream, int $maxBytes): string
+{
+    if ($maxBytes < 1) {
+        throw new InvalidArgumentException('Expected positive byte count.');
+    }
+
+    $bytes = fread($stream, min($maxBytes, 256));
+    if ($bytes === false || ($bytes === '' && !feof($stream))) {
+        throw new RuntimeException('Read failed or made no progress.');
+    }
+
+    return $bytes;
+}
+```
+
+An empty successful string represents EOF for this role. A positive read can
+return fewer bytes than requested. See the [bounded parser contract](worked-example.md)
+for independent source and parser obligations.

@@ -10,25 +10,20 @@
 - [Worked design sketch](#worked-design-sketch)
 - [Acceptance](#acceptance)
 
-This is a design and review procedure, not a demand to expose every useful
-helper or offer every conceivable feature. Start with real client calls
-[S02](sources.md#s02), [S09](sources.md#s09), [S27](sources.md#s27).
+Start with real client calls and keep capabilities tied to supported
+scenarios. [S02](sources.md#s02) [S09](sources.md#s09) [S27](sources.md#s27)
 
 ## Establish the scope
 
-Identify the client roles (ordinary caller, extension author, integrator,
-administrator, framework), supported environments, intended abstraction level,
-stability policy, and excluded use cases. Separate internal implementation,
-public library API, extension API, and serialization/protocol contract. A method
-being public in the language does not alone establish its support policy; a
-published and documented promise cannot be removed merely by calling it internal.
+Use the [contract intake](contract-design.md#start-with-clients-and-evidence).
+Identify the surface the supported role uses, such as a package export,
+extension hook, or protocol message. Check the project's stability policy
+and published promises when deciding whether a visible member is supported.
 
-Read existing documentation, interfaces, constructors, exports, tests, consumers,
-and examples. When reviewing a library, inspect dependent packages, external
-implementations, subclass hooks, DI registrations, dynamic calls, reflection,
-configuration-driven entry points, and generated code when relevant. Search
-results are not exhaustive evidence of absence. Explicitly state which consumers
-or versions could not be inspected.
+When relevant, inspect dependent packages, external implementations, subclass
+hooks, dependency registrations, reflection, configuration-driven calls, and
+generated code as well as direct calls. State the scope of the search and any
+material coverage gaps when reasoning about removing members.
 
 ## Map scenarios to calls
 
@@ -151,14 +146,12 @@ error; empty record sequence; multiple records in order; malformed second
 record after the first result; early termination; client cleanup on both
 success and failure; a large input with measured bounded memory under the
 specified framing assumptions. Compare old and new single-document behavior.
-For a complete concrete design and two implementations of a shared source role,
-see [Worked library example](worked-example.md).
+For a complete design sketch with a shared role for memory and stream
+adapters, see [Worked library example](worked-example.md).
 
 ## Acceptance
 
-Record supported scenarios and public members, any deliberate exclusions,
-chosen design and rejected alternatives, contract and compatibility impact,
-and verification evidence. For substantial work, test ordinary, boundary,
-failure, lifecycle, and representative external-consumer calls. If an API
-cannot yet be evaluated because client requirements or versions are unknown,
-state the exact uncertainty and avoid claiming exhaustive coverage.
+Tie each proposed public member to a supported scenario or a compatibility
+commitment. Include a representative external caller or implementer when one
+depends on the change. Use [contract verification](contract-verification.md)
+to turn the scenarios into acceptance cases.

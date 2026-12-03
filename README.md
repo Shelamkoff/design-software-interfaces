@@ -1,8 +1,14 @@
 # Design Software Interfaces
 
-A language-neutral [Agent Skill](https://agentskills.io/) for designing, reviewing, and refactoring software interfaces and behavioral contracts, with specific guidance for PHP, TypeScript/JavaScript, and Kotlin.
+A language-neutral [Agent Skill](https://agentskills.io/) for designing,
+reviewing, and evolving observable software contracts.
 
-The skill helps coding agents decide what to expose or hide, choose useful abstractions, protect invariants and ownership, trace state leaks, review method signatures, and evaluate compatibility without introducing unnecessary interfaces or refactoring solely to meet numerical thresholds.
+The workflow starts with the caller's task and the facts that affect the
+decision. Draft the observable promises, place each promise with an owner,
+then check the design and derive acceptance cases. The main examples use
+pseudocode.
+Focused PHP, TypeScript/JavaScript, and Kotlin probes cover guarantees that
+depend on the compiler or runtime.
 
 The installed skill declares its version in the `metadata.version` field of
 [SKILL.md](skills/design-software-interfaces/SKILL.md). See [CHANGELOG.md](CHANGELOG.md)
@@ -80,17 +86,18 @@ On Windows, `~` refers to the user home directory (for example, `$HOME` in Power
 
 ## Usage
 
-Invoke the skill explicitly or ask for a relevant design or audit task. Example prompts:
+Invoke the skill explicitly or ask for a decision about a software contract.
+Example prompts include the following.
 
-- Use `$design-software-interfaces` to review this library's public API. Identify unnecessary abstractions, encapsulation violations, and compatibility risks.
-- Audit this component for mutable aliases, state leaks, and incorrect request/tenant lifetimes. Reproduce confirmed violations and reject false positives.
-- Design a minimal sufficient contract for this service. Explain whether an interface, concrete class, function, or orchestrator is appropriate.
-- Review the method signatures, constructor dependencies, parameter objects, and backward compatibility of this change.
-- Design a sufficient API for this new library; map ordinary and failure scenarios, then justify every public capability and any extension points.
-- Compare these related packages for semantic duplication, contract consistency, performance constraints, and safe migration.
+- Use `$design-software-interfaces` to design this API from the client scenarios. Specify valid calls, outcomes, effects, and acceptance cases.
+- Define the contract for reserving the last unit when two callers submit requests at the same time.
+- Review this component's props, exposed methods, and notifications when a request finishes after unmount.
+- Decide who owns the buffer returned by this reader and which consumers need a snapshot.
+- Review this change for caller, implementer, and runtime compatibility. Verify the guarantees that clients rely on.
+- Compare these packages' reader contracts, including EOF, partial reads, and ownership.
 
-The skill concerns software contracts (including UI component props, events,
-exposed methods and lifecycle), not visual-only UI/UX design. It does not prescribe a universal maximum number of methods, arguments, or dependencies.
+The scope includes libraries, module boundaries, extensions, and the behavioral
+API of components. Work on visual styling or syntax alone has its own scope.
 
 ## Updates and removal
 
@@ -125,6 +132,10 @@ The entry point is [SKILL.md](skills/design-software-interfaces/SKILL.md). Addit
 
 | Reference | Scope |
 | --- | --- |
+| [Contract design](skills/design-software-interfaces/references/contract-design.md) | Client obligations, supplier guarantees, invariants, and outcome specifications |
+| [Contract architecture](skills/design-software-interfaces/references/contract-architecture.md) | Invariant owners, roles, composition, and consistency boundaries |
+| [Contract verification](skills/design-software-interfaces/references/contract-verification.md) | Acceptance cases, properties, conformance, and compatibility checks |
+| [Component contracts](skills/design-software-interfaces/references/component-contracts.md) | Props, events, exposed commands, and late completion across lifecycle changes |
 | [Abstraction decisions](skills/design-software-interfaces/references/abstraction-decisions.md) | Functions, classes, interfaces, abstract bases, and orchestration |
 | [Encapsulation and SOLID](skills/design-software-interfaces/references/encapsulation-solid.md) | Visibility, invariants, sufficient APIs, inheritance, and dependency boundaries |
 | [State-leak audit](skills/design-software-interfaces/references/state-leak-audit.md) | Ownership and authority tracing, lifecycle probes, evidence, repairs, and false-positive controls |
@@ -133,11 +144,11 @@ The entry point is [SKILL.md](skills/design-software-interfaces/SKILL.md). Addit
 | [Async contracts](skills/design-software-interfaces/references/async-contracts.md) | Cancellation, lifecycle, backpressure, concurrency, and deferred errors |
 | [Contracts and compatibility](skills/design-software-interfaces/references/contracts-compatibility.md) | Errors, effects, substitution, caching, API evolution, and verification |
 | [API surface design](skills/design-software-interfaces/references/api-surface-design.md) | Consumer scenarios, missing/excess operations, construction, atomicity, and API cost |
-| [Worked library design](skills/design-software-interfaces/references/worked-example.md) | Complete bounded parser, shared source role, ownership and contract checks |
+| [Worked library design](skills/design-software-interfaces/references/worked-example.md) | Bounded reader and parser in pseudocode, shared source role, ownership, and acceptance cases |
 | [Extensibility](skills/design-software-interfaces/references/extensibility.md) | Capabilities, strategies, resolvers, registries, plugins, factories, and decorators |
 | [API family review](skills/design-software-interfaces/references/api-family-review.md) | Semantic consistency, common contracts, duplication, migrations, and integration checks |
-| [Language examples](skills/design-software-interfaces/references/language-examples.md) | Index and separate PHP, TypeScript/JavaScript, and Kotlin examples |
-| [Primary sources](skills/design-software-interfaces/references/sources.md) | Sources, their status, and applicability |
+| [Language probes](skills/design-software-interfaces/references/language-examples.md) | Executable probes for PHP, TypeScript/JavaScript, and Kotlin |
+| [Primary sources](skills/design-software-interfaces/references/sources.md) | Research findings, primary sources, status, and applicability |
 
 ## Development checks
 
@@ -183,7 +194,7 @@ The unit tests exercise the validators themselves. The example runner extracts
 the actual fenced code from the skill, compiles or executes it, and checks
 relevant behavior. Unexpected runtime diagnostics on stderr fail a check;
 compiler diagnostics remain visible. It requires PHP 8.5+, Node.js 22+,
-TypeScript 5.x/6.x (tsc), Kotlin/JVM 1.9/2.x (kotlinc), and Java.
+TypeScript 5.x/6.x/7.x (tsc), Kotlin/JVM 1.9/2.x (kotlinc), and Java.
 Use `--allow-missing` for an explicitly partial local run; skipped cases are
 reported separately. A complete run requires all cases to pass and reach their
 completion marker. CI additionally checks PHP 8.1/8.2/8.3/8.4, TypeScript 5.0 and 6.0, and

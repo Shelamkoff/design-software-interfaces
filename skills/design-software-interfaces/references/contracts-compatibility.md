@@ -6,39 +6,23 @@
 - [Resolve conflicting contract evidence](#resolve-conflicting-contract-evidence)
 - [Errors and effects](#errors-and-effects)
   - [Public failure categories](#public-failure-categories)
+  - [Exception contracts](#exception-contracts)
 - [Ownership and lifecycle](#ownership-and-lifecycle)
 - [Substitutability and optimization](#substitutability-and-optimization)
 - [Equality, matching, ordering, and hashing](#equality-matching-ordering-and-hashing)
 - [API evolution](#api-evolution)
 - [Verification and acceptance](#verification-and-acceptance)
 
-Use this as an engineering template. It combines practical consequences of
-contract design; the checklist is not a single standard. For a small pure
-transformation, do not produce a report on async work, transactions, or
-distributed idempotency. Cover only what matters to its clients.
+Use this guide for disputed promises, observable behavior, and changes to a
+supported boundary.
 
 ## Describing a contract
 
-| Aspect | Question the contract should answer |
-|---|---|
-| Purpose | What one understandable capability does the client receive? |
-| Input | Which values are valid, in which units, and within which bounds? |
-| Preconditions | In what state or context is the call allowed? |
-| Result | What counts as success; what are the result's shape, order, completeness, and repeatability? |
-| Postconditions | Which properties are guaranteed after success? |
-| Failure | Which failure categories can clients distinguish, and what remains changed? |
-| Effects | What changes beyond the returned value; is there I/O, event emission, or background work? |
-| Ownership | Who owns supplied or returned data and resources, and who may mutate them? |
-| Timing | When does work happen; are cancellation, deadlines, or retries needed? |
-| Concurrency | Are concurrent or repeated calls and callbacks supported? |
-| Extension | Which variants and extension points are supported? |
-| Limits | Which resource or timing properties matter, and what evidence supports them? |
-
-Do not write comments that merely repeat types. Document what the signature
-cannot show: a `[from, to)` interval, object identity, allowed stale results,
-atomicity, callback order, or errors deferred until iteration. Do not promise
-precise performance without measurements; state any required complexity
-guarantee separately.
+Follow [contract design](contract-design.md#specify-obligations-and-guarantees)
+for the specification. Document guarantees that the types leave implicit,
+such as a `[from, to)` interval, permitted stale results, callback order, or
+errors deferred until iteration. Distinguish required resource or complexity
+bounds from measured performance under a particular workload.
 
 ## Resolve conflicting contract evidence
 
@@ -75,10 +59,11 @@ behavior and test the intended new promise plus unaffected controls.
 
 ## Errors and effects
 
-Choose an error mechanism consistent with the project: typed exceptions,
-a result with success/failure variants, or another established convention.
-Do not impose `Result` on every language or use a boolean when callers must
-distinguish several outcomes.
+Choose an error mechanism after identifying the outcomes callers act on.
+Use explicit result variants when clients branch on them as part of normal
+flow and the project supports that convention. Exceptions can express stable
+failure categories at an established catch or rejection boundary. Use a
+channel capable of distinguishing every outcome the caller needs.
 
 Distinguish these where clients need different responses:
 
@@ -88,11 +73,12 @@ Distinguish these where clients need different responses:
 - Cancellation or timeout and confirmed failure before a side effect.
 - Full completion, partial results, and an unknown outcome.
 
-For a modifying operation, describe the state after failure: unchanged,
-partially completed, rolled back, or requiring later reconciliation. Do not
-hide an infrastructure failure behind an empty successful value. Do not create
-a public exception type for every internal step when clients respond to them
-identically; preserve the technical cause for diagnosis.
+State the invariants and resource obligations after failure. If the operation
+promises rollback, name the state and effects it covers. Distinguish partial
+effects, confirmed commit followed by a failure, and an unknown outcome.
+If both work and cleanup can fail, specify which outcome the caller receives,
+how the secondary failure is reported, and who can recover the resource.
+[S62](sources.md#s62)
 
 Separate reads and changes by meaning. A lookup may use a cache or perform
 I/O, but must not unexpectedly change domain state. Under strict CQS, queries
@@ -105,44 +91,62 @@ reads and changes does not require CQRS, a message bus, or separate stores.
 CQRS separates read and write models and does not require separate databases
 in every case [S30](sources.md#s30).
 
-For retries of a significant command, establish the identity of the intent,
-the key's scope and lifetime, behavior for the same key with a different
-payload, which effects are protected, and the result returned on repetition.
-An `idempotencyKey` field alone does not establish exactly-once processing or
-retry safety.
+Base recovery and retry on the outcome and the promises of the authority
+that controls the effect. [Retry and reconciliation](async-contracts.md#state-transitions-and-failure)
 
 ### Public failure categories
 
-Define failures from the consumer's required response: correct invalid input,
-retry unavailable infrastructure, resolve a domain conflict, cancel, or stop
-on a violated invariant. Map each public operation to these categories, their
-stable data and post-failure state. Error messages and provider codes are
-diagnostic details unless explicitly part of the contract.
+Define failures from the consumer's required response, such as correcting
+invalid input, resolving a conflict, or reconciling an uncertain effect.
+Keep expected input, domain, and availability outcomes separate from
+programming errors and broken invariants. Map each public operation to the
+relevant categories and stable data. Treat messages and provider codes as
+diagnostic details unless they are part of the published contract.
 
-Keep expected input/domain/availability errors distinct from programming
-errors and broken invariants. A standard exception or result is sufficient
-when it expresses the required stable meaning. A custom concrete exception
-is reasonable for a stable category controlled by one library. Introduce an
-exception interface or shared failure type when independent implementations
-need to expose the same recoverable category without consumers depending on
-each implementation. Do not create a separate marker for every internal error
-or invent a universal exception hierarchy for unrelated roles.
+### Exception contracts
 
-At adapter boundaries, translate documented provider failures into the public
-categories when consumers need provider independence. Preserve the cause and
-relevant safe diagnostic context; avoid exposing credentials or private
-provider state in public errors. Catch only failures the boundary can
-meaningfully translate. Do not turn arbitrary programming errors, cancellation,
-or fatal failures into an ordinary retryable error. In languages without
-checked exception declarations, document relevant errors and enforce them
-with shared contract scenarios; do not promise that no unexpected runtime
-error can ever occur. For result-based APIs, use the corresponding typed
-variants and preserve the same distinctions.
+For each expected exception, document its trigger, stable type or category,
+and observation point. The caller may see a failure during the call, while
+awaiting or consuming the result, or during cleanup. Record the effects and
+recovery options that apply at that point. Check the actual runtime's failure
+channel and how it reports errors in cleanup.
 
-See the [PHP exception example](php.md#php-contract-exceptions) for marker
-interfaces and the [worked library example](worked-example.md) for shared source
-failures. Test the consumer's error handling, including preservation of
-the cause and separation of invalid input from I/O.
+Reuse a standard exception if its meaning is sufficient. A library-owned
+type can name a distinct recovery category. A shared type or exception
+interface can give independent providers one category callers can handle.
+At adapters, translate documented failures the boundary can interpret and
+preserve the semantics of cancellation and unexpected faults. Use types and
+declarations where available, and conformance checks for runtime behavior.
+
+Keep the cause where diagnostic consumers are allowed to inspect it. Across a
+trust boundary, expose a stable public category and safe context. Use an
+approved diagnostic channel for provider details and sensitive cause chains.
+For HTTP APIs using Problem Details, use the adopted wire contract for the
+public representation. [S63](sources.md#s63)
+
+In this example, a caller needs a receipt for a stored draft. The store
+owns the write handle and can look up an intent's status. The contract
+distinguishes confirmed commit from release.
+
+```text
+saveDraft(draft, intent) -> Saved(receipt) after confirmed commit and release
+  raises StorageUnavailable when a provider failure confirms no commit
+  raises OutcomeUnknown(intent) when the outcome of commit is unconfirmed
+  raises ReleaseFailed(receipt) when commit is confirmed and release fails
+```
+
+A release failure after a failed or uncertain write is a secondary
+diagnostic. The store owns recovery of the handle. With `ReleaseFailed` the
+caller can use the receipt for the committed draft. With `OutcomeUnknown` it
+checks the intent status without starting another write.
+
+Check the category at its observation point, the visible state, and the
+promised cleanup. Use a control for unexpected provider faults, and check
+the public representation separately from diagnostics when they cross
+different boundaries. When changing a published exception, test callers'
+catch paths and the changed failure timing as part of
+[compatibility](#api-evolution). See the [PHP probe](php.md#php-contract-exceptions)
+and [bounded parser](worked-example.md#specify-the-observable-contract).
 
 ## Ownership and lifecycle
 
@@ -162,9 +166,10 @@ state requires an explicit contract, not an automatic defect finding.
 
 For resources, specify who closes them, whether they remain usable after
 transfer, and whether repeated `close()`/`dispose()` or iteration is supported.
-For lazy results, state when I/O and failures occur. Do not make expensive
-loading an unexpected side effect of an ordinary getter without an established,
-documented convention.
+For lazy results, state when acquisition, consumption, and failure occur.
+An operation can acquire a resource before returning and defer reads and
+their errors until iteration. Choose a surface that makes expensive loading
+apparent to callers.
 
 For async or callback APIs, define completion, whether cancellation stops the
 work or only the wait, callback timing, reentrancy, and subscription cleanup.
@@ -285,8 +290,11 @@ For a published boundary:
 2. Distinguish compatible fixes, extensions, and breaking changes.
 3. Consider retaining the old entry point with delegation, an adapter, a
    separate capability interface, or a separate version according to the change.
-4. Preserve existing call semantics; document deprecation and migration when needed.
-5. Run meaningful existing scenarios and checks of the new guarantees.
+4. On a compatible path, preserve the existing promises. For an authorized
+   incompatible change, describe the affected guarantees, release boundary,
+   and what consumers must change. Document deprecation when applicable.
+5. Choose checks for prior use and the new guarantees. Run them when
+   validating the implementation.
 
 If the project adopts SemVer 2.0.0, classify the aggregate change against the
 declared public API [S25](sources.md#s25). For major versions above zero:
@@ -311,22 +319,7 @@ the word "bugfix". For other versioning policies, follow the adopted policy.
 
 ## Verification and acceptance
 
-Choose checks by risk rather than by a target test count:
-
-- For a new design, write realistic calls and negative examples with explicit
-  errors or invalid types.
-- For a fix, reproduce the observable contract violation and verify that the
-  change removes it without altering adjacent promises.
-- For multiple implementations, apply a shared set of contract scenarios.
-- For a data boundary, check significant invalid values and combinations.
-- For resources and side effects, check relevant failure and completion paths.
-- For ownership and lifecycle, exercise the applicable mutation, retention,
-  and caller-isolation scenarios in the [state-leak audit](state-leak-audit.md).
-- For compatibility, check callers and implementers separately; check ABI only
-  where it matters.
-
-Do not replace outcome checks with tests of parameter counts, private names,
-or exact internal call sequences. Do not expand the public API solely for
-testing. Do not perform external modifying operations merely to verify an
-example. Report tool-verified results, conclusions from analysis, and unknowns
-separately.
+Use [contract verification](contract-verification.md) for observable
+acceptance cases and evidence. For authority and ownership, use the
+applicable mutation, retention, and caller-isolation scenarios in the
+[state-leak audit](state-leak-audit.md).

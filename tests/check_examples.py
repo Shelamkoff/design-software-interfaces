@@ -102,74 +102,22 @@ try {
 }
 rejects(TypeError::class, fn() => readFromDevice(fn() => []));
 """),
-    "php-record-parser": (80100, "", r"""
-function withSources(string $data, callable $test): void
-{
-    $test(new StringSource($data));
-    $handle = fopen('php://temp', 'w+b');
-    try {
-        fwrite($handle, $data);
-        rewind($handle);
-        $test(new StreamSource($handle));
-        check(is_resource($handle), 'Borrowed stream closed by consumer');
-    } finally {
-        fclose($handle);
-    }
-}
-
-withSources('ABCDE', function (ByteSource $source): void {
-    rejects(InvalidArgumentException::class, fn() => $source->read(0));
-    check($source->read(2) === 'AB', 'Bounded read');
-    check($source->read(9) === 'CDE', 'Partial final read');
-    check($source->read(1) === '' && $source->read(1) === '', 'Repeat EOF');
-});
-$parser = new RecordParser();
-check($parser->parse('ABC') === 'ABC', 'Single record');
-rejects(InvalidRecord::class, fn() => $parser->parse(''));
-rejects(InvalidRecord::class, fn() => $parser->parse('ABCDEFGHI'));
-withSources('', fn(ByteSource $s) => check(iterator_to_array($parser->parseRecords($s)) === [], 'Empty sequence'));
-withSources("A\nBC\n", fn(ByteSource $s) => check(iterator_to_array($parser->parseRecords($s)) === [1 => 'A', 2 => 'BC'], 'Record order'));
-$many = str_repeat("ABCDEFG\n", 31) . "ABCDEF\n" . "ABCDEFGH\n";
-withSources($many, fn(ByteSource $s) => check(count(iterator_to_array($parser->parseRecords($s))) === 33, 'Chunk boundary'));
-foreach (["A\nB", "A\n\n", "A\nABCDEFGHI\n", "A\nB\r\n"] as $bad) {
-    withSources($bad, function (ByteSource $s) use ($parser): void {
-        $seen = [];
-        try {
-            foreach ($parser->parseRecords($s) as $record) {
-                $seen[] = $record;
-            }
-            throw new LogicException('Expected malformed record');
-        } catch (InvalidRecord $error) {
-            check($seen === ['A'] && $error->recordNumber === 2, 'Partial result and failure position');
-        }
-    });
-}
-$failedSource = new class implements ByteSource {
-    public int $calls = 0;
-    public function read(int $maxBytes): string
-    {
-        ++$this->calls;
-        throw new StreamReadFailure('failure');
-    }
-};
-$sequence = $parser->parseRecords($failedSource);
-check($failedSource->calls === 0, 'No eager read');
-rejects(ReadFailure::class, fn() => iterator_to_array($sequence));
-check($failedSource->calls === 1, 'Deferred I/O failure');
+    "php-bounded-stream-read": (80100, "", r"""
 $handle = fopen('php://temp', 'w+b');
 try {
-    fwrite($handle, "A\nB\n");
+    check(ini_set('memory_limit', '24M') !== false, 'Set budget for the allocation probe');
+    check(readBounded($handle, 32 * 1024 * 1024) === '', 'Large upper bound at EOF');
+    fwrite($handle, str_repeat('A', 256) . 'BCD');
     rewind($handle);
-    $source = new StreamSource($handle);
-    foreach ($parser->parseRecords($source) as $record) {
-        check($record === 'A', 'First record');
-        break;
-    }
-    check(is_resource($handle), 'Early termination preserves borrowed handle');
+    check(readBounded($handle, 900) === str_repeat('A', 256), 'Bounded progress');
+    rejects(InvalidArgumentException::class, fn() => readBounded($handle, 0));
+    check(readBounded($handle, 2) === 'BC', 'Adhere to a smaller maximum');
+    check(readBounded($handle, 9) === 'D', 'Short read near EOF');
+    check(readBounded($handle, 9) === '', 'EOF after progress');
+    check(is_resource($handle), 'Caller retains ownership');
 } finally {
     fclose($handle);
 }
-rejects(ReadFailure::class, fn() => $source->read(1));
 """),
     "php-typed-lookup": (80100, "", r"""
 $clock = new FixedClock();
@@ -233,7 +181,7 @@ def supported_version(name: str, version: tuple[int, int]) -> bool:
     if name == "node":
         return major >= 22
     if name == "tsc":
-        return major in (5, 6)
+        return major in (5, 6, 7)
     if name == "kotlinc":
         return (major == 1 and minor >= 9) or major == 2
     raise ValueError(f"No version policy for {name}")
@@ -264,8 +212,7 @@ def require_completion(output: str, expected: str, marker: str) -> None:
 
 
 def typescript_options(directory: Path) -> list[str]:
-    # Explicit modern Node module resolution works on TS 5.0 through 6.x.
-    # Do not depend on deprecated node10 resolution or inferred output roots.
+    # Use explicit Node module resolution and a source root.
     # Each isolated program uses CommonJS at runtime, even if a parent
     # directory of the temporary workspace has an ESM package.json.
     (directory / "package.json").write_text('{"type":"commonjs"}', encoding="utf-8")

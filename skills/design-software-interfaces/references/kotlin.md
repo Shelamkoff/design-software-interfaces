@@ -7,6 +7,7 @@ Examples use standard language and collection features in Kotlin 1.9/2.x. Distin
 - [Kotlin: read-only collections and snapshots](#kotlin-read-only-collections-and-snapshots)
 - [Kotlin: visibility and ABI](#kotlin-visibility-and-abi)
 - [Kotlin: generated copy and invariants](#kotlin-generated-copy-and-invariants)
+- [Kotlin: producer and consumer roles](#kotlin-producer-and-consumer-roles)
 
 ## Kotlin: read-only collections and snapshots
 
@@ -75,7 +76,10 @@ be bypassed by Positive.of(1).copy(value = -1). Kotlin introduced a phased
 migration to consistent copy visibility starting in 2.0.20; inspect the compiler
 version, language mode, flags, annotations, and existing JVM callers rather
 than assuming the same visibility in every Kotlin 2.x release
-[S48](sources.md#s48).
+[S48](sources.md#s48). In the checked Kotlin/JVM 2.4.21 configuration, the
+default invocation still accepted this call with a migration warning.
+With `-Xconsistent-data-class-copy-visibility`, it rejected the call to the
+private copy method.
 
 If construction and copying are intended to be public, validate the invariant
 in the constructor/init path shared by both. This example works without a
@@ -103,3 +107,46 @@ fun main() {
 When a factory must control construction or identity, choose a regular class
 or a version-appropriate consistent copy visibility policy. Revisit source
 and binary compatibility before changing a published generated method.
+
+## Kotlin: producer and consumer roles
+
+Declaration-site variance can express the supported substitution relationship
+directly. This Kotlin/JVM 1.9/2.x example uses methods rather than mutable
+function properties; a read/write role with the same type parameter must
+not declare it as solely in or out.
+
+<!-- example: kotlin-generics -->
+```kotlin
+open class Animal(val name: String)
+class Dog(name: String) : Animal(name)
+
+interface Producer<out T> {
+    fun read(): T
+}
+
+interface Consumer<in T> {
+    fun write(value: T)
+}
+
+fun main() {
+    val dog = Dog("D")
+    val dogs: Producer<Dog> = object : Producer<Dog> {
+        override fun read() = dog
+    }
+    val animals: Producer<Animal> = dogs
+    check(animals.read() === dog)
+
+    var saved: Animal? = null
+    val animalConsumer: Consumer<Animal> = object : Consumer<Animal> {
+        override fun write(value: Animal) { saved = value }
+    }
+    val dogConsumer: Consumer<Dog> = animalConsumer
+    dogConsumer.write(dog)
+    check(saved === dog)
+}
+```
+
+Kotlin's checked variance is not a guarantee about the mutability of returned
+values or behavioral substitution. Check actual input/output domains, lifetime,
+exceptions and effects. On JVM, erased generic type arguments cannot generally
+be validated from an arbitrary object without suitable runtime type evidence.

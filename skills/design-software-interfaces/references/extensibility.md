@@ -137,22 +137,23 @@ Codec.supports(sourceFormat, targetFormat): Boolean
 Codec.convert(source, targetFormat, options): Result
 CodecResolver.resolve(sourceFormat, targetFormat): Codec | NoMatch | Ambiguous
 Converter.canConvertFormat(sourceFormat, targetFormat): Boolean
+  raises AmbiguousConfiguration if the highest-priority match is tied
 Converter.convert(source, targetFormat, options): Result
+  raises AmbiguousConfiguration if the highest-priority match is tied
 ```
 
-Here the resolver selects by format pair using documented priority and
-ambiguity policy. The converter coordinates detection (if required),
-resolution, and execution. A registry is optional: a fixed injected list is
-sufficient when registrations do not change. The public canConvertFormat delegates to the same resolution policy: false for
-NoMatch, true for a unique codec, and a documented ambiguity error for Ambiguous
-(both query and conversion report that configuration failure). Matching has no
-I/O in this example. A client can plan a conversion without knowing any codec
-or resolver; convert still resolves and validates independently. A catalog of
-targets is unnecessary for these consumers; introduce one if enumeration becomes
-a supported task, with the same selection policy and explicit unknown/dynamic
-support. A positive pair check never proves that a file is valid or that
-conversion will succeed. No match, ambiguous configuration, invalid input, and
-codec failure remain distinguishable.
+Here the resolver selects the highest-priority codec that matches the
+format pair. A tie at that priority produces `Ambiguous`. The converter
+coordinates detection when needed, resolution, and execution. A fixed
+injected list suffices for fixed registrations. The public query returns
+false for `NoMatch` and true when resolution selects a codec. Both the query
+and conversion report a configuration error for `Ambiguous`. Matching
+performs no I/O in this example. Conversion still resolves and validates
+independently. If enumeration becomes a supported task, define its selection
+policy and what it can report about unknown or dynamic formats. A positive
+pair check never proves that a file is valid or
+that conversion will succeed. No match, ambiguous configuration, invalid
+input, and codec failure remain distinguishable.
 No fallback after a partial write unless the contract defines safe recovery.
 
 If the supported set is small and intentionally closed, a direct lookup or

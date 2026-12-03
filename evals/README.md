@@ -49,6 +49,14 @@ but ignores the explicit request for brevity, does not pass. These public cases
 are calibration inputs, not proof of real-agent effectiveness. A separate
 evaluation on real project tasks and fresh agents is still needed.
 
+### Workflow calibration
+
+The `workflow-*` cases check whether the answer connects the caller's task
+and known facts to promises, ownership, and verification. Include a narrow
+answer and a design with missing facts. Judge the decisions using the
+case-specific rubrics. A walkthrough by the skill author checks the written
+procedure. Run both arms to evaluate its effect on a model's answers.
+
 ## Transfer and held-out evaluation
 
 The `transfer-*` cases combine boundaries that were not previously exercised

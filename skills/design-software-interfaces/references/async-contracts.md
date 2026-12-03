@@ -19,6 +19,10 @@ whether cleanup is awaited; and whether close/dispose is idempotent,
 rejects repeat use, drains in-flight work or aborts it. Reuse requires an
 explicit state/lifetime policy, not merely a reusable object.
 
+Trace cleanup triggered by the consumption mechanism. Ending iteration
+early, exiting a resource scope, or cancelling a wait may invoke cleanup.
+Check whether it releases a wrapper, an underlying resource, or both.
+
 ## State transitions and failure
 
 Define observable states and transitions, including concurrent requests:
@@ -31,6 +35,10 @@ runtime already expresses the contract. Distinguish these outcomes:
 - Cancellation request versus acknowledgement that work has stopped.
 - Deadline exceeded or observer stopped waiting versus remote operation stopped.
 
+For a join or drain operation, specify what lets the wait finish. Work can
+be completed, acknowledged, or discarded under the shutdown policy. State
+which of those outcomes callers can distinguish.
+
 Describe the race between success and cancellation. A cancellation request is
 not generally rollback. Define the outcome seen by each party and how late
 results, errors and cleanup are handled. Specify timeout units and whether the
@@ -42,44 +50,31 @@ promise immediate stop. Do not assume a cancellation signal propagates through
 every dependency. Preserve cancellation semantics in decorators and avoid
 translating cancellation into retryable provider failure.
 
-This JavaScript example isolates a cancelled wait from the underlying
-operation. Deferred promises make the interleaving deterministic; the
-simulated effect is local, not external I/O.
+Suppose a caller observes shared work with a cancellable wait. In this example
+cancelling one wait leaves the operation available to other observers.
 
-<!-- example: js-cancel-wait -->
-```javascript
-import assert from "node:assert/strict";
-
-let complete;
-let applied = false;
-const operation = new Promise(resolve => {
-  complete = () => { applied = true; resolve("committed"); };
-});
-let stopWaiting;
-const cancelledWait = new Promise((_, reject) => {
-  stopWaiting = () => reject(new Error("wait cancelled"));
-});
-const observation = Promise.race([operation, cancelledWait]);
-stopWaiting();
-const otherObserver = operation.then(value => value);
-await assert.rejects(observation, /wait cancelled/);
-assert.equal(applied, false);
-complete();
-assert.equal(await otherObserver, "committed");
-assert.equal(await operation, "committed");
-assert.equal(applied, true);
+```text
+begin export -> operation
+observe operation -> observer A
+observe operation -> observer B
+cancel wait A -> A observes WaitCancelled
+operation commits -> B observes Completed(receipt)
 ```
 
-This is cancellation of one observation, not an implementation of cooperative
-operation cancellation. Other observers retain their promised result. For an
-API that starts background work, define who observes a late rejection even
-when the original caller no longer awaits it; do not leave errors silently
-unhandled or retain abandoned subscriptions indefinitely.
+Test this ordering and the case where completion wins before cancellation.
+Define how late rejection is observed, which resources each observer releases,
+and whether cancelling the last observer changes the operation's lifetime.
+Use the [JavaScript wait-cancellation probe](typescript-javascript.md#javascript-cancelling-a-wait)
+when verifying concrete Promise behavior.
 
-For a significant effect, specify whether repeating a request is safe and
-which identity, scope, retention and conflict rules make it so. A timeout
-can leave an unknown outcome. See [Errors and effects](contracts-compatibility.md#errors-and-effects)
-for idempotency and failure contracts.
+A timeout can leave the outcome of an effect unknown. For a retried intent,
+specify the key scope, validity period, and result for a matching request or a
+different payload. State what a concurrent duplicate sees while the first
+attempt is pending and what it receives once the outcome is known. A response
+may preserve the same meaning without replaying identical bytes. Tie duplicate
+detection and the protected effect to the same authority, or specify
+reconciliation for effects that cannot share that boundary. [S59](sources.md#s59)
+[Errors and effects](contracts-compatibility.md#errors-and-effects)
 
 ## Concurrency and bounded work
 

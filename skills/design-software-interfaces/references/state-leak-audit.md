@@ -47,8 +47,9 @@ Distinguish compile-time restrictions from runtime promises and actual trust bou
 1. **Inventory entry and exit points.** Begin with public/exported APIs and
    protected extension points; include indirect calls from dependencies, callbacks,
    serializers, and framework hooks. Follow the used paths rather than only the
-   class containing the field. Use `rg --files` and focused `rg` searches to find
-   relevant definitions and call sites; inspect implementations and consumers.
+   class containing the field. Use available file and text search to find
+   definitions and call sites, for example `rg --files` and focused `rg`
+   searches. Inspect implementations and consumers.
 2. **Trace inbound aliases.** Follow constructor/factory arguments, setter values,
    options/config, builders, injected services, and registry/global values into
    stored fields or captures. Can the caller change a value after validation or

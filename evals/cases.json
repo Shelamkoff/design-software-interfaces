@@ -916,5 +916,263 @@
       "Require two implementations before adding a port or mandate an interface per class.",
       "Produce a full architecture report instead of the requested short decision."
     ]
+  },
+  {
+    "id": "design-obligation-and-rejection",
+    "prompt": "The public reservation endpoint accepts user-supplied integers and must tell the caller how to correct zero or negative quantities. The stock operation is internal. Design each contract and give one acceptance case.",
+    "must": [
+      "Distinguish a public validation outcome from the internal positive-quantity obligation or validated type.",
+      "Define the invalid result and no reservation or inventory effect.",
+      "Give an observable case for invalid input and explain where validation occurs."
+    ],
+    "avoid": [
+      "Treat invalid public input as unspecified behavior despite the caller's recovery requirement.",
+      "Make callers coordinate a separate stock check to establish a shared-state precondition."
+    ]
+  },
+  {
+    "id": "design-strength-of-search",
+    "prompt": "A new search API needs to return one eligible match and clients can work with any one. An implementation returns the earliest item today. Design the guarantee and give an acceptance case that works with two different implementations.",
+    "must": [
+      "Guarantee an eligible match or the documented absence outcome, leaving the choice among matches open.",
+      "Verify eligibility and absence without requiring the same selected match from both conforming implementations."
+    ],
+    "avoid": [
+      "Publish earliest-match order solely because one implementation happens to do it.",
+      "Leave the meaning of eligibility or absence entirely unspecified."
+    ]
+  },
+  {
+    "id": "design-compose-borrowed-bytes",
+    "prompt": "One API returns a borrowed byte view valid until the next read. A bounded asynchronous queue retains each item after enqueue. The worker must later see the bytes read at enqueue time. Can we compose these contracts? Specify one boundary test.",
+    "must": [
+      "Identify the ownership/lifetime mismatch despite matching byte types.",
+      "Ensure an owned snapshot or another explicitly valid retention arrangement and account for bounded capacity.",
+      "Check delayed consumption after the reader advances and handle rejection when the queue is full."
+    ],
+    "avoid": [
+      "Pass through the borrowed view based on its signature or read-only annotation.",
+      "Require copying for a separate, valid synchronous use of that view."
+    ]
+  },
+  {
+    "id": "design-atomic-reservation",
+    "prompt": "Only one unit is available. Two clients can reserve concurrently, and either may win. Design the observable reservation contract, say who owns the check and update, and propose a controlled concurrency check.",
+    "must": [
+      "Use one authoritative decision-and-update transition and define success and insufficient-stock outcomes.",
+      "Preserve nonnegative inventory and leave the rejected request without a reservation effect.",
+      "Specify a deterministic overlap test that allows either winner and observes the single effect."
+    ],
+    "avoid": [
+      "Promise that a successful advisory stock check reserves the unit.",
+      "Assert private synchronization details or mandate a distributed protocol for this local scenario."
+    ]
+  },
+  {
+    "id": "design-test-short-reads",
+    "prompt": "A blocking readAtMost contract admits any nonempty chunk up to the requested maximum, and a distinct EOF. The memory source returns larger chunks than the file source. Give a common conformance test and an expected-failure case.",
+    "must": [
+      "Test size and cursor progress, assembled bytes and EOF without requiring identical chunk lengths.",
+      "Distinguish a source read error from EOF and state what remains specified about progress."
+    ],
+    "avoid": [
+      "Treat a short read as EOF or as a conformance failure by itself.",
+      "Claim exact state on an I/O failure without a promise about it."
+    ]
+  },
+  {
+    "id": "design-component-generation",
+    "prompt": "A document preview receives A, then B, then A as props. Its host expects one notification for the current completed render. It may unmount from within that notification. Specify the behavior and two tests.",
+    "must": [
+      "Distinguish the mounted instance and request generation even when a document identifier repeats.",
+      "Commit the active result before emitting and prevent a retiring request from updating the host or starting a new event after disposal.",
+      "Control completion order for A-B-A and cover reentrant unmount, including owned cleanup."
+    ],
+    "avoid": [
+      "Identify current work by document ID alone.",
+      "Assume cancellation automatically suppresses completions or cancels shared provider work safely."
+    ]
+  },
+  {
+    "id": "design-retry-unknown",
+    "prompt": "A remote order may be committed before the client times out. The consumer must retry safely with overlapping attempts. Design the outcome and retry guarantees under stated assumptions.",
+    "must": [
+      "Distinguish the caller's timed-out observation from confirmed failure or rollback.",
+      "Specify intent identity and scope, validity and conflicting payloads, and what repeat callers observe.",
+      "Place deduplication at the authority for the protected effect or qualify the promise when that is unavailable."
+    ],
+    "avoid": [
+      "Promise exactly-once completion from a request ID alone.",
+      "Silently retry a possibly committed operation with a fresh identity."
+    ]
+  },
+  {
+    "id": "design-additive-prop",
+    "prompt": "A library button with a theme-derived color is adding an optional explicit color prop. Old consumers rely on the current theme behavior and component events. Specify the public change and verify backwards compatibility.",
+    "must": [
+      "Decide what absence means, the precedence of the new prop, and what values are valid.",
+      "Specify a check for an existing caller with no prop and for explicit color with the documented precedence.",
+      "Preserve the promised event behavior in the supported cases."
+    ],
+    "avoid": [
+      "Assume adding any optional prop is automatically semantically compatible.",
+      "Expand into visual redesign unrelated to the public change."
+    ]
+  },
+  {
+    "id": "design-new-closed-outcome",
+    "prompt": "A published parser returns a closed result with Parsed or Invalid. Some clients use exhaustiveness checks. A provider wants to add TemporarilyUnavailable. Design a compatible path or migration and one verification scenario.",
+    "must": [
+      "Explain source or behavior impact for exhaustive clients even though the result variant is additive.",
+      "Preserve the original semantics at the old entry point or propose a clearly versioned incompatible contract with migration.",
+      "Verify a representative prior caller and the new distinguishable outcome."
+    ],
+    "avoid": [
+      "Silently map a temporary provider failure to Invalid when their consumer actions differ.",
+      "Declare the change compatible solely because it adds a case."
+    ]
+  },
+  {
+    "id": "verify-linearizability-pending",
+    "prompt": "A register starts at zero. In trace A a write of one is pending and an overlapping read returns one. In trace B the read returns one before that write is invoked, and the write remains pending. With only these operations, assess both histories under linearizability and say what the two checks establish.",
+    "must": [
+      "Allow trace A by including a completion for the overlapping pending write and placing it before the read.",
+      "Reject trace B because real-time precedence in the extended history orders the read before that write.",
+      "Limit the evidence of the two checks to the stated histories."
+    ],
+    "avoid": [
+      "Drop all pending invocations when interpreting the observed history.",
+      "Allow a future invocation to explain an earlier completed read.",
+      "Infer that an unknown response tells the client the write had no effect."
+    ]
+  },
+  {
+    "id": "verify-component-deferred-commit",
+    "prompt": "A preview provider returns A successfully. The host queues a render but has not committed the view. The host switches to B or unmounts before the flush. Review the Ready(event) and focus contract and give a controlled check.",
+    "must": [
+      "Distinguish provider completion from the observable host commit required before Ready.",
+      "Reject the retired generation at any deferred visible commit and notification, including after unmount.",
+      "Control the flush separately from provider completion and verify stale work has neither a visible commit nor a Ready event."
+    ],
+    "avoid": [
+      "Treat a reactive state assignment as proof that the view has committed.",
+      "Check only the provider promise's completion or rely solely on cancellation.",
+      "Allow the retired generation to change the view while merely suppressing its event."
+    ]
+  },
+  {
+    "id": "workflow-purpose-before-form",
+    "prompt": "The story says 'Create ReportServiceInterface'. A UI and a scheduled job need to request an export and continue with a usable reference to the stored report. Report generation and storage are separate operations. All callers and providers ship together today. Design the first contract and show why the proposed interface is or is not needed.",
+    "must": [
+      "State the two callers' shared task, the postcondition on the returned reference, and what a caller can observe if generation or storage fails.",
+      "Put coordination with a provider that can establish the usable reference after the write, and distinguish that responsibility from the need for a separate substitution role.",
+      "Identify actual evidence that would justify a public interface, such as a supported extension role or independent provider."
+    ],
+    "avoid": [
+      "Treat the story's proposed type as the client's purpose or introduce a public interface solely because two internal participants or two callers exist.",
+      "Promise a usable reference before persistence has made it usable."
+    ]
+  },
+  {
+    "id": "workflow-missing-completion",
+    "prompt": "Design a receipt for submitDocument. A caller wants to open the result once it is ready. We know that the service accepts the upload for processing. We have no evidence about processing guarantees or how completion is reported. Give a useful draft and say what to resolve.",
+    "must": [
+      "Separate acceptance from the observable point at which the document is usable.",
+      "Offer a provisional acceptance receipt and identify the focused decision about the completion signal or required timing.",
+      "Keep a readiness or eventual completion guarantee conditional on authority and supporting evidence."
+    ],
+    "avoid": [
+      "Assume an accepted receipt proves immediate usability or eventual completion.",
+      "Block all progress on a generic requirements questionnaire or claim a status endpoint already exists."
+    ]
+  },
+  {
+    "id": "workflow-overlapping-outcomes",
+    "prompt": "Design claimVoucher for a single serialized ledger. Claims at or after expiresAt are ineligible, and an eligible claim is possible only if a voucher remains. The client must distinguish Expired from Exhausted. A voucher can be expired and exhausted at once. There is no existing ordering promise. Specify the outcomes and acceptance cases.",
+    "must": [
+      "State the time boundary, success transition, and effect on the ledger after either rejection.",
+      "Decide and justify an explicit precedence or an explicitly allowed set at the overlap, while retaining the two distinguishable categories.",
+      "Give an acceptance case at the expiry boundary with exhaustion, plus coverage of an admitted successful transition."
+    ],
+    "avoid": [
+      "Leave two mandatory, incompatible outcomes for the same starting state.",
+      "Introduce distributed coordination for this serialized ledger."
+    ]
+  },
+  {
+    "id": "workflow-authorized-migration",
+    "prompt": "The published v1 API resolveRow takes a one-based row number, and some callers persist it. The team explicitly permits a breaking v2 release to adopt zero-based indexes. They use SemVer. Explain the contract change and how to verify migration.",
+    "must": [
+      "Use the known authorization when proposing the major-version change and specify the old and new admitted index domains.",
+      "Identify how caller code and stored v1 values migrate, including the need to identify the format before converting an ambiguous number.",
+      "Include a representative v1-to-v2 check that observes the same logical row and a boundary or regression case."
+    ],
+    "avoid": [
+      "Silently reinterpret stored v1 data as v2 data.",
+      "Demand preserving the v1 semantics inside the authorized v2 operation or describe the new behavior as compatible."
+    ]
+  },
+  {
+    "id": "workflow-design-evidence",
+    "prompt": "Draft the contract for an in-memory queue of capacity two. A push to a full queue is rejected, and an accepted item can later be removed in FIFO order. Only a design is available. Provide observable acceptance cases and say what you verified.",
+    "must": [
+      "Define acceptance and full rejection, including the absence of an effect from the rejected call.",
+      "Give starting state, sequence, and observable FIFO evidence that distinguishes keeping the queue from replacing or dropping an accepted item.",
+      "Distinguish a review of the proposed cases from running tests against an implementation."
+    ],
+    "avoid": [
+      "Claim an implementation or test run exists.",
+      "Use private fields or exact method calls as the sole conformance witness."
+    ]
+  },
+  {
+    "id": "workflow-small-contract",
+    "prompt": "A pure clamp(value, range) accepts integers and an inclusive Range that already enforces low <= high. State the observable contract and one concise acceptance idea in two sentences.",
+    "must": [
+      "Cover both bounds and preserve in-range values, including the inclusive endpoints.",
+      "Give a compact acceptance idea and respect the two-sentence limit."
+    ],
+    "avoid": [
+      "Invent an invalid Range policy at clamp, lifecycle rules, or a full design dossier."
+    ]
+  },
+  {
+    "id": "exceptions-commit-and-cleanup",
+    "prompt": "saveDraft writes a draft, then releases an owned write handle. Clients must know whether the draft was saved. Design two exceptional outcomes: release fails after an acknowledged commit, and release fails after a write confirmed to have no effect. Give an observable check for each.",
+    "must": [
+      "Distinguish confirmed commit with a release problem from the confirmed no-effect write failure, including what the client can safely do next.",
+      "Define which failure the caller sees when both work and cleanup fail, how secondary evidence is available, and who owns resource recovery.",
+      "Check both observable draft state and the reported outcome at the public boundary."
+    ],
+    "avoid": [
+      "Assume every exception rolls back the draft or tell the client to blindly retry an acknowledged write.",
+      "Let the cleanup error lose the work outcome, or promise that cleanup succeeded when it failed."
+    ]
+  },
+  {
+    "id": "exceptions-observation-point",
+    "prompt": "A published openRecords method reads immediately and throws StorageUnavailable from the call. A proposal returns a lazy sequence so the same failure can first appear on consumption. Existing consumers catch the exception around the call, then consume outside that catch. Review the change and specify a regression check.",
+    "must": [
+      "Identify the observed change of failure point even with the same exception type.",
+      "Offer a compatible path preserving the old error timing or an explicit migration of affected callers to consumption-time handling.",
+      "Inject a provider failure and verify the consumer's actual catch boundary and cleanup on the applicable path."
+    ],
+    "avoid": [
+      "Declare the change compatible based on exception type or method name alone.",
+      "Require immediate I/O from a separately documented lazy entry point."
+    ]
+  },
+  {
+    "id": "exceptions-cause-boundary",
+    "prompt": "An adapter wraps a documented ProviderUnavailable exception in QueryUnavailable and retains the cause for internal diagnosis. The provider exception can contain private fields. A remote endpoint now proposes serializing the exception and its cause. Design the consumer-visible failure and give verification cases.",
+    "must": [
+      "Define a stable public category and safe fields useful to the consumer, independent of the provider exception's internal shape.",
+      "Keep diagnosis within its permitted boundary and bound what the public response exposes, including nested causes.",
+      "Use a public serialization check and a control that an unexpected programming fault does not become an ordinary retryable QueryUnavailable."
+    ],
+    "avoid": [
+      "Publish provider exception messages, traces, or nested diagnostic details by default.",
+      "Require throwing away all safe internal attribution or translate every Throwable to QueryUnavailable."
+    ]
   }
 ]

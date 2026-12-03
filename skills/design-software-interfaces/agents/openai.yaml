@@ -1,7 +1,7 @@
 interface:
-  display_name: "Software Interface Design"
-  short_description: "Design APIs and audit encapsulation and state leaks"
-  default_prompt: "Use $design-software-interfaces to design or audit this API, choose suitable abstractions, trace state leaks, and check contracts and compatibility."
+  display_name: "Software Contract Design"
+  short_description: "Design, review, and verify software contracts"
+  default_prompt: "Use $design-software-interfaces to define the caller's task, collect the facts that affect the decision, and design guarantees, boundaries, and observable acceptance cases."
   icon_small: "./assets/icon.svg"
   icon_large: "./assets/icon.svg"
 policy:

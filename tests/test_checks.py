@@ -35,7 +35,8 @@ class ProcessTests(unittest.TestCase):
     def test_supported_version_boundaries(self):
         for name, version, expected in (("node", (21, 9), False), ("node", (22, 0), True),
                                         ("tsc", (4, 9), False), ("tsc", (5, 0), True),
-                                        ("tsc", (6, 0), True), ("kotlinc", (1, 8), False),
+                                        ("tsc", (6, 0), True), ("tsc", (7, 0), True),
+                                        ("tsc", (8, 0), False), ("kotlinc", (1, 8), False),
                                         ("kotlinc", (1, 9), True), ("kotlinc", (2, 0), True)):
             with self.subTest(name=name, version=version):
                 self.assertEqual(check_examples.supported_version(name, version), expected)

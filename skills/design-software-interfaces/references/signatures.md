@@ -13,11 +13,11 @@
 
 ## Assessing argument count
 
-Do not claim a proven universal ideal. As an optional review heuristic, 0–2
-arguments are often convenient, 3 merit inspection, and 4+ may merit closer
-analysis. Use these bands to allocate attention, not to trigger refactoring. Zero arguments
-can hide global inputs, one `Context` can hide a dozen dependencies, and two
+Use argument count as a prompt to inspect call semantics. Zero arguments can
+hide global inputs, one `Context` can hide a dozen dependencies, and two
 strings can allow source and destination to be swapped without a type error.
+Start with exchangeable arguments, unclear units, and choices that need to
+remain consistent.
 
 C++ Core Guidelines I.23 suggests aiming for fewer than four parameters,
 allows exceptions, and labels its design rule as not directly enforceable.

@@ -1,0 +1,97 @@
+# Design a component contract
+
+A host relies on a component's inputs, public events, exposed commands, and
+what happens during updates and disposal. Identify which promises the host can
+observe. Confirm the lifecycle rules of the actual framework. A framework hook
+may supply a cleanup point, while the component still owns the guarantees for
+its asynchronous callbacks. [S61](sources.md#s61)
+
+## Choose observable capabilities
+
+- **Inputs.** Document required props, defaults, valid combinations, how updates
+  take effect, and whether a mutable input is borrowed, copied, or shared.
+  Consider existing hosts when introducing a new prop or default.
+- **Events.** Record what causes an event, its required payload, when it is
+  visible relative to state changes, and whether it can repeat. Establish
+  how the component handles a listener that updates or disposes it.
+- **Exposed methods.** Add a method for a supported imperative host action.
+  Define its usable states and what callers observe after disposal.
+- **Work and lifetime.** Decide whether work is scoped to the instance, its
+  current input, or a shared provider. Define freshness and late completion.
+  Identify the owner of cancellation, unsubscription, and cleanup.
+
+## Worked example with deferred rendering
+
+A host embeds a document preview. It changes the desired document when a user
+makes a selection. The host needs a notification when the active preview is
+ready or unavailable and an imperative way to move focus from a toolbar.
+
+```text
+PreviewProps = { documentId: DocumentId }
+PreviewEvent = Ready(documentId) | Unavailable(documentId)
+PreviewHandle.focus() -> Focused | NotAvailable
+```
+
+The host supplies a valid document identifier and owns mounting, prop updates,
+and unmounting. A handle belongs to one mounted instance. A new mount has
+its own handle. A new document starts a new load. Resupplying the current
+identifier leaves the current load or result in place. The preview owns its
+own subscriptions or wait handles. A shared provider owns its shared work.
+The rendered result becomes observable before `Ready`, so a listener can use
+`focus()` from that notification if the focus target is still available.
+Host rendering may be deferred after a state assignment. Tie `Ready` to the
+observable commit of the current render. This host uses the same fallback for
+all failures, so `Unavailable` carries the document identifier. A different
+client may need stable categories for distinct recovery actions. [S61](sources.md#s61)
+
+## Define the lifecycle and race outcomes
+
+Model updates, completions, and disposal as ordered transitions in the host's
+execution context. Apply the result only while both the mounted instance and
+its request generation are current. Two requests for document A in an A–B–A
+sequence have different generations.
+
+| Given | Event | Required observation |
+| --- | --- | --- |
+| Any mounted state | A different document is assigned | Retire the earlier generation, including any queued render, and start loading the new document. |
+| Current request is loading | The current load succeeds | Stage the render for this generation. The host may defer committing it. |
+| Current render is staged | Its result commits to the visible view | Enter the ready state. Once the result is visible, deliver one `Ready` while the generation remains current. |
+| Current request is loading or its render is staged | The load or render fails | Enter the unavailable state. Deliver one `Unavailable` while the generation remains current. |
+| A request was replaced or the instance is disposed | An earlier load or queued render settles | The retired generation causes no new host-visible update or event. Handle errors and release owned resources according to their contracts. |
+| Any mounted state | Host unmounts | Mark the instance disposed and release its owned subscriptions or waits. A listener already entered may finish. Later completions cannot begin a new listener call. |
+| Ready and focus target available | Host calls `focus()` | Focus the active target and return `Focused`. |
+| Loading, rendering, unavailable, disposed, or target unavailable | Host calls `focus()` | Return `NotAvailable`. The call leaves current focus alone. |
+
+Retire a generation on replacement even if cancellation cannot stop the remote
+work. Cancel owned work when supported. With shared work, detach the instance's
+waiter and leave other consumers' promises intact. Guard the visible commit
+and event delivery against the current generation. Delivery may follow
+immediately once the result is visible. If the host defers either step or
+invokes foreign code between them, check the generation again at the next
+step. An event still queued when its generation is retired is discarded.
+Record the terminal event before invoking listeners. A callback
+can change props or unmount the component. [Async contracts](async-contracts.md)
+
+## Verify through the host boundary
+
+- Mount with A, resolve A, and observe a visible A preview and exactly one
+  `Ready(A)`. Check that the ordinary focus use case works.
+- Start A, switch to B, resolve B, then resolve or reject A. Observe only B's
+  completion and appearance. Repeat with A–B–A and deliver the first A last.
+- Resolve A and hold its render before the visible commit. Supersede A or
+  unmount, then release the queued work. Verify that A cannot commit or emit
+  an event. In the active case, verify that `Ready` occurs after the commit.
+  If notification is deferred, also retire the generation between a valid
+  commit and event delivery and verify that the queued event is discarded.
+- Unmount during a load and settle it afterward. Observe release of the
+  instance's wait handle and silence at the host boundary. With a second
+  consumer of shared work, verify its result remains available.
+- Have the host unmount from within `Ready`. Verify cleanup and absence of
+  new notifications after disposal. Invoke the retained handle and verify
+  `NotAvailable`.
+- If an optional prop is added, exercise old callers without the prop and
+  verify the old default result, event behavior, and ownership guarantees.
+
+Use controllable dependencies to choose completion order. These cases test
+the host's expectations independently of the component's private state names
+or rendering implementation. [Contract verification](contract-verification.md)

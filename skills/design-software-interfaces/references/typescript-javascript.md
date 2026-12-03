@@ -1,6 +1,9 @@
 # TypeScript and JavaScript examples and caveats
 
-TypeScript examples use strict checking with features available in TypeScript 5.x/6.x. Node.js probes require a runtime with structuredClone and shared memory. Check project versions; these are compatibility scopes, not a claim every toolchain was run. See [State-leak audit](state-leak-audit.md).
+TypeScript examples use strict checking. The probes have run on TypeScript
+5.0.4, 5.8.3, 5.9.3, 6.0.3, and 7.0.2. Node.js probes use structuredClone
+and shared memory. Check the project's supported compiler and runtime.
+[State-leak audit](state-leak-audit.md)
 
 ## Contents
 
@@ -10,6 +13,8 @@ TypeScript examples use strict checking with features available in TypeScript 5.
 - [TypeScript: privacy and type boundaries](#typescript-privacy-and-type-boundaries)
 - [TypeScript: parameter variance and behavioral substitution](#typescript-parameter-variance-and-behavioral-substitution)
 - [JavaScript: buffer views, copies, and shared storage](#javascript-buffer-views-copies-and-shared-storage)
+- [TypeScript: variance and replaceable function slots](#typescript-variance-and-replaceable-function-slots)
+- [JavaScript: cancelling a wait](#javascript-cancelling-a-wait)
 
 ## TypeScript: options and alternatives
 
@@ -253,3 +258,123 @@ is an ownership change, not a transparent snapshot repair. Browser shared-memory
 availability also has isolation restrictions [S42](sources.md#s42). Copying a
 concurrently changing buffer still needs a consistency protocol if a coherent
 snapshot is promised. Do not generalize this byte-copy control to arbitrary graphs.
+
+## TypeScript: variance and replaceable function slots
+
+Function-valued properties improve parameter checking compared with bivariant
+methods, but writable properties introduce another aliasing problem. A wider
+producer can replace a function with one that no longer returns the narrower
+type; a narrower consumer can replace a function so the original wider consumer
+can no longer accept its promised inputs. Check operation replacement separately
+from call-site variance. The following TypeScript strict-mode probe
+demonstrates the first defect, then uses stable read-only function slots. It is
+a type-contract example, not a proposal for an obligatory repository hierarchy.
+
+<!-- example: ts-generics -->
+```ts
+type Animal = { name: string };
+type Dog = Animal & { bark: () => string };
+type MutableReader<T> = { read: () => T };
+type Reader<T> = { readonly read: () => T };
+type Writer<T> = { readonly write: (value: T) => void };
+type Store<T> = Reader<T> & Writer<T>;
+
+const dog: Dog = { name: 'D', bark: () => 'woof' };
+const mutableDogReader: MutableReader<Dog> = { read: () => dog };
+const mutableAnimalReader: MutableReader<Animal> = mutableDogReader;
+mutableAnimalReader.read = () => ({ name: 'cat' });
+let broken = false;
+try {
+  mutableDogReader.read().bark();
+} catch (error) {
+  broken = error instanceof TypeError;
+}
+if (!broken) throw new Error('Expected writable-slot substitution failure');
+
+const dogReader: Reader<Dog> = Object.freeze({ read: () => dog });
+const animalReader: Reader<Animal> = dogReader;
+if (animalReader.read().name !== 'D') throw new Error('Read contract');
+
+if (false) {
+  // @ts-expect-error The role does not permit replacing its read operation.
+  animalReader.read = () => ({ name: 'cat' });
+}
+// TypeScript still permits a writable structural alias to a readonly property.
+// The known frozen object prevents runtime replacement of this own data slot.
+const writableAlias: MutableReader<Animal> = animalReader;
+let replacementRejected = false;
+try {
+  writableAlias.read = () => ({ name: 'cat' });
+} catch (error) {
+  replacementRejected = error instanceof TypeError;
+}
+if (!replacementRejected || dogReader.read().bark() !== 'woof') {
+  throw new Error('Stable read operation was not protected');
+}
+
+let saved: Animal | undefined;
+const animalWriter: Writer<Animal> = Object.freeze({
+  write: (value: Animal) => { saved = value; },
+});
+const dogWriter: Writer<Dog> = animalWriter;
+dogWriter.write(dog);
+if (saved !== dog) throw new Error('Write contract');
+
+const dogStore: Store<Dog> = Object.freeze({
+  read: () => dog,
+  write: (value: Dog) => { value.bark(); },
+});
+// @ts-expect-error A store of dogs cannot accept every animal.
+const unsafe: Store<Animal> = dogStore;
+
+function first<T>(values: readonly T[]): T | undefined {
+  return values[0];
+}
+if (first([dog])?.bark() !== 'woof') throw new Error('Lost type relation');
+if (first<Dog>([]) !== undefined) throw new Error('Empty result contract');
+```
+
+The freeze here protects only known own function slots; it is not deep
+immutability of values, captured state or arbitrary objects. Use a stable
+callable, closure, or another suitable boundary when callers must not rebind
+operations. Readonly syntax alone does not guarantee runtime enforcement or
+prevent every writable structural alias. See
+[TypeScript readonly alias compatibility](typescript-javascript.md#typescript-readonly-alias-compatibility).
+The read/write role remains invariant even when the operation slots are fixed,
+because callers can pass and retrieve values.
+
+## JavaScript: cancelling a wait
+
+This JavaScript example isolates a cancelled wait from the underlying
+operation. Deferred promises make the interleaving deterministic; the
+simulated effect is local, not external I/O.
+
+<!-- example: js-cancel-wait -->
+```javascript
+import assert from "node:assert/strict";
+
+let complete;
+let applied = false;
+const operation = new Promise(resolve => {
+  complete = () => { applied = true; resolve("committed"); };
+});
+let stopWaiting;
+const cancelledWait = new Promise((_, reject) => {
+  stopWaiting = () => reject(new Error("wait cancelled"));
+});
+const observation = Promise.race([operation, cancelledWait]);
+stopWaiting();
+const otherObserver = operation.then(value => value);
+await assert.rejects(observation, /wait cancelled/);
+assert.equal(applied, false);
+complete();
+assert.equal(await otherObserver, "committed");
+assert.equal(await operation, "committed");
+assert.equal(applied, true);
+```
+
+This is cancellation of one observation, not an implementation of cooperative
+operation cancellation. Other observers retain their promised result. For an
+API that starts background work, define who observes a late rejection even
+when the original caller no longer awaits it; do not leave errors silently
+unhandled or retain abandoned subscriptions indefinitely.
