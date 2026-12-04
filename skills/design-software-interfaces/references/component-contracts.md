@@ -40,7 +40,10 @@ own subscriptions or wait handles. A shared provider owns its shared work.
 The rendered result becomes observable before `Ready`, so a listener can use
 `focus()` from that notification if the focus target is still available.
 Host rendering may be deferred after a state assignment. Tie `Ready` to the
-observable commit of the current render. This host uses the same fallback for
+observable commit of the current render. Once the component accepts a new
+document, the previous preview may remain visible until the host commits a
+replacement or a placeholder. The handle can focus only the current preview
+after its visible commit. This host uses the same fallback for
 all failures, so `Unavailable` carries the document identifier. A different
 client may need stable categories for distinct recovery actions. [S61](sources.md#s61)
 
@@ -78,6 +81,8 @@ can change props or unmount the component. [Async contracts](async-contracts.md)
   `Ready(A)`. Check that the ordinary focus use case works.
 - Start A, switch to B, resolve B, then resolve or reject A. Observe only B's
   completion and appearance. Repeat with A–B–A and deliver the first A last.
+- Switch from a ready A to B while the host delays its next commit. Even if A
+  stays visible, the handle returns `NotAvailable` until B commits.
 - Resolve A and hold its render before the visible commit. Supersede A or
   unmount, then release the queued work. Verify that A cannot commit or emit
   an event. In the active case, verify that `Ready` occurs after the commit.

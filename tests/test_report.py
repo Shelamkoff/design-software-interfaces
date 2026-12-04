@@ -40,6 +40,18 @@ class ReportTests(unittest.TestCase):
                                 {("example", 1): row("skill", None)}, {}, {}, PLAN)
         self.assertEqual(result["counts"], {"unverified_invocation": 1})
 
+    def test_paired_context_observations_are_separate_from_settings(self):
+        before, after = row("baseline", False), row("skill", True)
+        before["result"].update(read_paths=[], usage={"input_tokens": 40})
+        after["result"].update(read_paths=[{"path": "SKILL.md"}], usage={"input_tokens": 120})
+        report_data = report.compare({("example", 1): before}, {("example", 1): after},
+                                     {"example": {"must": ["required"], "avoid": ["bad"]}}, {}, PLAN)
+        self.assertEqual(report_data["trials"][0]["context"], {
+            "baseline": {"read_paths": [], "usage": {"input_tokens": 40}},
+            "skill": {"read_paths": [{"path": "SKILL.md"}], "usage": {"input_tokens": 120}},
+        })
+        self.assertEqual(report_data["model_config"]["settings"], {})
+
     def test_grading_is_bound_to_answer_and_rubric(self):
         before, after = row("baseline", False), row("skill", True)
         rubric = {"example": {"must": ["required"], "avoid": ["bad"]}}
@@ -69,6 +81,13 @@ class ReportTests(unittest.TestCase):
         result = report.trigger_report({("example", 1): row("trigger", None)}, {"example": True}, PLAN)
         self.assertEqual(list(result["counts_by_config"].values()), [{"unknown_positive": 1}])
         self.assertEqual(result["missing_trials"], [])
+
+    def test_trigger_report_preserves_observed_empty_read_trace(self):
+        trial = row("trigger", False)
+        trial["result"]["read_paths"] = []
+        result = report.trigger_report({("example", 1): trial}, {"example": False}, PLAN)
+        self.assertEqual(result["context_trials"], [{"id": "example", "trial": 1,
+                         "model_config": report.model_config(trial["result"]), "read_paths": []}])
 
     def test_missing_both_and_one_arm_are_not_omitted(self):
         plan = {"case_ids": ["example", "other"], "repeat": 2}

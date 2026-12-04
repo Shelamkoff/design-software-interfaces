@@ -10,8 +10,9 @@ against the project minimum; distinguish source checks from executed tests.
   runtime privacy, structural typing, parameter variance, and shared storage.
 - [Kotlin](kotlin.md): collection ownership, visibility, and ABI.
 
-Use [State-leak audit](state-leak-audit.md) for the full procedure and
-[Primary sources](sources.md) for version-specific semantics.
+For version-specific semantics, follow the primary source cited by the relevant
+probe. Use the [state-leak audit](state-leak-audit.md) when a retained alias or
+authority path needs tracing.
 
 ## Counterexamples to mechanical design
 

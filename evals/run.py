@@ -10,11 +10,15 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
 from validate import SKILL, parse_json, read_json, resolve_fixture, validate_evals
+
+
+CONTEXT_FIELDS = ("read_paths", "usage")
+USAGE_FIELDS = {"input_tokens", "cached_input_tokens", "output_tokens", "model_requests"}
 
 
 def tasks(arm: str):
@@ -140,6 +144,37 @@ def skill_copy_digest(directory: Path) -> str:
     return digest(manifest)
 
 
+def validate_read_paths(arm: str, reads) -> None:
+    if not isinstance(reads, list) or (arm == "baseline" and reads):
+        raise ValueError("Invalid skill read trace for this arm")
+    for read in reads:
+        if not isinstance(read, dict) or set(read) not in (
+                {"path"}, {"path", "start_line", "end_line"}):
+            raise ValueError("Expected a skill path with an optional inclusive line range")
+        name = read["path"]
+        if not isinstance(name, str) or not name or "\\" in name:
+            raise ValueError("Invalid relative skill path")
+        path = PurePosixPath(name)
+        if (path.is_absolute() or path.as_posix() != name or ".." in path.parts
+                or not (name == "SKILL.md"
+                        or (path.parts[:1] == ("references",) and path.suffix == ".md"))
+                or not (SKILL / path).is_file()):
+            raise ValueError("Invalid relative skill path")
+        if "start_line" in read:
+            start, end = read["start_line"], read["end_line"]
+            if type(start) is not int or type(end) is not int or not 1 <= start <= end:
+                raise ValueError("Invalid skill read line range")
+
+
+def validate_usage(usage) -> None:
+    if (not isinstance(usage, dict) or not usage or not usage.keys() <= USAGE_FIELDS
+            or any(type(value) is not int or value < 0 for value in usage.values())):
+        raise ValueError("Invalid model usage metrics")
+    if ("input_tokens" in usage and "cached_input_tokens" in usage
+            and usage["cached_input_tokens"] > usage["input_tokens"]):
+        raise ValueError("Cached input exceeds total input")
+
+
 def normalize_adapter_result(arm: str, result) -> dict:
     """Apply the same response contract when running or reading results."""
     if not isinstance(result, dict):
@@ -159,9 +194,13 @@ def normalize_adapter_result(arm: str, result) -> dict:
                          "optional evidence must also be nonempty text")
     if (arm == "baseline" and invoked is True) or (arm == "skill" and invoked is False):
         raise ValueError(f"Invocation contradicts evaluation arm: {arm}")
+    if "read_paths" in result:
+        validate_read_paths(arm, result["read_paths"])
+    if "usage" in result:
+        validate_usage(result["usage"])
     result = {key: result[key] for key in (
         "answer", "model", "agent", "agent_version", "settings",
-        "invocation_evidence") if key in result}
+        "invocation_evidence", *CONTEXT_FIELDS) if key in result}
     result["invoked"] = invoked
     # JSON permits escaped lone surrogates; our UTF-8 output format does not.
     canonical_json(result).encode("utf-8")

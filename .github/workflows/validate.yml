@@ -48,6 +48,8 @@ jobs:
         run: |
           python tests/validate.py
           python -m unittest discover -s tests
+      - name: Verify context budgets
+        run: python tests/check_context.py
       - name: Execute all documentation examples (no skips)
         run: python tests/check_examples.py
       - name: Verify PHP and TypeScript evaluation fixtures

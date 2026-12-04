@@ -473,7 +473,7 @@ A caller can catch ReadFailureInterface without knowing the provider error.
 A single public concrete exception may be simpler if the library owns the
 failure type. Do not automatically translate all exceptions, require marker
 interfaces everywhere, or leak provider-specific details merely for uniformity.
-See [Exception contracts](contracts-compatibility.md#exception-contracts).
+See [Exception contracts](failure-contracts.md#exception-contracts).
 
 ## PHP: a typed lookup with a runtime check
 

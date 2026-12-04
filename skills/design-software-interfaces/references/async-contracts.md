@@ -74,7 +74,7 @@ attempt is pending and what it receives once the outcome is known. A response
 may preserve the same meaning without replaying identical bytes. Tie duplicate
 detection and the protected effect to the same authority, or specify
 reconciliation for effects that cannot share that boundary. [S59](sources.md#s59)
-[Errors and effects](contracts-compatibility.md#errors-and-effects)
+[Errors and effects](failure-contracts.md#errors-and-effects)
 
 ## Concurrency and bounded work
 

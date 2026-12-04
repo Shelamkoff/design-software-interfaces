@@ -5,7 +5,7 @@ import argparse
 from collections import Counter
 from pathlib import Path
 
-from run import ROOT, canonical_json, digest, normalize_adapter_result, provenance, tasks
+from run import CONTEXT_FIELDS, ROOT, canonical_json, digest, normalize_adapter_result, provenance, tasks
 from validate import parse_json, read_json, require
 
 
@@ -15,6 +15,11 @@ def key(row):
 
 def model_config(result):
     return {name: result[name] for name in ("model", "agent", "agent_version", "settings")}
+
+
+def context_observations(row):
+    result = row.get("result", {}) if row else {}
+    return {field: result[field] for field in CONTEXT_FIELDS if field in result}
 
 
 def expected_keys(plan: dict) -> set:
@@ -70,7 +75,9 @@ def load_rows(path: Path, arm: str) -> tuple[dict, dict]:
 
 def trigger_report(rows: dict, expected: dict, plan: dict) -> dict:
     grouped = {}
-    for row in rows.values():
+    context_trials = []
+    for trial_key in sorted(rows):
+        row = rows[trial_key]
         if row["status"] != "completed":
             config = "transport_errors"
             category = "error"
@@ -82,13 +89,20 @@ def trigger_report(rows: dict, expected: dict, plan: dict) -> dict:
             category = ("unknown_positive" if label else "unknown_negative") if invoked is None else (
                 "true_positive" if label and invoked else "false_negative" if label else
                 "false_positive" if invoked else "true_negative")
+            observed = context_observations(row)
+            if observed:
+                context_trials.append({"id": row["id"], "trial": row["trial"],
+                                       "model_config": model_config(result), **observed})
         grouped.setdefault(config, Counter())[category] += 1
     planned = expected_keys(plan)
     require(set(rows) <= planned, "Unplanned trigger trial")
     missing = sorted(planned - set(rows))
-    return {"expected_trials": len(planned), "received_trials": len(rows),
-            "missing_trials": [{"id": case_id, "trial": trial} for case_id, trial in missing],
-            "counts_by_config": {config: dict(counts) for config, counts in grouped.items()}}
+    report = {"expected_trials": len(planned), "received_trials": len(rows),
+              "missing_trials": [{"id": case_id, "trial": trial} for case_id, trial in missing],
+              "counts_by_config": {config: dict(counts) for config, counts in grouped.items()}}
+    if context_trials:
+        report["context_trials"] = context_trials
+    return report
 
 
 def read_grades(path: Path | None) -> dict:
@@ -145,6 +159,13 @@ def compare(baseline: dict, skill: dict, rubrics: dict, grades: dict, plan: dict
     for k in sorted(planned):
         before, after = baseline.get(k), skill.get(k)
         item = {"id": k[0], "trial": k[1]}
+        context = {}
+        for arm, row in (("baseline", before), ("skill", after)):
+            observed = context_observations(row)
+            if observed:
+                context[arm] = observed
+        if context:
+            item["context"] = context
         if before is None and after is None:
             item["status"] = "missing_both"
         elif before is None or after is None:

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.1 — 2026-12-04
+
+- Give contract decisions explicit first references and load the smallest
+  relevant section. Put public failures and exceptions in a focused guide.
+- Specify read-ahead, borrowed bytes, and early traversal cleanup in the
+  bounded parser example. Clarify focus during a deferred component update.
+- Validate reference targets and context budgets. Preserve observed skill reads
+  and usage in evaluation reports and cover mixed-scope activation cases.
+
 ## 1.2.0 — 2026-12-03
 
 - Guide contract design from the caller's task and evidence through observable

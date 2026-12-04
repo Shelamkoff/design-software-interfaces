@@ -60,7 +60,7 @@ completion before promising that the resource can be read.
 | Caller obligations | Which state, resource, permissions, or ordering must already hold? Can the caller know it without racing another actor? |
 | Successful outcome | What must be true of the result, state, and externally visible effects? Which choices can vary without breaking callers? |
 | Invariants | What remains true at published observation points, including callbacks and failures? Who preserves it across changes? |
-| Expected failure | What can the caller distinguish, when and where does it observe the failure, and what can it safely do afterward? [Failure categories](contracts-compatibility.md#public-failure-categories) |
+| Expected failure | What can the caller distinguish, when and where does it observe the failure, and what can it safely do afterward? [Failure categories](failure-contracts.md#public-failure-categories) |
 | Ownership and lifetime | Who may retain, mutate, close, cancel, or reuse inputs and results? When does the work begin and end? |
 | Time and resources | What order, synchronization, deadline, memory, or work bounds do supported callers need? What assumptions make those guarantees feasible? |
 

@@ -104,6 +104,12 @@ class MetadataTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Empty skill body"):
             validate.validate_metadata()
 
+    def test_long_single_line_exceeds_text_budget(self):
+        self.source += " contract evidence outcome authority" * 1800 + "\n"
+        self.write()
+        with self.assertRaisesRegex(ValueError, "exceeds 8 KiB text budget"):
+            validate.validate_metadata()
+
     def test_icon_traversal_rejected(self):
         (self.skill.parent / "outside.svg").write_text("<svg/>", encoding="utf-8")
         self.agent = self.agent.replace("icon_small: assets/icon.svg", "icon_small: ../outside.svg")
@@ -146,6 +152,16 @@ class MetadataTests(unittest.TestCase):
         self.write()
         with self.assertRaisesRegex(ValueError, "Invalid agent interface: display_name"):
             validate.validate_metadata()
+
+
+class RoutingTests(unittest.TestCase):
+    def test_component_route_rejects_an_existing_wrong_anchor(self):
+        source = (validate.SKILL / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("decision-tree", validate.heading_anchors(
+            (validate.SKILL / "references" / "signatures.md").read_text(encoding="utf-8")))
+        with self.assertRaisesRegex(ValueError, "Wrong first reference for Props"):
+            validate.validate_reference_routes(source.replace(
+                "(references/component-contracts.md)", "(references/signatures.md#decision-tree)"))
 
 
 class ContentTests(unittest.TestCase):

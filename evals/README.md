@@ -57,6 +57,12 @@ answer and a design with missing facts. Judge the decisions using the
 case-specific rubrics. A walkthrough by the skill author checks the written
 procedure. Run both arms to evaluate its effect on a model's answers.
 
+For routing calibration, inspect the first relevant read, any extra reads, and
+the answer together. Try a component update (T76), public failure (T89),
+equality and ordering (T93), and paired controls (T92 and T94). An answer
+covered by `SKILL.md` can finish without reference reads. Compare observed
+choices with the [reference map](../skills/design-software-interfaces/SKILL.md#references-by-decision).
+
 ## Transfer and held-out evaluation
 
 The `transfer-*` cases combine boundaries that were not previously exercised
@@ -121,6 +127,20 @@ arm is a protocol failure. Use null when actual invocation is not observable.
 Exit nonzero on transport failure. Only the answering agent's prompt should
 contain the task text; never include expected labels or rubric.
 
+The adapter can also include these fields when its trace exposes them.
+
+- `read_paths` is an ordered array of observed skill document reads. Each
+  item has a skill-relative `path` such as `SKILL.md` or
+  `references/component-contracts.md`. Include `start_line` and `end_line`
+  together for a known one-based inclusive range. Keep repeated reads. Use an
+  empty array when the trace shows zero reads and omit the field for unknown
+  reads. The baseline arm has no installed copy.
+- `usage` can contain `input_tokens`, `cached_input_tokens`, `output_tokens`,
+  and `model_requests`. Record available provider totals across the trial as
+  nonnegative integers. Cached input is part of total input. Omit unknown
+  counts and omit the object when all counts are unknown. Keep measurements
+  outside `settings`, which is used to establish comparable runs.
+
 The runner saves one JSONL row per trial, including the revision, case ID, arm,
 trial, skill_sha256, suite_sha256, prompt_sha256, the complete planned case IDs
 and repeat count, status and adapter response or a sanitized error category.
@@ -148,6 +168,11 @@ file is invalid, not a successful experiment. Use the same --case selection
 and --repeat in both arms. Older JSONL without the plan must be rerun (or
 retained as historical data, not treated as a complete new experiment).
 No grade is inferred from a completed answer.
+
+When present, the trigger report includes per-trial `context_trials` and the
+behavioral report includes per-arm `context` on each trial. Compare these
+observations only within matching model, agent, settings, and prompt. The
+reports distinguish missing telemetry from observed zero reads.
 
 For manual/independent grading add `--grades grades.json`. The JSON array
 contains one object per graded answer, with id, trial, arm, answer_sha256

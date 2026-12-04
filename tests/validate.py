@@ -17,6 +17,29 @@ EXAMPLE_ID = re.compile(r"<!-- example: ([a-z0-9-]+) -->")
 LANGUAGES = {"php": "php", "ts": "ts", "typescript": "ts",
              "js": "javascript", "javascript": "javascript",
              "kt": "kotlin", "kotlin": "kotlin"}
+REFERENCE_ROUTES = {
+    "Caller task, facts or admitted outcomes": "contract-design.md",
+    "Conflicting evidence about a promise":
+        "contracts-compatibility.md#resolve-conflicting-contract-evidence",
+    "Compose guarantees across dependencies": "contract-architecture.md#compose-compatible-promises",
+    "Atomicity across concurrent calls": "contract-architecture.md#place-atomicity-at-the-authority",
+    "Missing or excess API operations": "api-surface-design.md",
+    "Functions, classes, protocols or orchestrators": "abstraction-decisions.md",
+    "Generic relationships or variance": "generic-contracts.md",
+    "Provider selection or extension points": "extensibility.md",
+    "Visibility, invariants or dependency roles": "encapsulation-solid.md",
+    "Aliases, retained authority or cleanup ownership": "state-leak-audit.md",
+    "Public failures, exceptions or their effects": "failure-contracts.md",
+    "Deferred work, cancellation, retries or backpressure": "async-contracts.md",
+    "Props, events or component lifecycle": "component-contracts.md",
+    "Signatures, defaults or names": "signatures.md",
+    "Equality, matching, ordering or hashing":
+        "contracts-compatibility.md#equality-matching-ordering-and-hashing",
+    "Compatibility with existing consumers or providers": "contracts-compatibility.md#api-evolution",
+    "Semantics across related packages": "api-family-review.md",
+    "Acceptance cases or verification method": "contract-verification.md",
+    "A guarantee depends on a compiler or runtime": "language-examples.md",
+}
 
 
 def require(condition: bool, message: str) -> None:
@@ -92,7 +115,8 @@ def validate_metadata() -> None:
     description = metadata.get("description")
     require(nonempty_text(description) and len(description) <= 1024,
             "Invalid description length")
-    # Project budget for progressive disclosure, not a format requirement.
+    # Keep the offline check independent of tokenizer downloads.
+    require(len(source.encode("utf-8")) <= 8_192, "SKILL.md exceeds 8 KiB text budget")
     require(len(source.splitlines()) <= 500, "SKILL.md exceeds 500-line budget")
     require((ROOT / "LICENSE").read_bytes() == (SKILL / "LICENSE").read_bytes(),
             "Root and installable licenses differ")
@@ -178,6 +202,33 @@ def markdown_links(source: str):
                 yield child.attrGet("href")
             elif child.type == "image":
                 yield child.attrGet("src")
+
+
+def validate_reference_routes(source: str) -> int:
+    tokens = MARKDOWN.parse(source)
+    headings = {i: tokens[i + 1].content for i, token in enumerate(tokens)
+                if token.type == "heading_open" and token.tag in ("h1", "h2")}
+    route_headings = [i for i, title in headings.items() if title == "References by decision"]
+    require(len(route_headings) == 1, "Expected one reference routing section")
+    start = route_headings[0]
+    end = next((i for i in headings if i > start), len(tokens))
+    section = tokens[start:end]
+    tables = [i for i, token in enumerate(section) if token.type == "tbody_open"]
+    require(len(tables) == 1, "Expected one reference routing table")
+    start = tables[0]
+    end = next(i for i in range(start + 1, len(section)) if section[i].type == "tbody_close")
+    cells = [token for token in section[start:end] if token.type == "inline"]
+    require(len(cells) == 2 * len(REFERENCE_ROUTES), "Unexpected number of reference routes")
+    seen = set()
+    for question, destination in zip(cells[::2], cells[1::2]):
+        label = question.content
+        require(label in REFERENCE_ROUTES and label not in seen, f"Unexpected routing question: {label}")
+        targets = [child.attrGet("href") for child in destination.children or []
+                   if child.type == "link_open"]
+        expected = "references/" + REFERENCE_ROUTES[label]
+        require(targets == [expected], f"Wrong first reference for {label}: expected {expected}")
+        seen.add(label)
+    return len(seen)
 
 
 def validate_links() -> int:
@@ -315,11 +366,12 @@ def validate_evals() -> tuple[int, int]:
 
 def main() -> None:
     validate_metadata()
+    routes = validate_reference_routes((SKILL / "SKILL.md").read_text(encoding="utf-8"))
     links = validate_links()
     examples = load_examples()
     sources = validate_sources()
     triggers, cases = validate_evals()
-    print(f"PASS: metadata, {links} local links/anchors, {sources} cited sources, "
+    print(f"PASS: metadata, {routes} reference routes, {links} local links/anchors, {sources} cited sources, "
           f"{len(examples)} example IDs, "
           f"{triggers} trigger and {cases} behavioral fixtures")
     print("External link availability and model effectiveness were not tested.")

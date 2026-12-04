@@ -6,17 +6,16 @@ their guarantees to acceptance cases. All declarations and calls are pseudocode.
 ## Client scenarios
 
 A client already has one record and wants validation. A second client reads
-many consecutive records from memory or a borrowed blocking file. It must see
-early records before reading the rest of the source and may stop early.
-Both clients need the same record grammar.
+consecutive records incrementally from memory or a borrowed blocking file and
+may stop early. This client accepts reading one chunk at a time, including a
+chunk that contains the entire remainder of a small source. Both clients need
+the same record grammar.
 
 A record contains one to eight ASCII uppercase letters. A sequence contains
 zero or more such records, each terminated by LF. The last record requires LF.
 Empty sequences are valid. Empty records, CRLF, and other bytes are invalid.
-These clients need sequential reads and block on I/O while consuming a record.
-They agree to use a source whose bytes stay stable during traversal. A stream
-must support blocking reads and give the parser exclusive use of its cursor
-while a traversal is active.
+The sequence client accepts blocking I/O and provides a stable source. The
+parser needs exclusive use of its logical cursor during active traversal.
 
 ## Specify the observable contract
 
@@ -24,10 +23,11 @@ while a traversal is active.
 
 - The caller supplies a positive maximum and uses an open source with an
   exclusive sequential cursor during traversal.
-- `Bytes` contains one to `limit` bytes and advances the cursor by that amount.
-  A short read is allowed when more data remains. An adapter may cap its
-  internal request below `limit`. This lets a stream adapter avoid allocating
-  the entire caller limit.
+- `Chunk` lends a read-only view of one to `limit` bytes and advances the
+  cursor by that amount. The view stays valid until the next read attempt,
+  cursor repositioning if supported, or source closure. A caller that needs
+  the bytes longer takes an owned copy. An adapter can return a short chunk
+  and cap its own allocation.
 - `End` means EOF with no more bytes for this traversal. Repeated reads at EOF
   return `End` while the source stays unchanged. Temporary lack of data in a
   nonblocking source needs a different contract.
@@ -40,22 +40,27 @@ while a traversal is active.
 
 - `parseRecord` is pure. It returns a value when the supplied bytes meet the
   record grammar and `InvalidRecord` otherwise.
-- `parseRecords` creates one traversal. Reads start on consumption. Records
-  arrive in input order. Already-emitted values remain valid after subsequent
-  reads, failure, or closure.
+- `parseRecords` creates one traversal without reading or taking the cursor.
+  The first `next()` starts the exclusive borrow. The caller serializes calls
+  and keeps the source open and its bytes stable throughout the borrow. Records
+  arrive in input order as independent values.
 - Validate the current record at LF. Count only the bytes before its
   delimiter and reject as soon as a ninth byte arrives before LF. At clean
   EOF, an unfinished record is invalid. The first invalid record terminates
   the traversal with `InvalidRecord(number)`, where the number is its
   one-based position. A source failure before termination stops the traversal
   with `ReadFailure`, including if a partial record was awaiting more bytes.
-- The parser borrows the source for traversal and leaves it open when the
-  consumer stops, including after failure. The caller releases its source.
-  While suspended after a yield, the cursor may be ahead of that record because
-  the parser can retain the rest of the current chunk. Resumption at a record
-  boundary requires a separate cursor contract.
-- The parser requests at most 256 bytes per source read. It can retain one
-  chunk and a bounded record in progress.
+- End of input, failure, or an explicit `close()` ends the borrow and leaves
+  the source open. `close()` is idempotent, including before the first read.
+  The caller closes the traversal when stopping early and releases the source
+  separately. `next()` is supported on fresh and active traversals.
+- Each source read requests at most 256 bytes. After finding a record's LF,
+  return that record before requesting another chunk. At that yield, the
+  logical cursor may be up to 255 bytes past the LF within the current chunk.
+  Closing the traversal discards any unconsumed bytes in that chunk and leaves
+  the cursor at its current position. Resumption at a record boundary needs a
+  separate cursor contract.
+- The parser retains at most one borrowed chunk and one bounded record in progress.
   Parser auxiliary storage is bounded by the chunk and maximum record sizes.
   Storage already owned by the source, values retained by the consumer, and
   runtime allocation overhead have their own bounds.
@@ -69,35 +74,38 @@ cursor promises independently of how the caller obtains and closes them.
 
 ```text
 BlockingByteSource.readAtMost(limit: PositiveByteCount)
-  -> Bytes(data) | End | ReadFailure
+  -> Chunk(view: BorrowedBytes) | End | ReadFailure
 
 parseRecord(input: Bytes)
   -> Record | InvalidRecord
 
-parseRecords(source: BlockingByteSource)
-  -> SingleUseSequence<Record, InvalidRecord(number) | ReadFailure>
+parseRecords(source: BlockingByteSource) -> RecordTraversal
+RecordTraversal.next() -> Record | End | InvalidRecord(number) | ReadFailure
+RecordTraversal.close() -> Unit
 ```
 
 Construct a memory source from stable bytes, using owned storage or a documented
 immutable input. Construct a stream source around a readable, blocking handle.
 Each adapter makes the same byte-read promise for its supported stream type.
 
-Check the composition. The read role allows short nonempty chunks. The parser
-assembles bytes across chunk boundaries, stops at EOF or the first failure,
-and never needs to close the source. A source with transient empty reads needs
-an adapter that can distinguish end of input and support blocking reads.
+The parser consumes each borrowed view before the next read and retains owned
+bytes for any unfinished record. It can interpret short chunks and leaves the
+source open. To use a nonblocking source here, an adapter must distinguish
+temporary absence from EOF and supply blocking reads.
 [Composition](contract-architecture.md#compose-compatible-promises)
 
 ## Representative calls
 
 ```text
 parseRecord(bytes("ABC"))                         -> Record("ABC")
-parseRecords(memorySource(bytes("A\nBC\n")))    -> Record("A"), Record("BC"), End
-parseRecords(memorySource(bytes("A\nB")))        -> Record("A"), InvalidRecord(2)
+traversal = parseRecords(memorySource(bytes("A\nBC\n")))
+traversal.next()                                  -> Record("A")
+traversal.next()                                  -> Record("BC")
+traversal.next()                                  -> End
 ```
 
-The stream consumer opens the handle, iterates or stops early, and closes it
-in its own cleanup. An in-memory caller can use the same record operations.
+The stream consumer opens the handle and creates the traversal. Cleanup closes
+the traversal, then the handle. An in-memory caller uses the same operations.
 Seek, stream creation, framing configuration, and an extension interface for
 parsing can be considered when real client scenarios require them.
 
@@ -109,9 +117,11 @@ parsing can be considered when real client scenarios require them.
 | A source can deliver two or more records but returns short reads | The sequence yields each complete record in order, even when a read splits a record or its LF. |
 | Eight uppercase letters followed by LF are consumed | The traversal yields one record of eight letters and ends. |
 | A second record is missing LF, empty, has CRLF, or contains nine bytes before LF | The first valid result remains usable. The second record fails with `InvalidRecord(2)` and the traversal terminates. |
-| An opened stream is wrapped and the returned sequence remains unconsumed | Its cursor stays at its starting point. With a recording source, observe zero read requests. |
-| The source fails after at least one result | The earlier result stays usable and the next observation is a read error. |
-| The consumer stops after one result | The original handle remains open. A test may observe read-ahead within the documented chunk bound. |
+| An opened stream is wrapped and the traversal has yet to advance | Its cursor stays at its starting point. With a recording source, observe zero read requests. |
+| The whole source `A\nB\n` arrives in one chunk and the caller takes one step | It receives `A` after one read. The cursor is at byte 4, two bytes past the returned record's LF. |
+| A read fails after a result and with no additional complete record buffered | The previous result stays usable. The traversal observes `ReadFailure` and releases its borrow. |
+| A source reuses its buffer across short reads | An emitted record and an unfinished record assembled across reads retain their correct bytes. |
+| The caller closes the traversal twice after one result | The borrow ends. The source stays open without rewinding, and the caller can use the cursor again. |
 | A conforming adapter receives a large requested maximum on small input | The result respects the maximum and the adapter's own resource policy. Verify any claimed allocation bound with an actual probe. |
 | The same source suite runs against memory and blocking stream sources | Both meet read size, cursor progress, EOF, and error semantics. They may choose different valid short-read sizes. |
 

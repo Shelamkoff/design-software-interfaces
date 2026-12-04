@@ -57,6 +57,46 @@ print(json.dumps({'answer':'transport only', 'model':'test-adapter', 'agent':'fa
             runner.run_one("trigger", "test", [sys.executable, "-c", probe], 15)
 
     @unittest.skipUnless(os.name == "posix", "POSIX process groups required")
+    def test_adapter_preserves_ordered_reads_and_usage(self):
+        probe = """import json
+reads = [{'path':'SKILL.md'},
+         {'path':'references/component-contracts.md','start_line':23,'end_line':38},
+         {'path':'references/component-contracts.md','start_line':47,'end_line':60}]
+print(json.dumps({'answer':'transport only', 'model':'fake', 'agent':'fake',
+                  'agent_version':'1', 'settings':{}, 'invoked':True,
+                  'invocation_evidence':'test trace', 'read_paths':reads,
+                  'usage':{'input_tokens':1400,'cached_input_tokens':900,
+                           'output_tokens':117,'model_requests':2}}))
+"""
+        result = runner.run_one("skill", "test", [sys.executable, "-c", probe], 15)
+        self.assertEqual(result["read_paths"], [
+            {"path": "SKILL.md"},
+            {"path": "references/component-contracts.md", "start_line": 23, "end_line": 38},
+            {"path": "references/component-contracts.md", "start_line": 47, "end_line": 60},
+        ])
+        self.assertEqual(result["usage"], {"input_tokens": 1400, "cached_input_tokens": 900,
+                                           "output_tokens": 117, "model_requests": 2})
+
+    def test_invalid_context_observations_are_rejected(self):
+        valid = {"answer": "test", "model": "fake", "agent": "fake",
+                 "agent_version": "1", "settings": {}, "invoked": None}
+        for arm, invalid in (
+                ("skill", {"read_paths": [{"path": "../SKILL.md"}]}),
+                ("skill", {"read_paths": [{"path": "/tmp/SKILL.md"}]}),
+                ("skill", {"read_paths": [{"path": "references/missing.md"}]}),
+                ("skill", {"read_paths": [{"path": "SKILL.md", "start_line": 1}]}),
+                ("skill", {"read_paths": [{"path": "SKILL.md", "start_line": 9, "end_line": 8}]}),
+                ("baseline", {"read_paths": [{"path": "SKILL.md"}]}),
+                ("skill", {"usage": {"input_tokens": True}}),
+                ("skill", {"usage": {"output_tokens": -1}}),
+                ("skill", {"usage": {"input_tokens": 5, "cached_input_tokens": 6}})):
+            with self.subTest(arm=arm, invalid=invalid), self.assertRaises(ValueError):
+                runner.normalize_adapter_result(arm, valid | invalid)
+        self.assertNotIn("read_paths", runner.normalize_adapter_result("trigger", valid))
+        observed = runner.normalize_adapter_result("trigger", valid | {"read_paths": []})
+        self.assertEqual(observed["read_paths"], [])
+
+    @unittest.skipUnless(os.name == "posix", "POSIX process groups required")
     def test_adapter_error_is_not_answer(self):
         with self.assertRaisesRegex(RuntimeError, "exited 2"):
             runner.run_one("baseline", "test", [sys.executable, "-c", "raise SystemExit(2)"], 15)

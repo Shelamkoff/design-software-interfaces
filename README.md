@@ -126,6 +126,10 @@ npx skills remove design-software-interfaces -g
 
 For a manual installation, replace or remove the installed skill directory yourself. Review local changes before replacing an existing copy.
 
+After an update, confirm the agent's discovered skill path and the
+`metadata.version` in that copy of `SKILL.md`. Project and user installations
+can point to different versions. Start a fresh session to verify discovery.
+
 ## Skill contents
 
 The entry point is [SKILL.md](skills/design-software-interfaces/SKILL.md). Additional guidance is loaded as needed:
@@ -142,7 +146,8 @@ The entry point is [SKILL.md](skills/design-software-interfaces/SKILL.md). Addit
 | [Signatures](skills/design-software-interfaces/references/signatures.md) | Naming, parameter objects, options, configuration, DI, and builders |
 | [Generic contracts](skills/design-software-interfaces/references/generic-contracts.md) | Type relationships, variance, and typed extension boundaries |
 | [Async contracts](skills/design-software-interfaces/references/async-contracts.md) | Cancellation, lifecycle, backpressure, concurrency, and deferred errors |
-| [Contracts and compatibility](skills/design-software-interfaces/references/contracts-compatibility.md) | Errors, effects, substitution, caching, API evolution, and verification |
+| [Failure contracts](skills/design-software-interfaces/references/failure-contracts.md) | Public outcomes, exceptions, effects, and recovery |
+| [Contracts and compatibility](skills/design-software-interfaces/references/contracts-compatibility.md) | Conflicting evidence, substitution, caching, ownership, and API evolution |
 | [API surface design](skills/design-software-interfaces/references/api-surface-design.md) | Consumer scenarios, missing/excess operations, construction, atomicity, and API cost |
 | [Worked library design](skills/design-software-interfaces/references/worked-example.md) | Bounded reader and parser in pseudocode, shared source role, ownership, and acceptance cases |
 | [Extensibility](skills/design-software-interfaces/references/extensibility.md) | Capabilities, strategies, resolvers, registries, plugins, factories, and decorators |
@@ -158,17 +163,23 @@ From the repository root, with Python 3.10 or later:
 python -m pip install -r requirements-dev.txt
 python tests/validate.py
 python -m unittest discover -s tests
+python tests/check_context.py
 python tests/check_examples.py
 python tests/check_fixtures.py --language php --language ts
 # With Kotlin/JVM 1.9.x (required for the historical copy() fixtures):
 python tests/check_fixtures.py --language kt
 ```
 
-The first command installs development-only YAML and CommonMark parsers; the
-structural validator checks skill metadata, Markdown links and images (including
-reference links), installation boundaries, numbered bibliography references,
-fenced examples, and evaluation fixtures. Every numbered source must be
-cited by installed guidance; IDs need not be consecutive.
+The first command installs the development dependencies. The offline validator
+checks metadata, the entry text size, expected first reference targets, local
+links and anchors, installation boundaries, bibliography citations, examples,
+and evaluation fixtures. Installed guidance cites each numbered source.
+
+The context check counts Markdown using `o200k_base` and enforces budgets for
+the entry and three representative whole-file routes. The encoding is downloaded
+on first use unless already cached. The measurement represents skill text size.
+The [evaluation protocol](evals/README.md) records observed model usage separately.
+
 Use an example marker immediately before every executable PHP, TypeScript,
 JavaScript or Kotlin fence; optional fence info attributes are supported.
 Pseudocode should use a text fence. External URL availability and raw HTML
@@ -209,10 +220,13 @@ part of the installed skill directory.
 
 ## Package the skill
 
-The validation workflow on the default branch publishes a commit-identified
-ZIP artifact only after all validation and compatibility jobs pass. It
-contains the installable skill directory, not repository tests, evals, or
-developer documentation. Download the artifact from the corresponding
+Download a versioned ZIP from
+[GitHub Releases](https://github.com/Shelamkoff/design-software-interfaces/releases)
+for manual installation. Match its SHA-256 to the value in the release notes.
+The ZIP contains the installable skill directory.
+
+The default-branch workflow also publishes a commit-identified ZIP artifact
+after its validation and compatibility jobs pass. Find the corresponding
 [Actions run](https://github.com/Shelamkoff/design-software-interfaces/actions)
 and use the contained `design-software-interfaces.zip`.
 
@@ -225,8 +239,9 @@ python tests/package_skill.py --revision "$(git rev-parse HEAD)" --output design
 The packager uses only committed blobs, rejects symlinks, verifies the archive
 against the selected commit, and reports its SHA-256. Repeated builds with
 the same Python/zlib toolchain and committed inputs produce identical bytes.
-The output file must not already exist. Packaging does not publish a tagged
-release or assert that empirical model evaluations have been completed.
+Use a new output file. For distribution, record the skill version, full commit
+ID, and ZIP SHA-256 together. Match the digest before installing a forwarded
+copy with the same filename. Keep already distributed archives immutable.
 
 ## License
 
