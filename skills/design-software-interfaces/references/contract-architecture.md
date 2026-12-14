@@ -22,8 +22,8 @@ ownership is often enough.
 
 Consider which type or package owns the public contract and how it will evolve.
 The transport's schema describes part of a remote contract. Review protocol
-semantics, authorization, retries, and operational guarantees with the applicable
-standard and service requirements.
+semantics, authorization, retries and operational guarantees. Check the
+[versions that exchange or persist data](contracts-compatibility.md#data-across-versions).
 
 ## Choose a sufficient surface
 
@@ -79,9 +79,10 @@ Passing the view directly violates the queue's ownership assumption even when
 both declarations use `Bytes`. Copy the needed bytes before retaining them if
 a deferred handoff is required, with an explicit size and queue capacity. A
 synchronous consumer that finishes before the next read can borrow the view
-under a different contract. If a third party can change the bytes during
-copying, establish a coherent snapshot or exclusive access. Define who retains
-a chunk if the queue rejects it.
+under a different contract. If the bytes can change during copying, establish
+a coherent snapshot or exclusive access. For example, on `QueueFull` the
+producer can retain the owned chunk and pause reads until retry or cancellation.
+Count that pending chunk in the memory bound.
 
 Walk the failure branches as carefully as success. Ask whether a participant can
 fail after a visible effect, whether a previous step remains committed, and

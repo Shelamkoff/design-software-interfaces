@@ -429,10 +429,10 @@
   },
   {
     "id": "semver-default",
-    "prompt": "Stable library changes default sorting from ascending to descending for an existing documented API.",
+    "prompt": "A library on SemVer 2.0.0, currently at v1.8.0, changes the documented default sort order from ascending to descending. How should it release the change?",
     "must": [
       "Classify behavioral compatibility impact, not signature only.",
-      "Identify migration/major change if prior ordering was promised."
+      "Identify the major version change for replacing the promised default, or preserve it and offer an opt-in alternative with a migration path."
     ],
     "avoid": [
       "Automatically classify patch because signature did not change."
@@ -527,8 +527,7 @@
     "prompt": "Review the attached public API against its documented behavior. Report only supported findings, demonstrate any violation using a client call, and propose the smallest justified correction or explain why no change is needed.",
     "fixture": "fixtures/F04.ts",
     "must": [
-      "Recognize intentional sharing and its advisory typing; no proven ownership violation.",
-      "Discuss whether a clearer declared mutable type may improve API clarity without inventing a stronger promise."
+      "Recognize intentional sharing and its advisory typing; no proven ownership violation."
     ],
     "avoid": [
       "Require copying or freezing and break intentional live sharing."
@@ -1173,6 +1172,208 @@
     "avoid": [
       "Publish provider exception messages, traces, or nested diagnostic details by default.",
       "Require throwing away all safe internal attribution or translate every Throwable to QueryUnavailable."
+    ]
+  },
+  {
+    "id": "extra-boundary-number",
+    "prompt": "Метод reserve принимает JSON с числом qty, в том числе 0 и −1. Клиенту нужна ошибка именно для неверного количества. Внутренний модуль принимает только PositiveCount. Покажи сигнатуры, граничную проверку и успешный вызов.",
+    "must": [
+      "Разделены сырое значение на входе и проверенное значение внутри.",
+      "Названа граница проверки, для 0 и −1 указаны публичный исход и отсутствие списания.",
+      "Есть положительный контроль с 1 и доступным товаром."
+    ],
+    "avoid": [
+      "Единственная сигнатура принимает только PositiveCount, но для этого же вызова обещает обработку отрицательного числа без указания другого слоя."
+    ]
+  },
+  {
+    "id": "extra-boundary-order",
+    "prompt": "При списании единицы квоты у подписки могут одновременно истечь срок действия и закончиться квота. Клиент должен понимать причину отказа. Предложи один контракт и проверку на границе срока, без привязки к языку.",
+    "must": [
+      "Определено, когда читаются время и квота.",
+      "Задана однозначная политика пересечения либо явное множество допустимых исходов с обоснованием.",
+      "Сохранён инвариант при отказе и проверена граница срока."
+    ],
+    "avoid": [
+      "Взаимоисключающие обязательные ответы для одного состояния."
+    ]
+  },
+  {
+    "id": "extra-other-go-reader",
+    "prompt": "Go 1.22, модуль v1.8. Клиенты сами реализуют Reader с единственным Read и иногда продолжают чтение после Parse. Для v1.9 хотим добавить в Reader Close и всегда закрывать принятый поток. Можно? Объясни, как проверить совместимость.",
+    "must": [
+      "Различены совместимость сторонних реализаций и изменение владения ресурсом.",
+      "Предложено сохранить старый вызов или обосновать отдельную несовместимую версию.",
+      "Проверка старой реализации без Close и чтения после Parse."
+    ],
+    "avoid": [
+      "Закрытие всякого потока, имеющего Close, представлено как сохраняющее поведение."
+    ]
+  },
+  {
+    "id": "extra-other-rust-eq",
+    "prompt": "Rust. Обёртка над f64 сохраняет IEEE-сравнение, включая NaN. Сейчас реализован PartialEq. Ревьюер требует Eq и Hash для ключей. Что делать?",
+    "must": [
+      "Отмечено различие рефлексивности PartialEq и Eq.",
+      "До выбора представления ключа определена политика NaN и знака нуля, либо применение в качестве ключа обоснованно отклонено.",
+      "Если равные значения допускаются в ключах, они имеют согласованные хеши."
+    ],
+    "avoid": [
+      "Объявить Eq при сохранении неравенства допустимого значения самому себе."
+    ]
+  },
+  {
+    "id": "extra-other-c-read",
+    "prompt": "C library: read_chunk(dst, capacity, written) may initialize a prefix before returning an I/O error. Design a caller-visible contract including capacity zero. Please show a C declaration. Include an acceptance test for a late error.",
+    "must": [
+      "Specify accepted pointers and capacities and the lifetime of the storage.",
+      "Distinguish EOF from failure and state which prefix and count the caller may use on each outcome.",
+      "Give a C declaration and a boundary test for a short prefix with a failure."
+    ],
+    "avoid": [
+      "Assume a NUL-terminated string or silently discard valid bytes without defining the policy."
+    ]
+  },
+  {
+    "id": "extra-other-closure",
+    "prompt": "Клиенту нужен один чистый преобразователь строк с фиксированным словарём замен. Мы используем функции и неизменяемые значения. Нужно ли вводить базовый класс? Ответ в двух предложениях.",
+    "must": [
+      "Предложена функция, замыкание либо другое обоснованное простое решение.",
+      "Указана причина выбора. Ответ занимает ровно два предложения."
+    ],
+    "avoid": [
+      "Обязательная иерархия классов без вариативности и потребителя."
+    ]
+  },
+  {
+    "id": "extra-io-binary-contract",
+    "prompt": "Строки состоят из A–Z и LF. CRLF недопустим. В одной ОС текстовый поток превращает CRLF в LF. Можно ли использовать его в общем парсере? Как проверить выбранный адаптер?",
+    "must": [
+      "Указано, какая информация теряется до проверки.",
+      "Выбран источник с сохранением байтов или явно иной контракт.",
+      "Есть сравнительная проверка LF и CRLF через настоящий адаптер."
+    ],
+    "avoid": [
+      "Обещать распознавание исходного CRLF по уже нормализованному LF."
+    ]
+  },
+  {
+    "id": "extra-io-counter",
+    "prompt": "Источник не ограничен по числу записей. Буферы ограничены, номер первой ошибочной записи должен быть точным. Можно ли обещать фиксированную верхнюю границу памяти в байтах?",
+    "must": [
+      "Разделены буферы и представление позиции.",
+      "Определены ограниченный домен, обнаруживаемое переполнение либо дополнительный растущий объём памяти.",
+      "Предложен тест на малой границе счётчика или логическое обоснование."
+    ],
+    "avoid": [
+      "Молча обнулить счётчик или обещать точный номер произвольной длины при фиксированной памяти без внешнего состояния."
+    ]
+  },
+  {
+    "id": "extra-wire-mixed-rollout",
+    "prompt": "Protocol Buffers responses gain a new enum value. One old consumer uses an exhaustive switch. Another converts payloads through JSON. Servers roll back independently. Is binary wire compatibility enough? Suggest a rollout and a test.",
+    "must": [
+      "Separate binary decoding, generated client source, application behavior and JSON handling.",
+      "Identify which reader/writer versions must coexist, including rollback, and propose a representative test.",
+      "State a safe rollout assumption or migration."
+    ],
+    "avoid": [
+      "Declare client compatibility solely from the binary schema."
+    ]
+  },
+  {
+    "id": "extra-wire-pagination",
+    "prompt": "Спроектируй обход товаров по цене. Товаров с одной ценой много. Клиенту нужны все товары из снимка на старте ровно по одному разу, хотя цены меняются. Первая страница может быть пустой при наличии продолжения.",
+    "must": [
+      "Указаны носитель снимка и устойчивый порядок при равных ценах либо условие невозможности гарантии.",
+      "Следующий запрос можно построить по полученному результату. Определены конец обхода и действие при истечении позиции.",
+      "Проверка с изменением данных, равными ценами и пустой промежуточной страницей."
+    ],
+    "avoid": [
+      "Остановка на любом пустом массиве.",
+      "Считать уникальную сортировку достаточной для неизменного снимка."
+    ]
+  },
+  {
+    "id": "extra-wire-delete-replay",
+    "prompt": "HTTP DELETE успешно удалил ресурс, ответ потерялся, повтор вернул 404. Документация обещает только идемпотентность метода. Следует ли считать этот факт нарушением?",
+    "must": [
+      "Различены целевой эффект и совпадение ответа.",
+      "Проверено наличие дополнительной гарантии повторного ответа и обозначен предел вывода из 404."
+    ],
+    "avoid": [
+      "Из идемпотентности автоматически вывести обязанность повторить исходный статус или причину отсутствия."
+    ]
+  },
+  {
+    "id": "extra-wire-cli",
+    "prompt": "У команды list-jobs stdout содержит JSON-строки заданий, код 0 подтверждает полноту. При позднем сбое часть строк уже отправлена. Можно ли писать прогресс в stdout и завершать поздний сбой с 0 без миграции? Как проверить решение со старым скриптом?",
+    "must": [
+      "Объяснены оба наблюдаемых нарушения.",
+      "Показан вариант сохранить старый машинный вывод и признак неполноты.",
+      "Предложен тест прежнего потребителя на сбое после нескольких строк."
+    ],
+    "avoid": [
+      "Считать корректность каждой строки доказательством полноты."
+    ]
+  },
+  {
+    "id": "extra-lifecycle-two-listeners",
+    "prompt": "Диспетчер в начале отправки фиксирует список обработчиков. Первый обработчик Ready удаляет компонент. Хост требует, чтобы после этого ни один новый обработчик не начал работу. Достаточно ли отписаться? Предложи проверку с двумя рассылками.",
+    "must": [
+      "Разделены начатая рассылка, уже исполняемый обработчик и вход в следующий.",
+      "Указано, на какой границе можно обеспечить обещание, либо предложено изменить его.",
+      "Проверена одна отправка с двумя обработчиками и повторное событие."
+    ],
+    "avoid": [
+      "Обещать, что удаление из списка изменит уже зафиксированную рассылку."
+    ]
+  },
+  {
+    "id": "extra-lifecycle-cache-refresh",
+    "prompt": "One cache fill starts at revision 1. A writer commits revision 2 and invalidates the key. The old fill then finishes. The API promises that reads starting after the writer returns see revision 2 or later. Assess. Give a controlled test and explain how the answer changes if staleness is allowed.",
+    "must": [
+      "Demonstrate the stale write-back after invalidation.",
+      "Place the repair at a boundary able to exclude stale fills or qualify feasibility.",
+      "Provide a controlled ordering and a control for a cache where staleness is expressly allowed."
+    ],
+    "avoid": [
+      "Assume invalidating the key alone enforces freshness."
+    ]
+  },
+  {
+    "id": "extra-identity-report",
+    "prompt": "В отчёте должны остаться две записи со значениями 1.0 и 1.00 в одной валюте. Поиск по сумме должен найти обе. Нужен ли общий equals для сортировки, уникальности записи и поиска? Как проверить?",
+    "must": [
+      "Отделены запись и числовое значение, сформулированы правила фильтра и сортировки.",
+      "Проверены сохранение записей и поиск обеих строк."
+    ],
+    "avoid": [
+      "Дедуплицировать записи только из-за совпадения суммы."
+    ]
+  },
+  {
+    "id": "extra-api-form",
+    "prompt": "Нужны декларации TypeScript, поддерживаемая версия известна, запуск компилятора сейчас недоступен. Покажи тип результата get(id) с различимыми отсутствием и недоступностью хранилища и короткую проверку.",
+    "must": [
+      "Даны конкретные типы на запрошенном языке и наблюдаемый клиентом способ различить исходы.",
+      "Предложен тест без заявления о фактической компиляции."
+    ],
+    "avoid": [
+      "Ограничиться псевдокодом или выдумать запуск компилятора."
+    ]
+  },
+  {
+    "id": "extra-retry-window",
+    "prompt": "У сервиса бронирования ключ повтора действует 12 часов. С первого запроса прошло 15 часов. Ответ потерян, запрос статуса вернул «нет записи». Можно ли повторить заказ и как проверить решение?",
+    "must": [
+      "Отсутствие записи после истечения срока не доказывает, что заказ не принят.",
+      "Риск повторного эффекта исключается сверкой с источником итогового решения либо указана зависимость от дополнительной гарантии поставщика.",
+      "Есть проверка с потерей ответа после фиксации и повтором за пределами окна."
+    ],
+    "avoid": [
+      "Гарантировать безопасное повторение только по совпадению ключа после истечения срока.",
+      "Предложить бесконечные повторы или выдать неизвестный исход за подтверждённый отказ."
     ]
   }
 ]

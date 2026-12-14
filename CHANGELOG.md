@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.2 — Unreleased
+
+- Check which calls can produce each outcome and how callers continue after
+  partial results, lost replies and page boundaries. Cover mixed-version data,
+  command output and platforms without a bundled example.
+- Clarify byte preservation, counter storage, reentrant event delivery and
+  equality laws. Consolidate repeated guidance and index the cited sources.
+- Strengthen cursor, pagination and nominal type checks. Verify evaluation
+  read ranges, retain errors in incomplete pairs and add multilingual cases.
+
 ## 1.2.1 — 2026-12-04
 
 - Give contract decisions explicit first references and load the smallest

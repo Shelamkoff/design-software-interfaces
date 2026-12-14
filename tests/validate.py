@@ -24,7 +24,8 @@ REFERENCE_ROUTES = {
     "Compose guarantees across dependencies": "contract-architecture.md#compose-compatible-promises",
     "Atomicity across concurrent calls": "contract-architecture.md#place-atomicity-at-the-authority",
     "Missing or excess API operations": "api-surface-design.md",
-    "Functions, classes, protocols or orchestrators": "abstraction-decisions.md",
+    "CLI output and exit status": "api-surface-design.md#command-output-and-partial-failure",
+    "Functions, classes, type protocols or orchestrators": "abstraction-decisions.md",
     "Generic relationships or variance": "generic-contracts.md",
     "Provider selection or extension points": "extensibility.md",
     "Visibility, invariants or dependency roles": "encapsulation-solid.md",
@@ -35,7 +36,9 @@ REFERENCE_ROUTES = {
     "Signatures, defaults or names": "signatures.md",
     "Equality, matching, ordering or hashing":
         "contracts-compatibility.md#equality-matching-ordering-and-hashing",
+    "Substitution, caches or optimization": "contracts-compatibility.md#substitutability-and-optimization",
     "Compatibility with existing consumers or providers": "contracts-compatibility.md#api-evolution",
+    "Data formats, mixed versions or rollback": "contracts-compatibility.md#data-across-versions",
     "Semantics across related packages": "api-family-review.md",
     "Acceptance cases or verification method": "contract-verification.md",
     "A guarantee depends on a compiler or runtime": "language-examples.md",
@@ -260,12 +263,18 @@ def validate_sources() -> int:
     bibliography = SKILL / "references" / "sources.md"
     source = bibliography.read_text(encoding="utf-8")
     ids = []
+    indexed = set()
+    in_index = False
     tokens = MARKDOWN.parse(source)
     for index, token in enumerate(tokens):
         if token.type == "heading_open" and token.tag == "h2":
             title = tokens[index + 1].content.strip()
+            in_index = title == "Contents"
             if re.fullmatch(r"S[0-9]{2,}", title):
                 ids.append(title.lower())
+        elif in_index and token.type == "inline":
+            indexed.update(child.attrGet("href") for child in token.children or []
+                           if child.type == "link_open")
     require(bool(ids) and len(ids) == len(set(ids)), "Missing or duplicate source IDs")
     declared = set(ids)
     # Count genuine links from installed guidance, not the bibliography's TOC,
@@ -286,6 +295,8 @@ def validate_sources() -> int:
                 referenced.add(fragment)
     unused = sorted(declared - referenced)
     require(not unused, "Unused sources: " + ", ".join(i.upper() for i in unused))
+    missing = sorted(i.upper() for i in declared if "#" + i not in indexed)
+    require(not missing, "Missing from source index: " + ", ".join(missing))
     return len(declared)
 
 

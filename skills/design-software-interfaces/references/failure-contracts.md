@@ -56,21 +56,32 @@ approved diagnostic channel for provider details and sensitive cause chains.
 For HTTP APIs using Problem Details, use the adopted wire contract for the
 public representation. [S63](sources.md#s63)
 
-In this example, a caller needs a receipt for a stored draft. The store
-owns the write handle and can look up an intent's status. The contract
-distinguishes confirmed commit from release.
+In this example, the caller supplies a fresh intent ID for each draft write
+and needs a receipt. The store owns the write handle. The same caller can
+look up the write decision by ID even if the original response is lost.
 
 ```text
 saveDraft(draft, intent) -> Saved(receipt) after confirmed commit and release
   raises StorageUnavailable when a provider failure confirms no commit
   raises OutcomeUnknown(intent) when the outcome of commit is unconfirmed
   raises ReleaseFailed(receipt) when commit is confirmed and release fails
+
+draftStatus(intent) -> Committed(receipt) | Pending | Rejected | Unknown
 ```
 
-A release failure after a failed or uncertain write is a secondary
-diagnostic. The store owns recovery of the handle. With `ReleaseFailed` the
-caller can use the receipt for the committed draft. With `OutcomeUnknown` it
-checks the intent status without starting another write.
+A release failure after a failed or uncertain write is a secondary diagnostic.
+The store recovers the handle. With `ReleaseFailed` the receipt is usable.
+After `OutcomeUnknown` or a lost response, check `draftStatus` before retrying.
+`Committed` confirms the write independently of cleanup. `Pending` permits
+another check within the caller's time budget. `Rejected` is final only if
+the store rules out a later commit for this intent. A delayed request, expired
+history or unavailable lookup can leave the result `Unknown`. In that case
+the caller refers the ID to the store for reconciliation and avoids a new
+write. Specify the retention window and who resolves outstanding intents.
+
+Lose the reply just after commit and verify the receipt. Then delay the
+original request until after a lookup. Absence alone cannot establish
+rejection. Check expiry separately from a confirmed refusal.
 
 Check the category at its observation point, the visible state, and the
 promised cleanup. Use a control for unexpected provider faults, and check

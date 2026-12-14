@@ -1,7 +1,6 @@
 # TypeScript and JavaScript examples and caveats
 
-TypeScript examples use strict checking. The probes have run on TypeScript
-5.0.4, 5.8.3, 5.9.3, 6.0.3, and 7.0.2. Node.js probes use structuredClone
+TypeScript examples use strict checking. Node.js probes use structuredClone
 and shared memory. Check the project's supported compiler and runtime.
 [State-leak audit](state-leak-audit.md)
 
@@ -47,10 +46,15 @@ interface ProductView {
   readonly name: string;
 }
 
+interface ProductPage {
+  readonly items: ReadonlyArray<ProductView>;
+  readonly nextCursor: string | null;
+}
+
 declare function searchProducts(
   query: string,
   options: SearchOptions,
-): Promise<ReadonlyArray<ProductView>>;
+): Promise<ProductPage>;
 
 const result = searchProducts('keyboard', {
   pagination: { kind: 'offset', offset: 0, limit: 25 },
@@ -58,8 +62,17 @@ const result = searchProducts('keyboard', {
 });
 ```
 
-Before publication, define the `limit` range, empty-query behavior, default sort,
-cursor rules, errors, and ordering. Types alone do not establish these promises.
+In cursor mode, omit `after` for the first page. Pass each returned non-null
+`nextCursor` unchanged as `after` with the same query and sort. A null cursor
+ends traversal. Even an empty page can have a continuation. [S70](sources.md#s70)
+In offset mode this example returns null for the cursor and uses a zero-based
+offset. Advance by the returned length until an empty page. Require positive
+integer limits and nonnegative integer offsets.
+
+Before publication, define size bounds, defaults, query rules and errors.
+If callers require each original item once, use a stable order including a
+tie breaker and identify who preserves the starting snapshot. Test a price
+change across pages and specify expiry and mismatched cursor behavior.
 A TypeScript union neither validates arbitrary JSON nor provides general exact
 object types; validate external input and define the extra-field policy.
 
@@ -373,8 +386,7 @@ assert.equal(await operation, "committed");
 assert.equal(applied, true);
 ```
 
-This is cancellation of one observation, not an implementation of cooperative
-operation cancellation. Other observers retain their promised result. For an
-API that starts background work, define who observes a late rejection even
-when the original caller no longer awaits it; do not leave errors silently
-unhandled or retain abandoned subscriptions indefinitely.
+[Promise.race](sources.md#s65) settles the observation here. The operation
+continues and other observers retain their promised result. Define who handles
+a late rejection and releases abandoned subscriptions when the original
+caller no longer waits.

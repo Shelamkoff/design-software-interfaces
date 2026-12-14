@@ -140,8 +140,8 @@ identify these obligations before coding. [S56](sources.md#s56)
 
 A timeout establishes what the caller observed at a deadline. An underlying
 effect may already have occurred. When retries are part of the task, define
-intent identity, scope, validity period, and the response to conflicting
-payloads. For resources, say who releases them on all significant paths.
+intent identity, scope, validity period, conflicting payloads and what
+ends retries. For resources, name the owner on every exit path.
 [Async contracts](async-contracts.md) [S59](sources.md#s59)
 
 ## Review the draft against the client

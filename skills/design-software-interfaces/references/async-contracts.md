@@ -61,7 +61,8 @@ cancel wait A -> A observes WaitCancelled
 operation commits -> B observes Completed(receipt)
 ```
 
-Test this ordering and the case where completion wins before cancellation.
+Reverse the last two steps. If both observations have already settled as
+`Completed(receipt)`, cancelling A's wait leaves both results intact.
 Define how late rejection is observed, which resources each observer releases,
 and whether cancelling the last observer changes the operation's lifetime.
 Use the [JavaScript wait-cancellation probe](typescript-javascript.md#javascript-cancelling-a-wait)
@@ -71,10 +72,16 @@ A timeout can leave the outcome of an effect unknown. For a retried intent,
 specify the key scope, validity period, and result for a matching request or a
 different payload. State what a concurrent duplicate sees while the first
 attempt is pending and what it receives once the outcome is known. A response
-may preserve the same meaning without replaying identical bytes. Tie duplicate
-detection and the protected effect to the same authority, or specify
-reconciliation for effects that cannot share that boundary. [S59](sources.md#s59)
-[Errors and effects](failure-contracts.md#errors-and-effects)
+may preserve the same meaning without replaying identical bytes. HTTP
+idempotency concerns the intended effect. Replaying a receipt requires a
+separate promise. [S69](sources.md#s69)
+
+Tie duplicate detection and the protected effect to the same authority.
+Account for late arrivals. Bound retry attempts and the retry horizon by
+the caller's budget and the provider's retention guarantee. If either is
+unknown, keep the policy conditional. Indefinite retention needs explicit
+support. When replay is no longer safe, specify how the caller reconciles
+the outcome. [S59](sources.md#s59) [Errors and effects](failure-contracts.md#errors-and-effects)
 
 ## Concurrency and bounded work
 

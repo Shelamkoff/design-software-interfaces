@@ -8,6 +8,7 @@
 - [Choose construction and lifecycle](#choose-construction-and-lifecycle)
 - [Review the cost of a contract](#review-the-cost-of-a-contract)
 - [Worked design sketch](#worked-design-sketch)
+- [Command output and partial failure](#command-output-and-partial-failure)
 - [Acceptance](#acceptance)
 
 Start with real client calls and keep capabilities tied to supported
@@ -131,23 +132,35 @@ parse(document: Bytes, options: ParseOptions): Document
 parseRecords(source: ReadableSource, options: RecordOptions): Iterable<Document>
 ```
 
-The second operation earns its place from the actual large-input scenario;
-it is not a synonym for the first. Define record boundaries, error position,
-whether failure stops iteration, borrowed source lifetime, and who closes it.
-The caller retains the source in this example and closes it after iteration
-or early termination. The iterator borrows it; it must not promise continued
-use after closure. A low-level framing API is justified only for a separate
-client role. If the library only supports small in-memory documents, do not
-add streaming merely for symmetry. If both features use different options,
-do not invent a shared options object just to unify signatures.
+The second client needs library-owned framing. Keep the existing operation
+and compare its old and new behavior. Add a low-level framing API only for
+a separate client role. Share options only where their semantics agree.
+See the [bounded parser](worked-example.md) for a concrete grammar, borrowed
+source lifetime, failure positions and acceptance cases.
 
-Acceptance scenarios: correct single document; invalid document with defined
-error; empty record sequence; multiple records in order; malformed second
-record after the first result; early termination; client cleanup on both
-success and failure; a large input with measured bounded memory under the
-specified framing assumptions. Compare old and new single-document behavior.
-For a complete design sketch with a shared role for memory and stream
-adapters, see [Worked library example](worked-example.md).
+## Command output and partial failure
+
+A script publishes a complete job list. It stages rows while reading the
+command's output. Some rows may already have left the process when a later
+read fails. In this example the contract spans three channels.
+
+```text
+list-jobs
+  stdout   one UTF-8 JSON object per line, terminated by LF
+  stderr   optional progress and diagnostics
+  exit 0   enumeration finished and all output was written
+  exit 1   enumeration or output failed, possibly after partial output
+```
+
+Drain both channels as the command runs. Publish the staged rows only after
+valid complete records, clean stream completion and exit 0. Otherwise discard
+the staging data. A failed write can leave a partial line. The producer
+cannot promise publication by the consumer without acknowledgement.
+
+Check an empty success, progress interleaved with two rows, and a failure
+after the same two rows. The last two runs can have identical stdout and
+different publication decisions. Preserve the existing exit codes of an
+established command when applying this example.
 
 ## Acceptance
 

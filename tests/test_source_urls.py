@@ -32,7 +32,7 @@ class SourceUrlTests(unittest.TestCase):
                 urls.source_pages(path)
 
     def test_http_status_uses_bounded_get(self):
-        response = subprocess.CompletedProcess([], 0, stdout="200", stderr="")
+        response = subprocess.CompletedProcess([], 0, stdout=b"200")
         with patch.object(urls.subprocess, "run", return_value=response) as run:
             self.assertEqual(urls.request_status("https://example.com/a"), 200)
             command = run.call_args.args[0]
@@ -40,10 +40,12 @@ class SourceUrlTests(unittest.TestCase):
             self.assertNotIn("--head", command)
             self.assertIn("--max-time", command)
             self.assertIn("--proto-redir", command)
+            self.assertEqual(command[command.index("--output") + 1], urls.os.devnull)
+            self.assertEqual(run.call_args.kwargs["stderr"], subprocess.DEVNULL)
             self.assertEqual(command[-2:], ["--url", "https://example.com/a"])
 
     def test_transport_failure_is_not_http_missing(self):
-        for code, stdout in [(7, "000"), (28, "404"), (0, "000"), (0, "error")]:
+        for code, stdout in [(7, b"000"), (28, b"404"), (0, b"000"), (0, b"error"), (0, b"\xd4\xff0")]:
             with self.subTest(code=code, stdout=stdout), patch.object(
                     urls.subprocess, "run",
                     return_value=subprocess.CompletedProcess([], code, stdout=stdout, stderr="")):

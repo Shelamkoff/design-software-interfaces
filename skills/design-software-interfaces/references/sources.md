@@ -33,6 +33,9 @@ synthesis unless explicitly attributed. Do not present them as universal standar
 - Equality and ordering: [S49 Object](#s49), [S50 Comparator](#s50).
 - Generics and async: [S51 TypeScript generics](#s51), [S52 PHPStan generics](#s52), [S53 Reactive Streams](#s53).
 - Contract design and verification: [S54 Meyer](#s54), [S55 MIT specifications and testing](#s55), [S56 state and time](#s56), [S57 linearizability](#s57), [S58 QuickCheck](#s58), [S59 idempotent retries](#s59), [S60 Pact](#s60), [S61 component lifecycle](#s61).
+- Failure guarantees and representation: [S62 exception safety](#s62), [S63 HTTP Problem Details](#s63).
+- Further language examples: [S64 PHP streams](#s64), [S65 promises](#s65), [S66 Kotlin generics](#s66), [S67 Rust equality](#s67).
+- Protocols and data: [S68 Protocol Buffers](#s68), [S69 HTTP idempotency](#s69), [S70 pagination](#s70).
 
 ## Designing and verifying contracts
 
@@ -705,3 +708,53 @@ distinction to the observable state and effects an API can control.
 Problem Details represents a problem at the HTTP interface. It can expose
 safe fields that clients use while keeping implementation diagnostics at
 their own boundary. Apply the format's normative rules when the API adopts it.
+
+## S64
+
+**PHP Manual — Binary streams and end of input.** Official documentation:
+[fopen](https://www.php.net/manual/en/function.fopen.php),
+[fread](https://www.php.net/manual/en/function.fread.php),
+[feof](https://www.php.net/manual/en/function.feof.php).
+Choose a byte-preserving mode when framing depends on the original bytes.
+Check actual source error behavior before treating an empty read as clean EOF.
+
+## S65
+
+**ECMAScript — Promise.race.** Language specification:
+[algorithm](https://tc39.es/ecma262/multipage/control-abstraction-objects.html#sec-promise.race).
+Settlement of the returned promise does not itself cancel the other work.
+
+## S66
+
+**Kotlin — Generics.** Official documentation:
+[variance and type erasure](https://kotlinlang.org/docs/generics.html).
+Review parameter positions, projections and available runtime evidence.
+
+## S67
+
+**Rust — Equality traits.** Standard library documentation:
+[PartialEq](https://doc.rust-lang.org/std/cmp/trait.PartialEq.html),
+[Eq](https://doc.rust-lang.org/std/cmp/trait.Eq.html).
+PartialEq for a type compared to itself permits non-reflexive cases.
+Eq additionally requires reflexivity. Check the relation a collection requires.
+
+## S68
+
+**Protocol Buffers — Schema evolution.** Official guides for
+[proto3](https://protobuf.dev/programming-guides/proto3/) and
+[ProtoJSON](https://protobuf.dev/programming-guides/json/).
+Check binary compatibility, generated consumers and JSON handling separately.
+Unknown fields can be lost when crossing a JSON boundary.
+
+## S69
+
+**RFC 9110 — HTTP Semantics.** IETF specification,
+[section 9.2.2](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2).
+The intended server effect of repeated identical requests defines HTTP
+idempotency. Responses may differ. Check application-level replay guarantees.
+
+## S70
+
+**Google AIP-158 — [Pagination](https://google.aip.dev/158).** Google API guidance.
+One design uses opaque continuation tokens and allows an empty intermediate
+page. Other APIs may choose different end signals and consistency policies.

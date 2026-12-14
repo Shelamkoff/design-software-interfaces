@@ -89,22 +89,17 @@ by itself; dynamic dispatch and indirect aliasing can also evade text searches.
 
 ### Language checks
 
-- **PHP:** Distinguish shared object identity from explicit `&` variable aliases.
-  Ordinary array value copies do not recursively clone their objects; explicit
-  references inside arrays require separate inspection. `clone` starts as a
-  shallow property copy and can run `__clone`. `readonly` does not make a stored
-  mutable object or resource immutable [S17](sources.md#s17), [S34](sources.md#s34).
-- **TypeScript/JavaScript:** Follow nested aliases through `Readonly<T>`, readonly
-  arrays, spreads, and slices. Check actual runtime objects where runtime protection
-  is promised. `Object.freeze` restricts the target's property surface rather than
-  recursively freezing every reachable object or all built-in internal state
-  [S19](sources.md#s19), [S35](sources.md#s35).
-- **Kotlin:** Separate a read-only collection interface from an immutable backing
-  collection; inspect other mutable aliases and element objects. Collection copies
-  and generated data-class `copy()` are shallow. `val` alone also does not establish
-  deep immutability or getter-result identity [S23](sources.md#s23), [S36](sources.md#s36).
+Check what the caller can still change after a copy, wrapper or restricted
+view. Follow nested objects, backing storage and other live references.
 
-Use [Language examples](language-examples.md) for compact probes and controls.
+- [PHP arrays and clones](php.md#php-array-copies-and-shallow-clones) can
+  retain objects or explicit `&` aliases. Inspect `__clone` separately.
+- [TypeScript and JavaScript](typescript-javascript.md#typescript-readonly-types-and-frozen-objects)
+  distinguish static restrictions, frozen properties and mutable children.
+- [Kotlin collection snapshots](kotlin.md#kotlin-read-only-collections-and-snapshots)
+  may still share elements. A `val` getter can also return different objects.
+
+For other platforms, [check the actual capability](language-examples.md).
 
 ## Inspect time and scope
 

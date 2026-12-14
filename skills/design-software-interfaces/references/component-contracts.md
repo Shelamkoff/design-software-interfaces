@@ -72,8 +72,10 @@ and event delivery against the current generation. Delivery may follow
 immediately once the result is visible. If the host defers either step or
 invokes foreign code between them, check the generation again at the next
 step. An event still queued when its generation is retired is discarded.
-Record the terminal event before invoking listeners. A callback
-can change props or unmount the component. [Async contracts](async-contracts.md)
+This example assumes a single host listener. Record the terminal event
+before invoking it. A callback can change props or unmount the component.
+For multiple listeners, specify whether retirement stops a dispatch already
+in progress and check what the host's dispatcher can guarantee. [Async contracts](async-contracts.md)
 
 ## Verify through the host boundary
 
@@ -88,6 +90,9 @@ can change props or unmount the component. [Async contracts](async-contracts.md)
   an event. In the active case, verify that `Ready` occurs after the commit.
   If notification is deferred, also retire the generation between a valid
   commit and event delivery and verify that the queued event is discarded.
+- Fail the current load, then in a separate run fail the current render.
+  Expect one `Unavailable`, no `Ready`, and `NotAvailable` from focus.
+  Repeat the current identifier and verify that it starts no new load.
 - Unmount during a load and settle it afterward. Observe release of the
   instance's wait handle and silence at the host boundary. With a second
   consumer of shared work, verify its result remains available.

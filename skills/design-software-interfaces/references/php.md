@@ -530,7 +530,10 @@ arbitrary external names require a separate validated lookup or allowlist.
 A read role can accept a maximum requested size while allowing a shorter result.
 A blocking file or memory adapter can then limit its own request to `fread()`,
 including when a caller supplies a large positive maximum. This example borrows
-an already open, readable, blocking stream. The caller releases it. The limit
+an open, readable, blocking file or memory stream in binary mode, without
+transforming filters. Its supported sources report read errors distinctly
+and reserve an empty read with an EOF indication for clean end of input.
+Verify that assumption for the actual source. The caller releases it. The limit
 bounds the maximum requested bytes and result length of this adapter. Runtime
 and stream buffering have their own costs.
 
@@ -539,7 +542,7 @@ and stream buffering have their own costs.
 <?php
 declare(strict_types=1);
 
-/** @param resource $stream An open, readable, blocking file or memory stream. */
+/** @param resource $stream A borrowed blocking binary stream preserving input bytes. */
 function readBounded($stream, int $maxBytes): string
 {
     if ($maxBytes < 1) {
@@ -556,5 +559,6 @@ function readBounded($stream, int $maxBytes): string
 ```
 
 An empty successful string represents EOF for this role. A positive read can
-return fewer bytes than requested. See the [bounded parser contract](worked-example.md)
-for independent source and parser obligations.
+return fewer bytes than requested. Check [stream semantics](sources.md#s64)
+for the selected source. The EOF indicator alone can also signal an error.
+See the [bounded parser](worked-example.md) for the separate obligations.

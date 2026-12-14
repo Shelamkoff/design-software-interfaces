@@ -162,7 +162,8 @@ def validate_read_paths(arm: str, reads) -> None:
             raise ValueError("Invalid relative skill path")
         if "start_line" in read:
             start, end = read["start_line"], read["end_line"]
-            if type(start) is not int or type(end) is not int or not 1 <= start <= end:
+            lines = (SKILL / path).read_text(encoding="utf-8").splitlines()
+            if type(start) is not int or type(end) is not int or not 1 <= start <= end <= len(lines):
                 raise ValueError("Invalid skill read line range")
 
 

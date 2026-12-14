@@ -75,12 +75,23 @@ def verify_fixture(key: str, source: str, directory: Path) -> None:
         php = executable("php")
         probe, expected = PHP_PROBES[key]
         if probe is None:
-            # F05 has a top-level invalid nominal call. Catch exactly TypeError
-            # at the include boundary rather than accept any failing exit.
+            # F05 must fail at the nominal call with the original parent roles.
             fixture = directory / "fixture.php"
             fixture.write_text(source, encoding="utf-8")
-            source = ("<?php\ntry { require __DIR__ . '/fixture.php'; } "
-                      "catch (TypeError $e) { echo get_class($e), PHP_EOL; }\n")
+            source = """<?php
+try {
+    require __DIR__ . '/fixture.php';
+} catch (TypeError $e) {
+    if (($e->getTrace()[0]['function'] ?? null) !== 'accept'
+        || !is_a(Source::class, Reader::class, true)
+        || !is_a(Source::class, Seekable::class, true)
+        || is_a(Source::class, SeekableReader::class, true)
+        || (string)(new ReflectionFunction('accept'))->getParameters()[0]->getType() !== SeekableReader::class) {
+        throw $e;
+    }
+    echo get_class($e), PHP_EOL;
+}
+"""
             probe = ""
         path = directory / "probe.php"
         path.write_text(source + "\n" + probe + f"\necho '{marker}', PHP_EOL;\n", encoding="utf-8")

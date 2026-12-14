@@ -177,15 +177,11 @@ it [S07](sources.md#s07). Do not leak a specific SDK's types into an application
 contract when isolating that SDK is the boundary's purpose. Reuse a stable
 standard type when a custom wrapper adds no value.
 
-Keep constructor dependencies explicit. Introduce an interface for a useful role
-or boundary, not to pair every `Foo` with a `FooInterface`. Distinguish DI from
-DIP: passing an object from outside is an assembly mechanism; dependency
-direction is a design property. A composition root can know concrete
-implementations.
-
-Use the [abstraction decision guide](abstraction-decisions.md) when choosing a
-concrete dependency, a separate interface, or an orchestration role. Neither the
-number of implementations nor the number of dependencies settles the decision.
+Keep constructor dependencies explicit. Injection determines how an object
+is supplied. Dependency inversion determines which layer owns the contract.
+A composition root can know concrete implementations. Use the
+[abstraction decision guide](abstraction-decisions.md#when-a-separate-interface-is-useful)
+to decide whether a separate role benefits a caller.
 
 ## Inheritance and extension
 

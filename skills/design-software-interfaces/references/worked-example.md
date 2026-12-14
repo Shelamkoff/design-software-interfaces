@@ -61,7 +61,10 @@ parser needs exclusive use of its logical cursor during active traversal.
   the cursor at its current position. Resumption at a record boundary needs a
   separate cursor contract.
 - The parser retains at most one borrowed chunk and one bounded record in progress.
-  Parser auxiliary storage is bounded by the chunk and maximum record sizes.
+  This bounds byte buffers. An exact one-based record position also requires
+  a counter. For an unrestricted sequence its size grows logarithmically with
+  the record number. For fixed storage, specify the supported maximum and
+  what happens at that boundary before promising a fixed total memory bound.
   Storage already owned by the source, values retained by the consumer, and
   runtime allocation overhead have their own bounds.
 
@@ -85,7 +88,9 @@ RecordTraversal.close() -> Unit
 ```
 
 Construct a memory source from stable bytes, using owned storage or a documented
-immutable input. Construct a stream source around a readable, blocking handle.
+immutable input. Use a readable blocking source that preserves the input bytes
+without newline translation or decoding. A text-mode source that turns CRLF
+into LF changes which sequences this parser accepts.
 Each adapter makes the same byte-read promise for its supported stream type.
 
 The parser consumes each borrowed view before the next read and retains owned
@@ -121,6 +126,8 @@ parsing can be considered when real client scenarios require them.
 | The whole source `A\nB\n` arrives in one chunk and the caller takes one step | It receives `A` after one read. The cursor is at byte 4, two bytes past the returned record's LF. |
 | A read fails after a result and with no additional complete record buffered | The previous result stays usable. The traversal observes `ReadFailure` and releases its borrow. |
 | A source reuses its buffer across short reads | An emitted record and an unfinished record assembled across reads retain their correct bytes. |
+| The caller closes a fresh traversal twice | No reads occur. The source remains open at its starting position. |
+| A source delivers a ninth byte before LF and would fail on the next read | Report the invalid record without requesting the next chunk. |
 | The caller closes the traversal twice after one result | The borrow ends. The source stays open without rewinding, and the caller can use the cursor again. |
 | A conforming adapter receives a large requested maximum on small input | The result respects the maximum and the adapter's own resource policy. Verify any claimed allocation bound with an actual probe. |
 | The same source suite runs against memory and blocking stream sources | Both meet read size, cursor progress, EOF, and error semantics. They may choose different valid short-read sizes. |

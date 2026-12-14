@@ -77,6 +77,13 @@ print(json.dumps({'answer':'transport only', 'model':'fake', 'agent':'fake',
         self.assertEqual(result["usage"], {"input_tokens": 1400, "cached_input_tokens": 900,
                                            "output_tokens": 117, "model_requests": 2})
 
+    def test_read_range_includes_last_real_line_but_not_one_more(self):
+        size = len((runner.SKILL / "SKILL.md").read_text(encoding="utf-8").splitlines())
+        read = {"path": "SKILL.md", "start_line": size, "end_line": size}
+        runner.validate_read_paths("skill", [read])
+        with self.assertRaisesRegex(ValueError, "line range"):
+            runner.validate_read_paths("skill", [read | {"end_line": size + 1}])
+
     def test_invalid_context_observations_are_rejected(self):
         valid = {"answer": "test", "model": "fake", "agent": "fake",
                  "agent_version": "1", "settings": {}, "invoked": None}

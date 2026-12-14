@@ -132,7 +132,9 @@ The adapter can also include these fields when its trace exposes them.
 - `read_paths` is an ordered array of observed skill document reads. Each
   item has a skill-relative `path` such as `SKILL.md` or
   `references/component-contracts.md`. Include `start_line` and `end_line`
-  together for a known one-based inclusive range. Keep repeated reads. Use an
+  together for a known one-based inclusive range of lines actually read.
+  If the tool exposes only a requested limit, record the path alone.
+  Ranges past the last line are invalid. Keep repeated reads. Use an
   empty array when the trace shows zero reads and omit the field for unknown
   reads. The baseline arm has no installed copy.
 - `usage` can contain `input_tokens`, `cached_input_tokens`, `output_tokens`,
@@ -164,7 +166,8 @@ settings and identical experiment plans. Unknown invocation, missing one or
 both arms, and errors are reported separately against the planned trials,
 even when neither arm contains a particular result. Trigger reports likewise
 list missing trials independently of model-specific counts. A wholly empty
-file is invalid, not a successful experiment. Use the same --case selection
+file is invalid. If one side is missing and the other failed, the trial is
+`unpaired` and `error_arms` identifies the failed side. Use the same --case selection
 and --repeat in both arms. Older JSONL without the plan must be rerun (or
 retained as historical data, not treated as a complete new experiment).
 No grade is inferred from a completed answer.

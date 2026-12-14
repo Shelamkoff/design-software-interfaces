@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -37,21 +38,22 @@ def request_status(url: str) -> int | None:
     # Do not use --fail: HTTP error statuses are observations, not transport errors.
     # No credentials, response body, local curl config, or non-HTTP redirect.
     command = [
-        "curl", "--disable", "--silent", "--show-error", "--location",
+        "curl", "--disable", "--silent", "--location",
         "--max-redirs", "5", "--proto", "=https,http",
         "--proto-redir", "=https,http", "--connect-timeout", "8",
         "--max-time", str(REQUEST_TIMEOUT), "--max-filesize", "25000000",
-        "--output", "/dev/null", "--write-out", "%{http_code}",
+        "--output", os.devnull, "--write-out", "%{http_code}",
         "--user-agent", "design-software-interfaces-source-check/1.0",
         "--url", url,
     ]
     try:
-        result = subprocess.run(command, capture_output=True, text=True,
+        # Only the three ASCII status bytes are useful. Localized curl
+        # diagnostics may use a different encoding from Python on Windows.
+        result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                                 timeout=REQUEST_TIMEOUT + 5, check=False)
     except (OSError, subprocess.TimeoutExpired):
         return None
-    if result.returncode != 0 or len(result.stdout) != 3 or not result.stdout.isascii() \
-            or not result.stdout.isdecimal():
+    if result.returncode != 0 or len(result.stdout) != 3 or not result.stdout.isdigit():
         return None
     status = int(result.stdout)
     return status if 100 <= status <= 599 else None

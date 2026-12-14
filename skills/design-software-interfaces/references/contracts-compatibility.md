@@ -12,6 +12,7 @@
 - [Substitutability and optimization](#substitutability-and-optimization)
 - [Equality, matching, ordering, and hashing](#equality-matching-ordering-and-hashing)
 - [API evolution](#api-evolution)
+  - [Data across versions](#data-across-versions)
 - [Verification and acceptance](#verification-and-acceptance)
 
 Use this guide for disputed promises, observable behavior, and changes to a
@@ -158,9 +159,11 @@ entity across distinct instances; a value may be equal to another independently
 constructed value. Specify supported operand types, normalization, units,
 null/absence, and behavior for incompatible values.
 
-- equals denotes an equivalence relation over its declared domain: reflexive,
-  symmetric, and transitive, with consistent results while the relevant state
-  is unchanged. Define how subclasses, different representations, and special
+- If the contract requires equivalence, check reflexivity, symmetry and
+  transitivity over its domain, with consistent results while the relevant state
+  is unchanged. An equality operator may instead implement a partial equivalence
+  relation, as in [Rust PartialEq](sources.md#s67).
+  Define how subclasses, different representations, and special
   values participate. Do not force floating-point NaN or approximate comparisons
   into an equivalence relation without an explicit policy.
 - matches may be directional, contextual, wildcard-based, or approximate.
@@ -252,6 +255,29 @@ behavior. Even a documented-contract fix can disrupt widespread reliance on the
 old result; investigate affected clients, announce the impact, and consider a
 more conservative release or migration. Do not infer compatibility merely from
 the word "bugfix". For other versioning policies, follow the adopted policy.
+
+### Data across versions
+
+List the writer and reader versions that can meet during deployment, replay
+and rollback. Include stored data and any intermediaries. For each supported
+path, check both decoding and the consumer's next action.
+
+| Path | Check |
+|---|---|
+| Old writer to new reader | Missing fields, defaults, old units and the meaning of existing IDs |
+| New writer to old reader | New alternatives, unknown fields, exhaustive handlers and behavior after a read and rewrite |
+| New data after rollback | Can the previous version still read and update it without loss or reinterpretation? |
+| Format conversion or relay | Does a round trip preserve required values, presence and precision? |
+
+For example, adding a Protocol Buffers enum value can preserve binary
+decoding while breaking an exhaustive switch on regeneration. A ProtoJSON
+relay can discard unknown fields. Exercise the actual generated clients and
+relay with old and new messages. [S68](sources.md#s68)
+
+If only upgraded readers can handle the change, deploy compatible readers
+before enabling new writes. Keep writes readable by rollback targets until
+the rollback window closes, or plan a reversible data migration. Test the
+old reader against data already written by the new version.
 
 ## Verification and acceptance
 

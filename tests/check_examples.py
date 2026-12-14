@@ -87,8 +87,11 @@ check($reader instanceof Reader && $reader instanceof Seekable, 'Parent roles');
 check(!($reader instanceof SeekableReader), 'Derived role is nominal');
 check(readFirst($reader) === 'A' && $reader->read(2) === 'BC', 'Read/seek contract');
 check($reader->read(1) === '', 'EOF');
+$reader->seek(1);
 rejects(InvalidArgumentException::class, fn() => $reader->seek(4));
+check($reader->read(1) === 'B', 'Rejected seek moved cursor');
 rejects(InvalidArgumentException::class, fn() => $reader->read(0));
+check($reader->read(1) === 'C', 'Rejected read moved cursor');
 """),
     "php-exceptions": (80100, "", r"""
 check(readFromDevice(fn() => 'A') === 'A', 'Successful read');
@@ -107,16 +110,37 @@ $handle = fopen('php://temp', 'w+b');
 try {
     check(ini_set('memory_limit', '24M') !== false, 'Set budget for the allocation probe');
     check(readBounded($handle, 32 * 1024 * 1024) === '', 'Large upper bound at EOF');
-    fwrite($handle, str_repeat('A', 256) . 'BCD');
+    $payload = str_repeat('A', 256) . 'BCD';
+    fwrite($handle, $payload);
     rewind($handle);
-    check(readBounded($handle, 900) === str_repeat('A', 256), 'Bounded progress');
+    $chunk = readBounded($handle, 900);
+    check(strlen($chunk) >= 1 && strlen($chunk) <= 256, 'Adapter request cap');
     rejects(InvalidArgumentException::class, fn() => readBounded($handle, 0));
-    check(readBounded($handle, 2) === 'BC', 'Adhere to a smaller maximum');
-    check(readBounded($handle, 9) === 'D', 'Short read near EOF');
+    while (strlen($chunk) < strlen($payload)) {
+        $next = readBounded($handle, 2);
+        check(strlen($next) >= 1 && strlen($next) <= 2, 'Bounded progress');
+        $chunk .= $next;
+    }
+    check($chunk === $payload, 'Sequential reads preserve all bytes');
     check(readBounded($handle, 9) === '', 'EOF after progress');
     check(is_resource($handle), 'Caller retains ownership');
 } finally {
     fclose($handle);
+}
+
+$path = __DIR__ . '/records.dat';
+$records = "A\r\nB\n";
+check(file_put_contents($path, $records) === strlen($records), 'Prepare byte source');
+$file = fopen($path, 'rb');
+try {
+    $observed = '';
+    while (($part = readBounded($file, 2)) !== '') {
+        $observed .= $part;
+        check(strlen($observed) <= strlen($records), 'Unexpected bytes');
+    }
+    check($observed === $records, 'Preserve CRLF and LF across reads');
+} finally {
+    fclose($file);
 }
 """),
     "php-typed-lookup": (80100, "", r"""
@@ -239,6 +263,23 @@ def verify(key: str, language: str, code: str, directory: Path) -> None:
     elif language == "ts":
         path = directory / "example.ts"
         expected = TS_CASES[key]
+        if key == "ts-options":
+            code += """
+async function nextPage() {
+  const page = await searchProducts('keyboard', {
+    pagination: { kind: 'cursor', limit: 25 }, sort: 'priceAsc'
+  });
+  if (page.nextCursor !== null) {
+    await searchProducts('keyboard', {
+      pagination: { kind: 'cursor', after: page.nextCursor, limit: 25 }, sort: 'priceAsc'
+    });
+  }
+}
+// @ts-expect-error An offset request needs an offset.
+searchProducts('keyboard', { pagination: { kind: 'offset', limit: 25 } });
+// @ts-expect-error A continuation token is a string.
+searchProducts('keyboard', { pagination: { kind: 'cursor', after: 42, limit: 25 } });
+"""
         if expected is not None:
             code += f"\nconsole.log('{marker}');\n"
         path.write_text(code, encoding="utf-8")

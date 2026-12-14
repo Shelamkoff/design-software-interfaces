@@ -166,6 +166,10 @@ def compare(baseline: dict, skill: dict, rubrics: dict, grades: dict, plan: dict
                 context[arm] = observed
         if context:
             item["context"] = context
+        failed_arms = [name for name, row in (("baseline", before), ("skill", after))
+                       if row is not None and row["status"] == "error"]
+        if failed_arms:
+            item["error_arms"] = failed_arms
         if before is None and after is None:
             item["status"] = "missing_both"
         elif before is None or after is None:

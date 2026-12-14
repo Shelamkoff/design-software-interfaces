@@ -61,7 +61,7 @@ has declaration-site variance, projections, and JVM erasure where applicable.
 - [PHP checked lookup](php.md#php-a-typed-lookup-with-a-runtime-check)
   and [analysis guidelines, S52](sources.md#s52)
 - [Kotlin producer and consumer roles](kotlin.md#kotlin-producer-and-consumer-roles)
-  and [official Kotlin generics guidance](https://kotlinlang.org/docs/generics.html)
+  and [official Kotlin generics guidance](sources.md#s66)
 
 Check conformance and compatibility with representative callers. Try an unknown
 key, an invalid value from an untyped input, and valid and invalid subtype

@@ -205,10 +205,24 @@ class ContentTests(unittest.TestCase):
         return path
 
     def test_bibliography_accepts_references_and_nonconsecutive_ids(self):
-        self.bibliography("# Sources\n\n## S01\n\nOne\n\n## S03\n\nThree\n")
+        self.bibliography("# Sources\n\n## Contents\n\n[One](#s01) [Three](#s03)\n\n"
+                          "## S01\n\nOne\n\n## S03\n\nThree\n")
         self.write("[First](references/sources.md#s01) and [Third][ref].\n\n"
                    "[ref]: references/sources.md#s03\n")
         self.assertEqual(validate.validate_sources(), 2)
+
+    def test_bibliography_checks_only_index_links_for_discoverability(self):
+        self.bibliography("# Sources\n\n## Contents\n\n[One](#s01)\n\n"
+                          "## Overview\n\n[Three](#s03)\n\n## S01\n\nOne\n\n## S03\n\nThree\n")
+        self.write("[One](references/sources.md#s01) [Three](references/sources.md#s03)\n")
+        with self.assertRaisesRegex(ValueError, "Missing from source index: S03"):
+            validate.validate_sources()
+
+    def test_bibliography_requires_an_index(self):
+        self.bibliography("# Sources\n\n## S01\n\nOne\n")
+        self.write("[One](references/sources.md#s01)\n")
+        with self.assertRaisesRegex(ValueError, "source index"):
+            validate.validate_sources()
 
     def test_bibliography_toc_and_code_do_not_count_as_usage(self):
         self.bibliography("# Sources\n\n[One](#s01)\n\n## S01\n\nOne\n")

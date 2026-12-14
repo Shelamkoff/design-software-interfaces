@@ -60,8 +60,10 @@ for tests that produce external effects.
 - **Examples and properties.** Use representative cases first. Where a claim
   spans many inputs, generate admitted inputs and assert the relevant relation
   or invariant. Include required edge cases explicitly. For a stateful API,
-  generate traces against a small reference model when useful. Finite tests
-  provide evidence about sampled behavior. [S58](sources.md#s58)
+  generate traces against a small reference model when useful. Minimize a
+  failing trace while preserving its preconditions, e.g. read one byte,
+  reject an invalid seek, then read the next byte. Finite tests cover the
+  sampled behavior. [S58](sources.md#s58)
 - **State and concurrency.** Use controlled completions, fake clocks, barriers,
   or model checking with a stated model and bounds. Check both orders of a race
   when both are allowed. For linearizability, include histories with pending
@@ -76,7 +78,7 @@ for tests that produce external effects.
 - **Compatibility.** Reuse old representative callers and external
   implementations. Verify source, previously compiled consumers where ABI
   matters, and observable behavior. Exercise old data or protocol messages in
-  the combinations supported by the migration. [Compatibility](contracts-compatibility.md#api-evolution)
+  [supported version combinations](contracts-compatibility.md#data-across-versions).
 
 ## Check a proposed change
 

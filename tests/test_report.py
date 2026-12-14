@@ -101,6 +101,12 @@ class ReportTests(unittest.TestCase):
                                             "unpaired": 1})
         self.assertEqual(result["trials"][-1]["missing_arm"], "baseline")
 
+    def test_error_visible_when_other_arm_absent(self):
+        trial = report.compare({("example", 1): {"status": "error"}}, {}, {}, {}, PLAN)["trials"][0]
+        self.assertEqual(trial["status"], "unpaired")
+        self.assertEqual(trial["missing_arm"], "skill")
+        self.assertEqual(trial["error_arms"], ["baseline"])
+
     def test_trigger_missing_trials(self):
         result = report.trigger_report({("example", 1): row("trigger", True)},
                                        {"example": True}, {"case_ids": ["example"], "repeat": 2})

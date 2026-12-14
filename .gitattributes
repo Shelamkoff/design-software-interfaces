@@ -1,0 +1,2 @@
+# The evaluation runner compares working files byte for byte with Git blobs.
+* text=auto eol=lf

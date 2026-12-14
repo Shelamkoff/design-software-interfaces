@@ -3,12 +3,12 @@
 A language-neutral [Agent Skill](https://agentskills.io/) for designing,
 reviewing, and evolving observable software contracts.
 
-The workflow starts with the caller's task and the facts that affect the
-decision. Draft the observable promises, place each promise with an owner,
-then check the design and derive acceptance cases. The main examples use
-pseudocode.
-Focused PHP, TypeScript/JavaScript, and Kotlin probes cover guarantees that
-depend on the compiler or runtime.
+Start with the caller's task, specify observable promises, assign owners,
+then check the design and derive acceptance cases. Use pseudocode by default
+and concrete syntax when the decision or request calls for it. Examples cover
+functions, components, commands and data crossing version boundaries.
+For a platform-specific claim, check the target toolchain and a minimal client.
+The bundled PHP, TypeScript/JavaScript and Kotlin probes are starting points.
 
 The installed skill declares its version in the `metadata.version` field of
 [SKILL.md](skills/design-software-interfaces/SKILL.md). See [CHANGELOG.md](CHANGELOG.md)
@@ -157,7 +157,12 @@ The entry point is [SKILL.md](skills/design-software-interfaces/SKILL.md). Addit
 
 ## Development checks
 
-From the repository root, with Python 3.10 or later:
+Use Python 3.10 or later. A fresh checkout uses LF for text files so the
+evaluation runner can compare them with Git blobs. On Windows, use WSL for
+the automated model runner. For a new clone with explicit LF settings run
+`git clone --config core.autocrlf=false https://github.com/Shelamkoff/design-software-interfaces.git`.
+
+Run the checks from the repository root.
 
 ```sh
 python -m pip install -r requirements-dev.txt
@@ -207,9 +212,12 @@ relevant behavior. Unexpected runtime diagnostics on stderr fail a check;
 compiler diagnostics remain visible. It requires PHP 8.5+, Node.js 22+,
 TypeScript 5.x/6.x/7.x (tsc), Kotlin/JVM 1.9/2.x (kotlinc), and Java.
 Use `--allow-missing` for an explicitly partial local run; skipped cases are
-reported separately. A complete run requires all cases to pass and reach their
-completion marker. CI additionally checks PHP 8.1/8.2/8.3/8.4, TypeScript 5.0 and 6.0, and
-Kotlin 1.9 with exact expected PHP skip counts. The fixture runner checks the
+reported separately. A complete run requires every case to pass. Executed
+programs must reach a completion marker. The `ts-options` declaration example
+uses `tsc --noEmit` with valid calls and expected errors. CI also checks PHP
+on Windows, PHP 8.1–8.4 with exact skip counts, TypeScript 5.0 and 6.0, and
+Kotlin 1.9. CI pairs Kotlin 2.4.21 with Java 21 and uses Kotlin 1.9.0 with
+Java 17 for the historical F09/F10 fixtures. The fixture runner checks the
 actual paired code samples (including intentional negative witnesses); it does
 not evaluate model answers.
 
