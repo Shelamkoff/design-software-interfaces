@@ -1,0 +1,542 @@
+[
+  {
+    "id": "T01",
+    "query": "Design the public API of a new byte-stream reader in PHP.",
+    "should_trigger": true
+  },
+  {
+    "id": "T02",
+    "query": "Проверь, какие операции избыточны и каких не хватает в интерфейсе библиотеки.",
+    "should_trigger": true
+  },
+  {
+    "id": "T03",
+    "query": "Should this one concrete service have an interface for dependency injection?",
+    "should_trigger": true
+  },
+  {
+    "id": "T04",
+    "query": "Audit these related packages for duplicated contracts and incompatible semantics.",
+    "should_trigger": true
+  },
+  {
+    "id": "T05",
+    "query": "Can callers mutate internal state through the returned collection?",
+    "should_trigger": true
+  },
+  {
+    "id": "T06",
+    "query": "Проверь инкапсуляцию, SOLID и утечки состояния в сервисах.",
+    "should_trigger": true
+  },
+  {
+    "id": "T07",
+    "query": "Review this TypeScript callback contract for substitutability.",
+    "should_trigger": true
+  },
+  {
+    "id": "T08",
+    "query": "Should these eight constructor dependencies become a config object?",
+    "should_trigger": true
+  },
+  {
+    "id": "T09",
+    "query": "Design a plugin resolver with overlapping matches and a default strategy.",
+    "should_trigger": true
+  },
+  {
+    "id": "T10",
+    "query": "Check compatibility when adding an optional parameter to a public interface.",
+    "should_trigger": true
+  },
+  {
+    "id": "T11",
+    "query": "The service caches request-specific instances; audit scope and ownership.",
+    "should_trigger": true
+  },
+  {
+    "id": "T12",
+    "query": "Нужен ли отдельный контракт для опциональной возможности seek?",
+    "should_trigger": true
+  },
+  {
+    "id": "T13",
+    "query": "Make this public Kotlin API safe for previously compiled consumers.",
+    "should_trigger": true
+  },
+  {
+    "id": "T14",
+    "query": "Review why callers need to reproduce the library's validation.",
+    "should_trigger": true
+  },
+  {
+    "id": "T15",
+    "query": "Design the smallest sufficient contract for a batch operation with partial failures.",
+    "should_trigger": true
+  },
+  {
+    "id": "T16",
+    "query": "Can a public readonly property still leak a mutable date object?",
+    "should_trigger": true
+  },
+  {
+    "id": "T17",
+    "query": "Refactor this orchestrator while preserving the promised rollback and notification order. Decide which collaborator boundaries the use case needs.",
+    "should_trigger": true
+  },
+  {
+    "id": "T18",
+    "query": "Choose between an options object, value object, and separate operations.",
+    "should_trigger": true
+  },
+  {
+    "id": "T19",
+    "query": "Audit whether streaming versus eager output changes the public contract.",
+    "should_trigger": true
+  },
+  {
+    "id": "T20",
+    "query": "Unify factory and exception semantics across these packages.",
+    "should_trigger": true
+  },
+  {
+    "id": "T21",
+    "query": "Make the dashboard interface look more modern with a dark palette.",
+    "should_trigger": false
+  },
+  {
+    "id": "T22",
+    "query": "Change the CSS margin from 12px to 16px.",
+    "should_trigger": false
+  },
+  {
+    "id": "T23",
+    "query": "Translate this README paragraph into Russian, preserving the meaning.",
+    "should_trigger": false
+  },
+  {
+    "id": "T24",
+    "query": "Fix this typo in a log message without changing behavior.",
+    "should_trigger": false
+  },
+  {
+    "id": "T25",
+    "query": "Add a missing semicolon to this isolated statement.",
+    "should_trigger": false
+  },
+  {
+    "id": "T26",
+    "query": "What is the weather in Stockholm?",
+    "should_trigger": false
+  },
+  {
+    "id": "T27",
+    "query": "Create a visual prototype for a checkout screen.",
+    "should_trigger": false
+  },
+  {
+    "id": "T28",
+    "query": "Explain how to install PHP on my computer.",
+    "should_trigger": false
+  },
+  {
+    "id": "T29",
+    "query": "Convert this SQL query's formatting without changing its API or behavior.",
+    "should_trigger": false
+  },
+  {
+    "id": "T30",
+    "query": "Rename a private local variable for readability, with no contract changes.",
+    "should_trigger": false
+  },
+  {
+    "id": "T31",
+    "query": "Write a release announcement using this already approved changelog.",
+    "should_trigger": false
+  },
+  {
+    "id": "T32",
+    "query": "Поменяй цвет кнопки и выравнивание текста в интерфейсе сайта.",
+    "should_trigger": false
+  },
+  {
+    "id": "T33",
+    "query": "Нужно ли вынести общую логику чтения из двух пакетов, если они по-разному обрабатывают EOF?",
+    "should_trigger": true
+  },
+  {
+    "id": "T34",
+    "query": "Сделай аудит библиотеки: внешние потребители не должны зависеть от исключений конкретного провайдера.",
+    "should_trigger": true
+  },
+  {
+    "id": "T35",
+    "query": "Should the new API return a live view or a snapshot? Existing clients depend on iteration.",
+    "should_trigger": true
+  },
+  {
+    "id": "T36",
+    "query": "Design a safe public API for a parser that borrows a stream and yields records.",
+    "should_trigger": true
+  },
+  {
+    "id": "T37",
+    "query": "Do these two independent interfaces require a new named composite in PHP?",
+    "should_trigger": true
+  },
+  {
+    "id": "T38",
+    "query": "Implement the agreed Vue color prop with its specified type, default, and precedence, and apply it to the existing CSS.",
+    "should_trigger": false
+  },
+  {
+    "id": "T39",
+    "query": "Write a tutorial explaining the syntax of PHP interfaces without designing or reviewing a particular API.",
+    "should_trigger": false
+  },
+  {
+    "id": "T40",
+    "query": "Make a TypeScript formatting-only change in this function; preserve its signature and behavior.",
+    "should_trigger": false
+  },
+  {
+    "id": "T41",
+    "query": "Generate a mock screenshot of the application's user interface.",
+    "should_trigger": false
+  },
+  {
+    "id": "T42",
+    "query": "A Vue component exposes an imperative focus method and emits an event after disposal. Review its public lifecycle and event contract.",
+    "should_trigger": true
+  },
+  {
+    "id": "T43",
+    "query": "Change the type of a plugin resolver so each typed key returns its corresponding implementation.",
+    "should_trigger": true
+  },
+  {
+    "id": "T44",
+    "query": "An async export times out after the remote service may already have committed; design the retry contract.",
+    "should_trigger": true
+  },
+  {
+    "id": "T45",
+    "query": "Проверь контракт отмены фоновой задачи и поведение при переполнении очереди.",
+    "should_trigger": true
+  },
+  {
+    "id": "T46",
+    "query": "An API documents an immutable snapshot but its published integration tests expect a live view. Resolve the disagreement.",
+    "should_trigger": true
+  },
+  {
+    "id": "T47",
+    "query": "Review whether these generic reader and writer types are substitutable in Kotlin.",
+    "should_trigger": true
+  },
+  {
+    "id": "T48",
+    "query": "Should get() be renamed to find() if existing clients already expect a nullable value?",
+    "should_trigger": true
+  },
+  {
+    "id": "T49",
+    "query": "Run the existing TypeScript unit tests without changing or reviewing any interfaces.",
+    "should_trigger": false
+  },
+  {
+    "id": "T50",
+    "query": "Explain Kotlin generic syntax using a simple example, without designing or auditing an API.",
+    "should_trigger": false
+  },
+  {
+    "id": "T51",
+    "query": "Make a Vue button's background blue using the existing design token; preserve props, events and behavior.",
+    "should_trigger": false
+  },
+  {
+    "id": "T52",
+    "query": "Summarize the existing API documentation for a changelog; do not redesign or evaluate the contracts.",
+    "should_trigger": false
+  },
+  {
+    "id": "T53",
+    "query": "Update an existing PHP function's docblock spelling only; preserve all semantics.",
+    "should_trigger": false
+  },
+  {
+    "id": "T54",
+    "query": "Implement the private parsing algorithm behind this approved PHP interface. The public behavior, errors and ownership are fixed; do not redesign or audit the contract.",
+    "should_trigger": false
+  },
+  {
+    "id": "T55",
+    "query": "Implement a parser for this newly proposed PHP interface; decide whether invalid input is rejected or reported as a result and how to expose partial parsing.",
+    "should_trigger": true
+  },
+  {
+    "id": "T56",
+    "query": "Replace an internal sorting algorithm with another that already has verified equivalent behavior; make no public API, ordering or ownership changes and do not review contracts.",
+    "should_trigger": false
+  },
+  {
+    "id": "T57",
+    "query": "Optimize a public cache while preserving its documented identity and tenant-isolation guarantees. Verify equivalence of the old and new behavior.",
+    "should_trigger": true
+  },
+  {
+    "id": "T58",
+    "query": "Explain the SOLID acronym and show a generic teaching example; no project design or API review is requested.",
+    "should_trigger": false
+  },
+  {
+    "id": "T59",
+    "query": "Review whether two implementations of a public interface are substitutable with respect to failure modes and resource lifetime.",
+    "should_trigger": true
+  },
+  {
+    "id": "T60",
+    "query": "Rename private implementation helpers to match the coding style; the public API and semantics are unchanged.",
+    "should_trigger": false
+  },
+  {
+    "id": "T61",
+    "query": "Review the public API after a refactor and identify any contract regressions without redesigning unrelated internals.",
+    "should_trigger": true
+  },
+  {
+    "id": "T62",
+    "query": "Add internal metrics counters to an existing service using its approved logging integration; no review of its public errors, behavior or guarantees is requested.",
+    "should_trigger": false
+  },
+  {
+    "id": "T63",
+    "query": "Review whether adding metrics to a service leaks tenant data through callbacks or changes its public failure guarantees.",
+    "should_trigger": true
+  },
+  {
+    "id": "T64",
+    "query": "Implement the agreed Vue component template and CSS with the existing props and events unchanged; do not redesign its API.",
+    "should_trigger": false
+  },
+  {
+    "id": "T65",
+    "query": "Design the props, events and exposed methods of a Vue component and define what happens to pending work when it is unmounted.",
+    "should_trigger": true
+  },
+  {
+    "id": "T66",
+    "query": "Есть утечка состояния: геттер возвращает внутренний изменяемый объект. Нужна ли защитная копия?",
+    "should_trigger": true
+  },
+  {
+    "id": "T67",
+    "query": "Is a defensive copy needed here or is this an intentionally shared live view?",
+    "should_trigger": true
+  },
+  {
+    "id": "T68",
+    "query": "Это breaking change для сторонних реализаций интерфейса?",
+    "should_trigger": true
+  },
+  {
+    "id": "T69",
+    "query": "Интерфейс или абстрактный класс? Нужен ли общий контракт для этих двух реализаций?",
+    "should_trigger": true
+  },
+  {
+    "id": "T70",
+    "query": "Translate 'state leak', 'defensive copy' and 'breaking change' into Russian without reviewing code.",
+    "should_trigger": false
+  },
+  {
+    "id": "T71",
+    "query": "Rename a private helper named defensiveCopy without changing any behavior or public contracts.",
+    "should_trigger": false
+  },
+  {
+    "id": "T72",
+    "query": "Summarize the already approved breaking-change list for release notes; do not assess or redesign the API.",
+    "should_trigger": false
+  },
+  {
+    "id": "T73",
+    "query": "Покажи синтаксис объявления интерфейса и абстрактного класса в PHP, без выбора архитектуры.",
+    "should_trigger": false
+  },
+  {
+    "id": "T74",
+    "query": "Для Button нужен публичный параметр цвета. Определи значение по умолчанию, приоритет над темой и совместимость со старыми потребителями.",
+    "should_trigger": true
+  },
+  {
+    "id": "T75",
+    "query": "Два покупателя одновременно заказывают последний экземпляр товара. Что можно обещать каждому и какой компонент обеспечивает это обещание?",
+    "should_trigger": true
+  },
+  {
+    "id": "T76",
+    "query": "Хост передаёт компоненту документы A, B и снова A. Старый запрос к A может закончиться последним. Какое событие должен получить хост?",
+    "should_trigger": true
+  },
+  {
+    "id": "T77",
+    "query": "What can a timed-out caller safely conclude about a completed payment, and how should a retry carry the same intent?",
+    "should_trigger": true
+  },
+  {
+    "id": "T78",
+    "query": "Клиенты вызывают exists, потом remove. Иногда элемент успевает исчезнуть. Спроектируй операцию, позволяющую клиенту обработать этот исход.",
+    "should_trigger": true
+  },
+  {
+    "id": "T79",
+    "query": "Two readers return different valid chunk lengths. Define the shared outcomes and which observations the conformance suite should assert.",
+    "should_trigger": true
+  },
+  {
+    "id": "T80",
+    "query": "Реализуй адаптер по согласованному договору. Типы, ошибки, побочные эффекты и поведение повторных вызовов уже заданы.",
+    "should_trigger": false
+  },
+  {
+    "id": "T81",
+    "query": "Apply the approved visual spacing tokens to this component using its existing API.",
+    "should_trigger": false
+  },
+  {
+    "id": "T82",
+    "query": "Переведи утверждённые правила жизненного цикла компонента на английский. Оценивается качество перевода.",
+    "should_trigger": false
+  },
+  {
+    "id": "T83",
+    "query": "Verify that both reader implementations meet the promised behavior after a partial read and after a read failure.",
+    "should_trigger": true
+  },
+  {
+    "id": "T84",
+    "query": "Две реализации поставщика возвращают одинаковый тип, но одна передаёт заимствованный буфер до следующего чтения. Можно ли подставить её перед очередью?",
+    "should_trigger": true
+  },
+  {
+    "id": "T85",
+    "query": "Reformat the state transition table without changing its text or requirements.",
+    "should_trigger": false
+  },
+  {
+    "id": "T86",
+    "query": "Отрицательное количество приходит из формы. Где оно является допустимым входом с результатом ошибки, а где должно отсекаться типом?",
+    "should_trigger": true
+  },
+  {
+    "id": "T87",
+    "query": "Определи, означает ли результат загрузки приём заявки или готовность файла к использованию. От этого зависит следующий шаг клиента.",
+    "should_trigger": true
+  },
+  {
+    "id": "T88",
+    "query": "Загрузчик уже возвращает Queued и Ready согласно утверждённому API. Напиши короткие русские подписи для этих состояний.",
+    "should_trigger": false
+  },
+  {
+    "id": "T89",
+    "query": "После подтверждённого сохранения черновика close бросает исключение. Какой исход должен получить клиент, чтобы безопасно решить, повторять ли запись?",
+    "should_trigger": true
+  },
+  {
+    "id": "T90",
+    "query": "Покажи синтаксис try, catch и finally в PHP на коротком учебном примере, без разбора контракта приложения.",
+    "should_trigger": false
+  },
+  {
+    "id": "T91",
+    "query": "Обнови оформление панели и определи, какая тема побеждает при одновременной передаче новых props theme и variant. Старые хосты должны сохранить поведение.",
+    "should_trigger": true
+  },
+  {
+    "id": "T92",
+    "query": "Обнови оформление панели по утверждённым токенам. Семантика props theme и variant, их приоритет и события уже согласованы.",
+    "should_trigger": false
+  },
+  {
+    "id": "T93",
+    "query": "Денежные значения 1.0 и 1.00 сортируются как одинаковые, но дают два ключа в хеш-коллекции. Какое поведение нужно обещать клиенту?",
+    "should_trigger": true
+  },
+  {
+    "id": "T94",
+    "query": "Оформи уже согласованный раздел документации о правилах equals и сортировки. Измени только Markdown.",
+    "should_trigger": false
+  },
+  {
+    "id": "T95",
+    "query": "Замени поставщика хранения и проверь, что старые клиенты по-прежнему могут отличить подтверждённое сохранение от неизвестного исхода.",
+    "should_trigger": true
+  },
+  {
+    "id": "T96",
+    "query": "В шаблоне договора поставки проверь, что названия сторон одинаково написаны во всех разделах.",
+    "should_trigger": false
+  },
+  {
+    "id": "T97",
+    "query": "Сервис получает старые и новые сообщения в разном порядке. Выбери совместимую политику для ещё неизвестных значений перечисления.",
+    "should_trigger": true
+  },
+  {
+    "id": "T98",
+    "query": "Переведи на русский готовую таблицу преобразования перечислений. Правила уже утверждены.",
+    "should_trigger": false
+  },
+  {
+    "id": "T99",
+    "query": "We want our CLI to exit 0 on partial success. Assess callers that ingest JSON Lines.",
+    "should_trigger": true
+  },
+  {
+    "id": "T100",
+    "query": "Reformat the approved CLI help text about partial success, preserving all exit codes.",
+    "should_trigger": false
+  },
+  {
+    "id": "T101",
+    "query": "Клиент не может получить вторую страницу. Какой результат должен возвращать метод поиска с курсором?",
+    "should_trigger": true
+  },
+  {
+    "id": "T102",
+    "query": "Исправь только отступы индикатора страниц, поиск и курсоры не меняй.",
+    "should_trigger": false
+  },
+  {
+    "id": "T103",
+    "query": "Rust PartialEq и Eq расходятся на NaN. Какая семантика нужна ключу нашего кэша?",
+    "should_trigger": true
+  },
+  {
+    "id": "T104",
+    "query": "Объясни, как пишется объявление трейта в Rust, на готовом примере из учебника.",
+    "should_trigger": false
+  },
+  {
+    "id": "T105",
+    "query": "Ревьюер требует выделить базовый класс из этих чистых функций. Помоги решить, есть ли для него общая роль.",
+    "should_trigger": true
+  },
+  {
+    "id": "T106",
+    "query": "Сгенерируй по согласованному шаблону файлы-обёртки, сохрани все типы, имена и поведение.",
+    "should_trigger": false
+  },
+  {
+    "id": "T107",
+    "query": "Как меняется договорённость с потребителями, если плагин сможет отложить вызов callback?",
+    "should_trigger": true
+  },
+  {
+    "id": "T108",
+    "query": "Проверь орфографию договора обслуживания для поставщика плагина.",
+    "should_trigger": false
+  }
+]

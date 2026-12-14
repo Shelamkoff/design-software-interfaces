@@ -1,0 +1,8 @@
+interface:
+  display_name: "API Contract Design and Review"
+  short_description: "Decide what callers can rely on across API changes"
+  default_prompt: "Use $software-design-and-api-contract-review to decide what callers can rely on and how to verify it."
+  icon_small: "./assets/icon.svg"
+  icon_large: "./assets/icon.svg"
+policy:
+  allow_implicit_invocation: true

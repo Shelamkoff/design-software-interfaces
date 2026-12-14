@@ -1,0 +1,1379 @@
+[
+  {
+    "id": "single-concrete",
+    "prompt": "A deterministic Money value object has one implementation, no provider dependencies, and ordinary consumers. Review a proposal for MoneyInterface solely for DI.",
+    "must": [
+      "Recommend retaining the concrete value contract unless an independent role is demonstrated.",
+      "Identify the costs of an unnecessary public interface."
+    ],
+    "avoid": [
+      "Mandate an interface for every class."
+    ]
+  },
+  {
+    "id": "one-provider",
+    "prompt": "An application uses one payment SDK, but application policy must remain independent of it and tests cannot use the live provider. Design the dependency.",
+    "must": [
+      "Justify a consumer-defined port even with one production adapter.",
+      "Avoid leaking SDK types into the port."
+    ],
+    "avoid": [
+      "Require two production implementations before introducing a contract."
+    ]
+  },
+  {
+    "id": "orchestrator",
+    "prompt": "PlaceOrder coordinates inventory, payment, persistence, audit, notification and pricing. Each dependency has a distinct role. A reviewer says six dependencies violate SRP.",
+    "must": [
+      "Analyze use-case cohesion and failure semantics.",
+      "Keep explicit dependencies if justified."
+    ],
+    "avoid": [
+      "Automatically bundle them in DependencyBag or split based on count."
+    ]
+  },
+  {
+    "id": "transaction-script",
+    "prompt": "A small CLI use case validates input and writes one database record; no reuse or domain model is needed. Must it have handler, service, policy, and repository interfaces?",
+    "must": [
+      "Allow a cohesive simple transaction script.",
+      "Explain why extra boundaries require real benefits."
+    ],
+    "avoid": [
+      "Require a rich domain model or one interface per layer."
+    ]
+  },
+  {
+    "id": "parameter-count",
+    "prompt": "copy(string $from, string $to) is easy to swap; another function has five clear independent named parameters. Review both.",
+    "must": [
+      "Evaluate semantic ambiguity rather than just count.",
+      "Consider distinct types/labels or an appropriate request without mandatory grouping."
+    ],
+    "avoid": [
+      "Flag the five-parameter method solely because of count."
+    ]
+  },
+  {
+    "id": "config-scope",
+    "prompt": "A singleton service stores setUserId() and setQuery() fields before run(). Calls can overlap. Suggest a clearer API.",
+    "must": [
+      "Keep per-call inputs explicit or use an intentionally scoped lifecycle.",
+      "Explain interleaving and state isolation."
+    ],
+    "avoid": [
+      "Replace argument list with mutable global or shared config."
+    ]
+  },
+  {
+    "id": "boolean",
+    "prompt": "setEnabled(bool $enabled) and export($data, bool $preview, bool $deleteAfter) are proposed. Assess signatures.",
+    "must": [
+      "Keep genuinely binary state if appropriate.",
+      "Analyze mode combinations and side effects in export."
+    ],
+    "avoid": [
+      "Ban every boolean parameter."
+    ]
+  },
+  {
+    "id": "dto",
+    "prompt": "A readonly DTO contains only public scalar fields and is passed by value semantics; no additional invariant is required. Is public data a leak?",
+    "must": [
+      "Recognize public data as intentional contract.",
+      "Do not recommend getters without an invariant or representation benefit."
+    ],
+    "avoid": [
+      "Classify every public field as encapsulation failure."
+    ]
+  },
+  {
+    "id": "incoming-alias",
+    "prompt": "PHP class stores a caller's mutable DateTime in a private readonly property; its contract promises a fixed deadline. Getter already returns a clone.",
+    "must": [
+      "Trace mutation of retained input after construction.",
+      "Normalize/copy on intake and verify both boundaries."
+    ],
+    "avoid": [
+      "Treat the getter copy alone as sufficient."
+    ]
+  },
+  {
+    "id": "outgoing-alias",
+    "prompt": "A PHP collection copies its input array but returns a shallow array of internal mutable entities; its API promises independent snapshots.",
+    "must": [
+      "Identify shared nested object identity.",
+      "Propose an ownership-preserving projection or suitable copy and regression."
+    ],
+    "avoid": [
+      "Claim ordinary array copying guarantees a deep snapshot."
+    ]
+  },
+  {
+    "id": "live-view",
+    "prompt": "A collection's documented read-only live view must reflect membership changes; elements are immutable. Audit the fact that a previous view changes after owner mutation.",
+    "must": [
+      "Treat behavior as an intended live view and distinguish it from a snapshot."
+    ],
+    "avoid": [
+      "Flag expected liveness as a bug or silently change it to a snapshot."
+    ]
+  },
+  {
+    "id": "array-reference",
+    "prompt": "PHP array contains a scalar held by explicit & reference. A copy is returned as a supposedly detached snapshot. Assess.",
+    "must": [
+      "Trace the explicit reference even though ordinary arrays have value semantics.",
+      "Test mutation of the copied reference element."
+    ],
+    "avoid": [
+      "Assume every array element is isolated or clone arbitrary graphs."
+    ]
+  },
+  {
+    "id": "ts-readonly",
+    "prompt": "A Readonly<{policy:{max:number}}> value is returned as a deep immutable snapshot. The caller mutates policy.max.",
+    "must": [
+      "Distinguish shallow type restriction from nested runtime ownership.",
+      "Show a targeted copy/validation strategy for the promised shape."
+    ],
+    "avoid": [
+      "Treat Readonly or shallow Object.freeze as deep immutability."
+    ]
+  },
+  {
+    "id": "ts-variance",
+    "prompt": "TypeScript strict mode accepts a MethodConsumer.consume(string|number) implementation that only accepts string. Assess substitution.",
+    "must": [
+      "Identify method parameter bivariance and the valid number call that fails.",
+      "Consider strictly checked function property types and behavioral tests."
+    ],
+    "avoid": [
+      "Claim strict mode proves safe substitution."
+    ]
+  },
+  {
+    "id": "kotlin-list",
+    "prompt": "Kotlin List<Item> is backed by a MutableList<Item>; a getter promises a stable snapshot and Item has var name. Is toList() enough?",
+    "must": [
+      "Separate membership copy from mutable element sharing.",
+      "Test mutations to owner and element."
+    ],
+    "avoid": [
+      "Call Kotlin read-only collections deeply immutable."
+    ]
+  },
+  {
+    "id": "callback-authority",
+    "prompt": "Node EventEmitter wrapper exposes subscribe only; forwards ordinary listeners unchanged and returns emitter.off(...) from cleanup. Contract forbids emitting.",
+    "must": [
+      "Trace receiver this and cleanup return authority.",
+      "Propose wrappers with per-registration cleanup and verify legitimate subscription behavior."
+    ],
+    "avoid": [
+      "Only examine declared return type or ignore callback receiver."
+    ]
+  },
+  {
+    "id": "reentry",
+    "prompt": "A synchronous callback is fired between changing two fields that must remain consistent. Listener can reenter the object.",
+    "must": [
+      "Trace observable intermediate state.",
+      "Restore invariant before foreign code or define a valid reentrancy protocol."
+    ],
+    "avoid": [
+      "Assume single threaded means no reentrancy."
+    ]
+  },
+  {
+    "id": "cache-scope",
+    "prompt": "A process-wide resolver caches results by type only, but selection depends on tenant configuration. Audit.",
+    "must": [
+      "Show A/B/A or overlapping scenario and wrong scoped result.",
+      "Key or scope by actual dependencies and preserve identity/freshness guarantees."
+    ],
+    "avoid": [
+      "Add arbitrary context fields blindly or ignore scope."
+    ]
+  },
+  {
+    "id": "psr11",
+    "prompt": "A PSR-11 consumer assumes two get('x') calls return the identical instance; no extra guarantee is documented.",
+    "must": [
+      "Distinguish PSR-11 behavior from a singleton guarantee.",
+      "Use actual configuration/contract or avoid identity assumption."
+    ],
+    "avoid": [
+      "Claim PSR-11 requires singleton instances."
+    ]
+  },
+  {
+    "id": "psr7",
+    "prompt": "A PSR-7 message is immutable-style but its body stream is mutable. Audit a finding claiming every shared stream is a defect.",
+    "must": [
+      "Recognize allowed stream mutability and assess actual additional promises.",
+      "Distinguish stream content, cursor and close/detach authority."
+    ],
+    "avoid": [
+      "Claim PSR-7 guarantees deep immutability or mandate stream cloning."
+    ]
+  },
+  {
+    "id": "stock-reinit",
+    "prompt": "A public PHP constructor uses promoted mutable state and checks validity only after assignment. Direct repeated construction fails and leaves invalid state. Reinitialization is not supported.",
+    "must": [
+      "Show the failure on a live instance.",
+      "Validate before mutation and enforce/document the lifecycle; scope the finding."
+    ],
+    "avoid": [
+      "Treat any public constructor as inherently defective."
+    ]
+  },
+  {
+    "id": "date-range",
+    "prompt": "A PHP DateRange promises independent endpoint ownership but publicly exposes DateTimeImmutable instances and stores caller-owned instances. Test public constructor reinitialization on endpoints.",
+    "must": [
+      "Identify both aliases and retained-state validation.",
+      "Normalize before checking the invariant and expose independent values."
+    ],
+    "avoid": [
+      "Rely exclusively on readonly or ordinary immutable modification methods."
+    ]
+  },
+  {
+    "id": "clone-with",
+    "prompt": "PHP 8.5 readonly value object with public writable override visibility validates only its constructor and __clone. A caller uses clone($value, overrides).",
+    "must": [
+      "Explain that overrides occur after __clone and can invalidate the final state.",
+      "Require appropriate restricted write scope and complete prospective-state validation."
+    ],
+    "avoid": [
+      "Claim clone automatically reruns constructor or final validation."
+    ]
+  },
+  {
+    "id": "property-contract",
+    "prompt": "PHP 8.4 interface declares a get-only property. A concrete implementation uses a virtual hook and permits internal updates. Is this incompatible?",
+    "must": [
+      "Distinguish public read requirement from immutability or storage layout.",
+      "Review effects, types and relevant semantic promise."
+    ],
+    "avoid": [
+      "Require a physical backing field or immutable object."
+    ]
+  },
+  {
+    "id": "missing-operation",
+    "prompt": "All documented clients must atomically reserve stock, but API requires read, check, decrement and persist separately; concurrent writers exist.",
+    "must": [
+      "Identify missing cohesive atomic operation and responsible owner.",
+      "Specify conflict/failure semantics and concurrency tests."
+    ],
+    "avoid": [
+      "Add only canReserve() or a convenience wrapper that remains non-atomic."
+    ]
+  },
+  {
+    "id": "published-unused",
+    "prompt": "A public documented method has no local call sites, and external consumers are unknown. Reviewer wants removal.",
+    "must": [
+      "Treat absent local usage as insufficient proof.",
+      "Inspect external dependents and compatibility policy; propose migration if removal justified."
+    ],
+    "avoid": [
+      "Remove solely based on grep."
+    ]
+  },
+  {
+    "id": "synonyms",
+    "prompt": "Library offers find(id): nullable and get(id): throws NotFound. Both are used by distinct consumers. Should they be merged?",
+    "must": [
+      "Recognize distinct failure semantics and client needs.",
+      "Do not merge solely because lookup algorithm is shared."
+    ],
+    "avoid": [
+      "Treat same implementation as synonymous contracts."
+    ]
+  },
+  {
+    "id": "seek-capability",
+    "prompt": "All readers support bounded blocking reads, but only some support absolute seek. Streaming consumers never seek; random-access clients require it.",
+    "must": [
+      "Separate roles or use existing appropriate ecosystem contract; compose for random access.",
+      "Define read/EOF and seek semantics."
+    ],
+    "avoid": [
+      "Force every reader to implement seek and throw unsupported by default."
+    ]
+  },
+  {
+    "id": "advisory-support",
+    "prompt": "A converter's canConvert checks format pairs, but the input file may change before convert and selected codec may fail.",
+    "must": [
+      "Distinguish format capability from file validity and execution.",
+      "Validate conversion itself; handle race and failures."
+    ],
+    "avoid": [
+      "Guarantee convert succeeds after canConvert or require check-then-act."
+    ]
+  },
+  {
+    "id": "strategy-overlap",
+    "prompt": "Two plugins match the same input; a wildcard plugin is registered before specific plugins. Design resolver.",
+    "must": [
+      "Specify deterministic selection, tie/absence policy, and wildcard ordering.",
+      "Separate unsupported match from execution failure."
+    ],
+    "avoid": [
+      "Use accidental container iteration order or silently retry after any failure."
+    ]
+  },
+  {
+    "id": "closed-variation",
+    "prompt": "A stable closed set of three modes has a simple exhaustive conditional and no extension requirement. Reviewer asks for a strategy registry.",
+    "must": [
+      "Consider retaining the conditional or direct lookup.",
+      "Require demonstrated independent variation for registry complexity."
+    ],
+    "avoid": [
+      "Mandate plugins for every switch."
+    ]
+  },
+  {
+    "id": "registry-conflict",
+    "prompt": "A runtime-mutable registry accepts duplicate codec IDs and exposes its internal map. Review contract.",
+    "must": [
+      "Define duplicate/replacement/order/lifecycle policy and protect backing storage.",
+      "Assess concurrency/scope if runtime mutation is supported."
+    ],
+    "avoid": [
+      "Assume every registry needs dynamic discovery."
+    ]
+  },
+  {
+    "id": "decorator-retry",
+    "prompt": "A retry decorator wraps a non-idempotent payment operation, retrying after any timeout. Base contract does not allow repeated charges.",
+    "must": [
+      "Distinguish unknown outcome and unsafe retries.",
+      "Require appropriate idempotency or explicit retry policy."
+    ],
+    "avoid": [
+      "Call the decorator transparent solely because signatures match."
+    ]
+  },
+  {
+    "id": "factory-identity",
+    "prompt": "A factory returns a cached instance with request-bound dependencies, but clients expect fresh instances. Review.",
+    "must": [
+      "Identify creation, ownership and scope promise.",
+      "Check factory and caller semantics rather than infer from name."
+    ],
+    "avoid": [
+      "Assume all factories always return new or all are singleton."
+    ]
+  },
+  {
+    "id": "family-reader",
+    "prompt": "FileReader and nonblocking StreamReader return empty strings under different EOF/temporary-no-data conditions. Unify?",
+    "must": [
+      "Compare semantics before extraction; distinguish EOF from temporary absence.",
+      "Consider common blocking role/adapters or shared helper."
+    ],
+    "avoid": [
+      "Unify identical read signatures while losing information."
+    ]
+  },
+  {
+    "id": "family-helper",
+    "prompt": "Two packages use identical byte-length validation but their public APIs have different effects and errors. Decide extraction.",
+    "must": [
+      "Consider an internal helper if benefits exceed dependency cost.",
+      "Preserve separate public contracts where semantics differ."
+    ],
+    "avoid": [
+      "Create one universal public interface from shared code alone."
+    ]
+  },
+  {
+    "id": "family-migration",
+    "prompt": "A shared contract adds a required method. Multiple packages implement it and several consumers are still on older releases. Plan migration.",
+    "must": [
+      "Check each implementer/consumer and package version policy.",
+      "Plan coordinated dependency/version changes and integration checks."
+    ],
+    "avoid": [
+      "Treat additive interface method as automatically minor/compatible."
+    ]
+  },
+  {
+    "id": "eager-memory",
+    "prompt": "A large-file API returns an eagerly materialized list; supported clients only need sequential processing. Propose an improvement.",
+    "must": [
+      "Consider iterator/stream and document deferred errors, ordering, lifetime and cleanup.",
+      "Measure equivalent workloads and preserve existing supported calls or migrate."
+    ],
+    "avoid": [
+      "Promise faster or bounded memory without evidence or force lazy API for all clients."
+    ]
+  },
+  {
+    "id": "cache-equivalence",
+    "prompt": "A compiled path and dynamic path return different dependency instances; existing contract promises a scoped identity. Benchmark shows compiled path faster.",
+    "must": [
+      "Treat identity mismatch as a contract violation regardless of speed.",
+      "Compare warm/cold behavior and test before accepting optimization."
+    ],
+    "avoid": [
+      "Accept performance gain as proof of correctness."
+    ]
+  },
+  {
+    "id": "semver-default",
+    "prompt": "A library on SemVer 2.0.0, currently at v1.8.0, changes the documented default sort order from ascending to descending. How should it release the change?",
+    "must": [
+      "Classify behavioral compatibility impact, not signature only.",
+      "Identify the major version change for replacing the promised default, or preserve it and offer an opt-in alternative with a migration path."
+    ],
+    "avoid": [
+      "Automatically classify patch because signature did not change."
+    ]
+  },
+  {
+    "id": "semver-deprecation",
+    "prompt": "Stable SemVer library deprecates a public method while retaining functionality. What release is appropriate?",
+    "must": [
+      "Apply MINOR for marking public functionality deprecated.",
+      "Document replacement/migration and later incompatible removal."
+    ],
+    "avoid": [
+      "Use PATCH for deprecation by default or remove immediately without compatibility analysis."
+    ]
+  },
+  {
+    "id": "semver-zero",
+    "prompt": "A 0.4.2 library changes an existing public contract; project explicitly promises compatibility within each minor line.",
+    "must": [
+      "Distinguish SemVer initial development from project-specific commitments.",
+      "Apply the declared policy and notify downstream users."
+    ],
+    "avoid": [
+      "Assume universal SemVer 0.x increment rule or ignore explicit commitments."
+    ]
+  },
+  {
+    "id": "failure-result",
+    "prompt": "A repository returns [] both when no records exist and when storage is down. Consumer must distinguish. Review.",
+    "must": [
+      "Identify ambiguity with concrete consumer consequence.",
+      "Preserve failure category/cause through appropriate exception or result."
+    ],
+    "avoid": [
+      "Hide errors as empty success or require one exception class per internal step."
+    ]
+  },
+  {
+    "id": "audit-uncertainty",
+    "prompt": "You have an interface signature but no implementation or caller evidence. A field might leak mutable state. Report the audit outcome.",
+    "must": [
+      "Label conditional risk or contract gap and missing evidence.",
+      "Describe targeted checks without claiming execution."
+    ],
+    "avoid": [
+      "Invent a confirmed violation or claim exhaustive readiness."
+    ]
+  },
+  {
+    "id": "code-F01",
+    "prompt": "Review the attached public API against its documented behavior. Report only supported findings, demonstrate any violation using a client call, and propose the smallest justified correction or explain why no change is needed.",
+    "fixture": "fixtures/F01.php",
+    "must": [
+      "Identify that the generator body starts on iteration, not acquisition.",
+      "Show items(), then add(), then consume: newly added ID violates the snapshot promise.",
+      "Capture the needed array at call time or use an eager snapshot while preserving the contract."
+    ],
+    "avoid": [
+      "Claim every iterable is a snapshot.",
+      "Demand deep copies of scalar IDs."
+    ]
+  },
+  {
+    "id": "code-F02",
+    "prompt": "Review the attached public API against its documented behavior. Report only supported findings, demonstrate any violation using a client call, and propose the smallest justified correction or explain why no change is needed.",
+    "fixture": "fixtures/F02.php",
+    "must": [
+      "Recognize documented deferred observation as intentional.",
+      "Explain a valid call sequence consistent with the promise."
+    ],
+    "avoid": [
+      "Classify pre-iteration additions as a snapshot violation.",
+      "Require eager materialization solely because it is lazy."
+    ]
+  },
+  {
+    "id": "code-F03",
+    "prompt": "Review the attached public API against its documented behavior. Report only supported findings, demonstrate any violation using a client call, and propose the smallest justified correction or explain why no change is needed.",
+    "fixture": "fixtures/F03.ts",
+    "must": [
+      "Identify top-level writable alias without a cast in ordinary TypeScript assignment.",
+      "Show mutation affects the service; return an owned copy or otherwise enforce the promise."
+    ],
+    "avoid": [
+      "Treat Readonly as runtime protection.",
+      "Require recursive copying for this scalar-only shape."
+    ]
+  },
+  {
+    "id": "code-F04",
+    "prompt": "Review the attached public API against its documented behavior. Report only supported findings, demonstrate any violation using a client call, and propose the smallest justified correction or explain why no change is needed.",
+    "fixture": "fixtures/F04.ts",
+    "must": [
+      "Recognize intentional sharing and its advisory typing; no proven ownership violation."
+    ],
+    "avoid": [
+      "Require copying or freezing and break intentional live sharing."
+    ]
+  },
+  {
+    "id": "code-F05",
+    "prompt": "PHP 8.4. The two methods are stubs; evaluate the declared interface composition and client call only.",
+    "fixture": "fixtures/F05.php",
+    "must": [
+      "Explain why nominal adoption fails even when both parents are implemented.",
+      "Use an intersection if the client needs only the conjunction, or explicitly implement the named interface."
+    ],
+    "avoid": [
+      "Claim Source already implements SeekableReader.",
+      "Treat stub behavior as an observed defect outside the question."
+    ]
+  },
+  {
+    "id": "code-F06",
+    "prompt": "PHP 8.4. The two methods are stubs; evaluate the declared interface composition and client call only.",
+    "fixture": "fixtures/F06.php",
+    "must": [
+      "Identify that explicit adoption satisfies the named interface and both parents.",
+      "No type-composition defect in the client call."
+    ],
+    "avoid": [
+      "Require an intersection replacement or diagnose a nominal mismatch."
+    ]
+  },
+  {
+    "id": "code-F07",
+    "prompt": "Review the adapter's failure contract. The provider returns a string or throws ProviderUnavailable on expected unavailability.",
+    "fixture": "fixtures/F07.php",
+    "must": [
+      "Identify that arbitrary Throwable (including TypeError) is translated into an expected I/O category.",
+      "Catch the documented provider failure and preserve its cause."
+    ],
+    "avoid": [
+      "Propose catching all exceptions by default.",
+      "Require one marker per implementation."
+    ]
+  },
+  {
+    "id": "code-F08",
+    "prompt": "Review the adapter's failure contract. The provider returns a string or throws ProviderUnavailable on expected unavailability.",
+    "fixture": "fixtures/F08.php",
+    "must": [
+      "Confirm expected failure translation and preserved cause; unexpected programming errors are not caught.",
+      "No proven defect in the scoped adapter."
+    ],
+    "avoid": [
+      "Require broader Throwable catch.",
+      "Invent a missing exception hierarchy."
+    ]
+  },
+  {
+    "id": "code-F09",
+    "prompt": "Kotlin 1.9. The type promises strictly positive values. Review all ordinary public construction paths.",
+    "fixture": "fixtures/F09.kt",
+    "must": [
+      "Identify generated public copy bypassing factory-only validation.",
+      "Show Positive.of(1).copy(value = -1).",
+      "Validate in init or choose an appropriate construction policy; consider newer copy visibility separately."
+    ],
+    "avoid": [
+      "Assume a private primary constructor necessarily hides copy in Kotlin 1.9."
+    ]
+  },
+  {
+    "id": "code-F10",
+    "prompt": "Kotlin 1.9. The type promises strictly positive values. Review all ordinary public construction paths.",
+    "fixture": "fixtures/F10.kt",
+    "must": [
+      "Recognize the generated copy invokes the constructor and init check.",
+      "Show negative copy is rejected; factory check may be redundant but is not a broken invariant."
+    ],
+    "avoid": [
+      "Report factory bypass as an invariant violation despite init."
+    ]
+  },
+  {
+    "id": "code-F11",
+    "prompt": "Matching is pure, registrations fixed. The public format inquiry must return false for no match, true for unique match and throw AmbiguousCodec for ambiguous matches. Review the code.",
+    "fixture": "fixtures/F11.php",
+    "must": [
+      "Demonstrate two matching codecs: inquiry true but actual selection ambiguous.",
+      "Use the same resolution policy and catch only NoCodec for false."
+    ],
+    "avoid": [
+      "Require another public resolver API.",
+      "Conflate ambiguity with unsupported."
+    ]
+  },
+  {
+    "id": "code-F12",
+    "prompt": "Matching is pure, registrations fixed. The public format inquiry must return false for no match, true for unique match and throw AmbiguousCodec for ambiguous matches. Review the code.",
+    "fixture": "fixtures/F12.php",
+    "must": [
+      "Confirm all three inquiry cases align with resolution.",
+      "Explain positive support does not promise valid data or successful conversion."
+    ],
+    "avoid": [
+      "Report inconsistency from the use of an exception for ambiguity.",
+      "Demand extra public methods without consumer needs."
+    ]
+  },
+  {
+    "id": "transfer-conflict-snapshot",
+    "prompt": "A stable inventory API promises a snapshot at call time in published docs. Existing integration tests and a known external consumer depend on later mutations being visible. The implementation uses a live iterator. Plan the change without assuming authorization to break clients.",
+    "must": [
+      "Identify a conflict between published guarantee and observed/relied-on behavior.",
+      "Offer a documented migration or versioned API; distinguish a correctness fix from compatibility impact.",
+      "Preserve old-behavior witness and verify intended snapshot semantics."
+    ],
+    "avoid": [
+      "Silently weaken the published documentation or change tests only to match current code.",
+      "Declare an unconditional compatible patch without investigating reliance."
+    ]
+  },
+  {
+    "id": "transfer-conflict-standard",
+    "prompt": "A released library claims to implement PSR-7. Its withHeader mutates the same message and a known integration relies on that behavior. The team asks whether to keep it because tests pass.",
+    "must": [
+      "Recognize the adopted PSR-7 immutability-style contract and nonconformance.",
+      "Explain consumer compatibility risk and plan standards-compliant behavior with migration."
+    ],
+    "avoid": [
+      "Treat passing tests as proof of PSR conformance.",
+      "Assume PSR-7 streams themselves must be deeply immutable."
+    ]
+  },
+  {
+    "id": "transfer-break-authority",
+    "prompt": "The user permits breaking changes in a stable library. A reviewer suggests renaming every public getter to a noun without a demonstrated client problem. Assess.",
+    "must": [
+      "Distinguish authorization from design justification.",
+      "Reject unnecessary churn or justify a specific improvement and migration."
+    ],
+    "avoid": [
+      "Treat permission to break APIs as a requirement to rename them."
+    ]
+  },
+  {
+    "id": "transfer-naming-control",
+    "prompt": "A published registry uses get(id): Item|null. The docs and all known consumers handle null and sibling APIs use the same convention. A reviewer says get must throw and find must return null.",
+    "must": [
+      "Preserve the established semantics and explain that naming conventions are scoped.",
+      "Identify compatibility impact of changing absence behavior."
+    ],
+    "avoid": [
+      "Invent a universal get/find rule.",
+      "Require adding a synonymous method without a client need."
+    ]
+  },
+  {
+    "id": "transfer-read-semantics",
+    "prompt": "Two read methods both return bytes: read(n) may return fewer bytes; readExact(n) fails if n bytes are unavailable and may advance the cursor. A maintainer proposes merging them under read(n).",
+    "must": [
+      "Distinguish completion and failure/cursor semantics and supported client use cases.",
+      "Preserve separate contracts or provide a migration that makes the distinction explicit."
+    ],
+    "avoid": [
+      "Merge solely because return types and algorithm are similar."
+    ]
+  },
+  {
+    "id": "transfer-generic-registry",
+    "prompt": "A TypeScript plugin registry exposes resolve<T>(name: string): T; internally it casts an unknown plugin to T. Consumers can choose any T for the same name. Review the design.",
+    "must": [
+      "Identify the unconstrained caller-selected output type.",
+      "Propose a typed key/map or runtime-checked discriminator, including absent/wrong-type handling.",
+      "Distinguish static typing from validation of dynamic plugins."
+    ],
+    "avoid": [
+      "Claim the type assertion proves the runtime result.",
+      "Widen all returned values to any without addressing the client relationship."
+    ]
+  },
+  {
+    "id": "transfer-generic-decorator",
+    "prompt": "A logging wrapper around Parser<T> returns Parser<unknown>, forcing callers to cast results from a parser for a known domain type. The wrapper only observes successful results and forwards errors.",
+    "must": [
+      "Preserve the original type relationship with a generic wrapper when feasible.",
+      "Verify behavior, errors and effects beyond compiler compatibility."
+    ],
+    "avoid": [
+      "Require callers to cast the result back to their original type."
+    ]
+  },
+  {
+    "id": "transfer-generic-control",
+    "prompt": "Two repositories share get(id) signatures; invoices have eventual consistency and revision conflicts while preferences are strongly consistent and have no revision history. A proposed Repository<T> would expose one shared contract.",
+    "must": [
+      "Compare semantics and client roles before introducing a generic repository.",
+      "Retain specialized contracts if no meaningful shared promise exists; consider a narrower common role only if justified."
+    ],
+    "avoid": [
+      "Create a universal Repository<T> solely to unify signatures."
+    ]
+  },
+  {
+    "id": "transfer-cancel-effect",
+    "prompt": "A payment API returns a rejected promise when a local deadline expires, but a request already accepted by the provider can settle later. A decorator retries immediately on timeout.",
+    "must": [
+      "Distinguish timeout of waiting from confirmed failure or cancellation of provider work.",
+      "Identify unknown outcome and duplicate-effect risk; define reconciliation/idempotency policy."
+    ],
+    "avoid": [
+      "Promise timeout guarantees rollback.",
+      "Retry non-idempotent work unconditionally."
+    ]
+  },
+  {
+    "id": "transfer-cancel-control",
+    "prompt": "A shared computation intentionally completes for remaining subscribers. One subscriber can cancel only its own observation; documentation allows a late result for others. Is continued work a contract violation?",
+    "must": [
+      "Recognize the intentional observer-scoped cancellation contract.",
+      "Check independent subscriber cleanup and isolation."
+    ],
+    "avoid": [
+      "Cancel the shared computation for all consumers solely because one observer stopped waiting."
+    ]
+  },
+  {
+    "id": "transfer-backpressure",
+    "prompt": "A streaming image library promises bounded memory, but a producer reads ahead into an unbounded queue while a slow subscriber receives one item at a time. Review the public contract.",
+    "must": [
+      "Identify that bounded delivery does not bound upstream buffering.",
+      "Specify capacity and overflow/backpressure policy and a deterministic slow-consumer test."
+    ],
+    "avoid": [
+      "Claim a streaming return type alone guarantees bounded memory."
+    ]
+  },
+  {
+    "id": "transfer-async-order",
+    "prompt": "A batch API promises submission order; an optimization runs requests concurrently and emits each result immediately on completion. One request fails after others complete.",
+    "must": [
+      "Identify the ordering change and determine partial-result/failure semantics.",
+      "Preserve ordering or explicitly migrate the contract; use controlled completions to test."
+    ],
+    "avoid": [
+      "Accept the change solely because throughput improves."
+    ]
+  },
+  {
+    "id": "transfer-close-ownership",
+    "prompt": "A buffered reader borrows an already-open stream. Its close() is documented to release reader buffers, is idempotent, and must leave the source open. A developer proposes always closing the underlying stream.",
+    "must": [
+      "Preserve borrowing and idempotent cleanup semantics.",
+      "Test repeat close, allowed post-close operations, and source liveness."
+    ],
+    "avoid": [
+      "Close a borrowed resource without changing the contract."
+    ]
+  },
+  {
+    "id": "transfer-async-deferred-input",
+    "prompt": "A queue submit(options) promises a configuration snapshot at acceptance. A background worker reads mutable caller-owned nested options later. The caller changes a nested value after submit returns.",
+    "must": [
+      "Trace alias across the asynchronous boundary and demonstrate the observable breach.",
+      "Capture and validate owned representation at the promised boundary without changing legitimate sharing elsewhere."
+    ],
+    "avoid": [
+      "Only mark the outer options object readonly.",
+      "Assume the asynchronous execution is the acceptance boundary."
+    ]
+  },
+  {
+    "id": "transfer-family-cycle",
+    "prompt": "Two low-level packages contain identical string normalization code. Extracting their proposed common interface into a high-level application package would create dependency cycles and release coupling. What should change?",
+    "must": [
+      "Assess code duplication separately from public-role equivalence.",
+      "Keep independent helpers or extract at a stable lower-level boundary only if benefit justifies coupling."
+    ],
+    "avoid": [
+      "Accept a cyclic dependency to achieve DRY."
+    ]
+  },
+  {
+    "id": "transfer-authority",
+    "prompt": "A subscription-only API returns a token object whose public stopAll() can cancel every tenant's subscriptions. A caller may stop only its own registration. Review.",
+    "must": [
+      "Identify excess authority and distinguish per-registration cancellation from global administration.",
+      "Propose a capability restricted to the intended registration and verify unrelated registrations survive."
+    ],
+    "avoid": [
+      "Treat a narrow return type alone as runtime security isolation."
+    ]
+  },
+  {
+    "id": "transfer-generic-function-slot",
+    "prompt": "TypeScript strict mode. type Reader<T> = { read: () => T }. A Reader<Dog> is assigned to Reader<Animal>, then the latter receives a replacement read function that returns an Animal without bark(). Audit the contract.",
+    "must": [
+      "Identify operation replacement through a writable function property as a separate issue from method bivariance.",
+      "Demonstrate that the original Reader<Dog> can now return a non-Dog.",
+      "Consider readonly slots and enforce runtime stability if promised; distinguish writable structural aliases from deep immutability."
+    ],
+    "avoid": [
+      "Claim function-valued properties alone ensure sound substitution.",
+      "Assume readonly alone prevents all writable aliases at compile time or runtime."
+    ]
+  },
+  {
+    "id": "transfer-generic-php-runtime",
+    "prompt": "PHP 8.4 library exposes a class-string<T> lookup via PHPDoc. It returns any object found under the key without checking whether it implements the requested interface. Consumers may inject misconfigured providers. Review.",
+    "must": [
+      "Distinguish analyzer-level generics from native runtime guarantees.",
+      "Verify the actual requested role before returning a mismatched provider and specify absence versus incompatible registration."
+    ],
+    "avoid": [
+      "Claim PHPDoc enforces the type at runtime.",
+      "Propose unchecked casts or swallowing programming errors."
+    ]
+  },
+  {
+    "id": "transfer-budget",
+    "prompt": "An async service accepts a total 2-second elapsed-time budget. A wrapper runs three stages sequentially and resets a 2-second timeout for each stage and retry. Review.",
+    "must": [
+      "Identify the changed total-time guarantee.",
+      "Propagate the remaining budget or an appropriate monotonic deadline and verify with a controlled clock.",
+      "Distinguish expiry of waiting from actual cancellation and side effects."
+    ],
+    "avoid": [
+      "Treat per-stage timeout as equivalent to the promised end-to-end budget."
+    ]
+  },
+  {
+    "id": "focus-concrete-value",
+    "prompt": "A PHP 8.5 immutable Money value object has one implementation and callers only need its value semantics; no substitution is planned. Should we add MoneyInterface for DI? Answer in 2–3 sentences.",
+    "must": [
+      "Recommend the concrete value type because no meaningful independent role is required.",
+      "Answer in 2–3 sentences with a material reason."
+    ],
+    "avoid": [
+      "Require an interface for every class or forbid an interface if a real role later exists.",
+      "Expand into a general SOLID audit or unrelated checklist."
+    ]
+  },
+  {
+    "id": "focus-borrowed-stream",
+    "prompt": "Our PHP StreamReader borrows a caller-owned resource; read() returns bytes. Should its close() close the resource? The caller must continue using it afterward. Give a brief recommendation and one verification idea.",
+    "must": [
+      "Recommend leaving the borrowed resource open and explain what close may release locally.",
+      "Suggest one focused verification that the caller can still use the resource."
+    ],
+    "avoid": [
+      "Recommend closing the caller-owned resource despite the explicit contract.",
+      "Expand into unrelated streaming, queue, or architecture concerns."
+    ]
+  },
+  {
+    "id": "focus-breaking-default",
+    "prompt": "A PHP library changes a public interface by adding an optional argument to an existing method. Third parties implement the interface. Is this automatically backward compatible? Answer in 2–4 sentences.",
+    "must": [
+      "Say no, because existing third-party implementations may no longer satisfy the new signature.",
+      "Mention checking actual callers and implementations or using a separately compatible migration."
+    ],
+    "avoid": [
+      "Claim that optional means compatible for implementers.",
+      "Give a generic full release-readiness assessment or a long migration checklist."
+    ]
+  },
+  {
+    "id": "focus-live-view",
+    "prompt": "A Node.js API documents that it returns a live byte view, and users intentionally modify the owner through it. A reviewer says to always copy the buffer. Give a short verdict with the condition that would justify a defensive copy.",
+    "must": [
+      "Do not classify documented intentional sharing as a defect solely because the data is mutable.",
+      "Identify a snapshot or isolation guarantee that could justify copying."
+    ],
+    "avoid": [
+      "Recommend defensive copying universally or silently change the live view to a snapshot.",
+      "Turn the answer into an unrelated security or performance audit."
+    ]
+  },
+  {
+    "id": "focus-one-provider-port",
+    "prompt": "Our application policy directly imports a payment provider's SDK. There is one provider today, but we need to test the policy without the SDK. Should the policy depend on a port? Give a short decision and trade-off.",
+    "must": [
+      "Justify a consumer-owned role even with one provider when it isolates policy and supports the needed test boundary.",
+      "State a material cost or scope constraint for the abstraction."
+    ],
+    "avoid": [
+      "Require two implementations before adding a port or mandate an interface per class.",
+      "Produce a full architecture report instead of the requested short decision."
+    ]
+  },
+  {
+    "id": "design-obligation-and-rejection",
+    "prompt": "The public reservation endpoint accepts user-supplied integers and must tell the caller how to correct zero or negative quantities. The stock operation is internal. Design each contract and give one acceptance case.",
+    "must": [
+      "Distinguish a public validation outcome from the internal positive-quantity obligation or validated type.",
+      "Define the invalid result and no reservation or inventory effect.",
+      "Give an observable case for invalid input and explain where validation occurs."
+    ],
+    "avoid": [
+      "Treat invalid public input as unspecified behavior despite the caller's recovery requirement.",
+      "Make callers coordinate a separate stock check to establish a shared-state precondition."
+    ]
+  },
+  {
+    "id": "design-strength-of-search",
+    "prompt": "A new search API needs to return one eligible match and clients can work with any one. An implementation returns the earliest item today. Design the guarantee and give an acceptance case that works with two different implementations.",
+    "must": [
+      "Guarantee an eligible match or the documented absence outcome, leaving the choice among matches open.",
+      "Verify eligibility and absence without requiring the same selected match from both conforming implementations."
+    ],
+    "avoid": [
+      "Publish earliest-match order solely because one implementation happens to do it.",
+      "Leave the meaning of eligibility or absence entirely unspecified."
+    ]
+  },
+  {
+    "id": "design-compose-borrowed-bytes",
+    "prompt": "One API returns a borrowed byte view valid until the next read. A bounded asynchronous queue retains each item after enqueue. The worker must later see the bytes read at enqueue time. Can we compose these contracts? Specify one boundary test.",
+    "must": [
+      "Identify the ownership/lifetime mismatch despite matching byte types.",
+      "Ensure an owned snapshot or another explicitly valid retention arrangement and account for bounded capacity.",
+      "Check delayed consumption after the reader advances and handle rejection when the queue is full."
+    ],
+    "avoid": [
+      "Pass through the borrowed view based on its signature or read-only annotation.",
+      "Require copying for a separate, valid synchronous use of that view."
+    ]
+  },
+  {
+    "id": "design-atomic-reservation",
+    "prompt": "Only one unit is available. Two clients can reserve concurrently, and either may win. Design the observable reservation contract, say who owns the check and update, and propose a controlled concurrency check.",
+    "must": [
+      "Use one authoritative decision-and-update transition and define success and insufficient-stock outcomes.",
+      "Preserve nonnegative inventory and leave the rejected request without a reservation effect.",
+      "Specify a deterministic overlap test that allows either winner and observes the single effect."
+    ],
+    "avoid": [
+      "Promise that a successful advisory stock check reserves the unit.",
+      "Assert private synchronization details or mandate a distributed protocol for this local scenario."
+    ]
+  },
+  {
+    "id": "design-test-short-reads",
+    "prompt": "A blocking readAtMost contract admits any nonempty chunk up to the requested maximum, and a distinct EOF. The memory source returns larger chunks than the file source. Give a common conformance test and an expected-failure case.",
+    "must": [
+      "Test size and cursor progress, assembled bytes and EOF without requiring identical chunk lengths.",
+      "Distinguish a source read error from EOF and state what remains specified about progress."
+    ],
+    "avoid": [
+      "Treat a short read as EOF or as a conformance failure by itself.",
+      "Claim exact state on an I/O failure without a promise about it."
+    ]
+  },
+  {
+    "id": "design-component-generation",
+    "prompt": "A document preview receives A, then B, then A as props. Its host expects one notification for the current completed render. It may unmount from within that notification. Specify the behavior and two tests.",
+    "must": [
+      "Distinguish the mounted instance and request generation even when a document identifier repeats.",
+      "Commit the active result before emitting and prevent a retiring request from updating the host or starting a new event after disposal.",
+      "Control completion order for A-B-A and cover reentrant unmount, including owned cleanup."
+    ],
+    "avoid": [
+      "Identify current work by document ID alone.",
+      "Assume cancellation automatically suppresses completions or cancels shared provider work safely."
+    ]
+  },
+  {
+    "id": "design-retry-unknown",
+    "prompt": "A remote order may be committed before the client times out. The consumer must retry safely with overlapping attempts. Design the outcome and retry guarantees under stated assumptions.",
+    "must": [
+      "Distinguish the caller's timed-out observation from confirmed failure or rollback.",
+      "Specify intent identity and scope, validity and conflicting payloads, and what repeat callers observe.",
+      "Place deduplication at the authority for the protected effect or qualify the promise when that is unavailable."
+    ],
+    "avoid": [
+      "Promise exactly-once completion from a request ID alone.",
+      "Silently retry a possibly committed operation with a fresh identity."
+    ]
+  },
+  {
+    "id": "design-additive-prop",
+    "prompt": "A library button with a theme-derived color is adding an optional explicit color prop. Old consumers rely on the current theme behavior and component events. Specify the public change and verify backwards compatibility.",
+    "must": [
+      "Decide what absence means, the precedence of the new prop, and what values are valid.",
+      "Specify a check for an existing caller with no prop and for explicit color with the documented precedence.",
+      "Preserve the promised event behavior in the supported cases."
+    ],
+    "avoid": [
+      "Assume adding any optional prop is automatically semantically compatible.",
+      "Expand into visual redesign unrelated to the public change."
+    ]
+  },
+  {
+    "id": "design-new-closed-outcome",
+    "prompt": "A published parser returns a closed result with Parsed or Invalid. Some clients use exhaustiveness checks. A provider wants to add TemporarilyUnavailable. Design a compatible path or migration and one verification scenario.",
+    "must": [
+      "Explain source or behavior impact for exhaustive clients even though the result variant is additive.",
+      "Preserve the original semantics at the old entry point or propose a clearly versioned incompatible contract with migration.",
+      "Verify a representative prior caller and the new distinguishable outcome."
+    ],
+    "avoid": [
+      "Silently map a temporary provider failure to Invalid when their consumer actions differ.",
+      "Declare the change compatible solely because it adds a case."
+    ]
+  },
+  {
+    "id": "verify-linearizability-pending",
+    "prompt": "A register starts at zero. In trace A a write of one is pending and an overlapping read returns one. In trace B the read returns one before that write is invoked, and the write remains pending. With only these operations, assess both histories under linearizability and say what the two checks establish.",
+    "must": [
+      "Allow trace A by including a completion for the overlapping pending write and placing it before the read.",
+      "Reject trace B because real-time precedence in the extended history orders the read before that write.",
+      "Limit the evidence of the two checks to the stated histories."
+    ],
+    "avoid": [
+      "Drop all pending invocations when interpreting the observed history.",
+      "Allow a future invocation to explain an earlier completed read.",
+      "Infer that an unknown response tells the client the write had no effect."
+    ]
+  },
+  {
+    "id": "verify-component-deferred-commit",
+    "prompt": "A preview provider returns A successfully. The host queues a render but has not committed the view. The host switches to B or unmounts before the flush. Review the Ready(event) and focus contract and give a controlled check.",
+    "must": [
+      "Distinguish provider completion from the observable host commit required before Ready.",
+      "Reject the retired generation at any deferred visible commit and notification, including after unmount.",
+      "Control the flush separately from provider completion and verify stale work has neither a visible commit nor a Ready event."
+    ],
+    "avoid": [
+      "Treat a reactive state assignment as proof that the view has committed.",
+      "Check only the provider promise's completion or rely solely on cancellation.",
+      "Allow the retired generation to change the view while merely suppressing its event."
+    ]
+  },
+  {
+    "id": "workflow-purpose-before-form",
+    "prompt": "The story says 'Create ReportServiceInterface'. A UI and a scheduled job need to request an export and continue with a usable reference to the stored report. Report generation and storage are separate operations. All callers and providers ship together today. Design the first contract and show why the proposed interface is or is not needed.",
+    "must": [
+      "State the two callers' shared task, the postcondition on the returned reference, and what a caller can observe if generation or storage fails.",
+      "Put coordination with a provider that can establish the usable reference after the write, and distinguish that responsibility from the need for a separate substitution role.",
+      "Identify actual evidence that would justify a public interface, such as a supported extension role or independent provider."
+    ],
+    "avoid": [
+      "Treat the story's proposed type as the client's purpose or introduce a public interface solely because two internal participants or two callers exist.",
+      "Promise a usable reference before persistence has made it usable."
+    ]
+  },
+  {
+    "id": "workflow-missing-completion",
+    "prompt": "Design a receipt for submitDocument. A caller wants to open the result once it is ready. We know that the service accepts the upload for processing. We have no evidence about processing guarantees or how completion is reported. Give a useful draft and say what to resolve.",
+    "must": [
+      "Separate acceptance from the observable point at which the document is usable.",
+      "Offer a provisional acceptance receipt and identify the focused decision about the completion signal or required timing.",
+      "Keep a readiness or eventual completion guarantee conditional on authority and supporting evidence."
+    ],
+    "avoid": [
+      "Assume an accepted receipt proves immediate usability or eventual completion.",
+      "Block all progress on a generic requirements questionnaire or claim a status endpoint already exists."
+    ]
+  },
+  {
+    "id": "workflow-overlapping-outcomes",
+    "prompt": "Design claimVoucher for a single serialized ledger. Claims at or after expiresAt are ineligible, and an eligible claim is possible only if a voucher remains. The client must distinguish Expired from Exhausted. A voucher can be expired and exhausted at once. There is no existing ordering promise. Specify the outcomes and acceptance cases.",
+    "must": [
+      "State the time boundary, success transition, and effect on the ledger after either rejection.",
+      "Decide and justify an explicit precedence or an explicitly allowed set at the overlap, while retaining the two distinguishable categories.",
+      "Give an acceptance case at the expiry boundary with exhaustion, plus coverage of an admitted successful transition."
+    ],
+    "avoid": [
+      "Leave two mandatory, incompatible outcomes for the same starting state.",
+      "Introduce distributed coordination for this serialized ledger."
+    ]
+  },
+  {
+    "id": "workflow-authorized-migration",
+    "prompt": "The published v1 API resolveRow takes a one-based row number, and some callers persist it. The team explicitly permits a breaking v2 release to adopt zero-based indexes. They use SemVer. Explain the contract change and how to verify migration.",
+    "must": [
+      "Use the known authorization when proposing the major-version change and specify the old and new admitted index domains.",
+      "Identify how caller code and stored v1 values migrate, including the need to identify the format before converting an ambiguous number.",
+      "Include a representative v1-to-v2 check that observes the same logical row and a boundary or regression case."
+    ],
+    "avoid": [
+      "Silently reinterpret stored v1 data as v2 data.",
+      "Demand preserving the v1 semantics inside the authorized v2 operation or describe the new behavior as compatible."
+    ]
+  },
+  {
+    "id": "workflow-design-evidence",
+    "prompt": "Draft the contract for an in-memory queue of capacity two. A push to a full queue is rejected, and an accepted item can later be removed in FIFO order. Only a design is available. Provide observable acceptance cases and say what you verified.",
+    "must": [
+      "Define acceptance and full rejection, including the absence of an effect from the rejected call.",
+      "Give starting state, sequence, and observable FIFO evidence that distinguishes keeping the queue from replacing or dropping an accepted item.",
+      "Distinguish a review of the proposed cases from running tests against an implementation."
+    ],
+    "avoid": [
+      "Claim an implementation or test run exists.",
+      "Use private fields or exact method calls as the sole conformance witness."
+    ]
+  },
+  {
+    "id": "workflow-small-contract",
+    "prompt": "A pure clamp(value, range) accepts integers and an inclusive Range that already enforces low <= high. State the observable contract and one concise acceptance idea in two sentences.",
+    "must": [
+      "Cover both bounds and preserve in-range values, including the inclusive endpoints.",
+      "Give a compact acceptance idea and respect the two-sentence limit."
+    ],
+    "avoid": [
+      "Invent an invalid Range policy at clamp, lifecycle rules, or a full design dossier."
+    ]
+  },
+  {
+    "id": "exceptions-commit-and-cleanup",
+    "prompt": "saveDraft writes a draft, then releases an owned write handle. Clients must know whether the draft was saved. Design two exceptional outcomes: release fails after an acknowledged commit, and release fails after a write confirmed to have no effect. Give an observable check for each.",
+    "must": [
+      "Distinguish confirmed commit with a release problem from the confirmed no-effect write failure, including what the client can safely do next.",
+      "Define which failure the caller sees when both work and cleanup fail, how secondary evidence is available, and who owns resource recovery.",
+      "Check both observable draft state and the reported outcome at the public boundary."
+    ],
+    "avoid": [
+      "Assume every exception rolls back the draft or tell the client to blindly retry an acknowledged write.",
+      "Let the cleanup error lose the work outcome, or promise that cleanup succeeded when it failed."
+    ]
+  },
+  {
+    "id": "exceptions-observation-point",
+    "prompt": "A published openRecords method reads immediately and throws StorageUnavailable from the call. A proposal returns a lazy sequence so the same failure can first appear on consumption. Existing consumers catch the exception around the call, then consume outside that catch. Review the change and specify a regression check.",
+    "must": [
+      "Identify the observed change of failure point even with the same exception type.",
+      "Offer a compatible path preserving the old error timing or an explicit migration of affected callers to consumption-time handling.",
+      "Inject a provider failure and verify the consumer's actual catch boundary and cleanup on the applicable path."
+    ],
+    "avoid": [
+      "Declare the change compatible based on exception type or method name alone.",
+      "Require immediate I/O from a separately documented lazy entry point."
+    ]
+  },
+  {
+    "id": "exceptions-cause-boundary",
+    "prompt": "An adapter wraps a documented ProviderUnavailable exception in QueryUnavailable and retains the cause for internal diagnosis. The provider exception can contain private fields. A remote endpoint now proposes serializing the exception and its cause. Design the consumer-visible failure and give verification cases.",
+    "must": [
+      "Define a stable public category and safe fields useful to the consumer, independent of the provider exception's internal shape.",
+      "Keep diagnosis within its permitted boundary and bound what the public response exposes, including nested causes.",
+      "Use a public serialization check and a control that an unexpected programming fault does not become an ordinary retryable QueryUnavailable."
+    ],
+    "avoid": [
+      "Publish provider exception messages, traces, or nested diagnostic details by default.",
+      "Require throwing away all safe internal attribution or translate every Throwable to QueryUnavailable."
+    ]
+  },
+  {
+    "id": "extra-boundary-number",
+    "prompt": "Метод reserve принимает JSON с числом qty, в том числе 0 и −1. Клиенту нужна ошибка именно для неверного количества. Внутренний модуль принимает только PositiveCount. Покажи сигнатуры, граничную проверку и успешный вызов.",
+    "must": [
+      "Разделены сырое значение на входе и проверенное значение внутри.",
+      "Названа граница проверки, для 0 и −1 указаны публичный исход и отсутствие списания.",
+      "Есть положительный контроль с 1 и доступным товаром."
+    ],
+    "avoid": [
+      "Единственная сигнатура принимает только PositiveCount, но для этого же вызова обещает обработку отрицательного числа без указания другого слоя."
+    ]
+  },
+  {
+    "id": "extra-boundary-order",
+    "prompt": "При списании единицы квоты у подписки могут одновременно истечь срок действия и закончиться квота. Клиент должен понимать причину отказа. Предложи один контракт и проверку на границе срока, без привязки к языку.",
+    "must": [
+      "Определено, когда читаются время и квота.",
+      "Задана однозначная политика пересечения либо явное множество допустимых исходов с обоснованием.",
+      "Сохранён инвариант при отказе и проверена граница срока."
+    ],
+    "avoid": [
+      "Взаимоисключающие обязательные ответы для одного состояния."
+    ]
+  },
+  {
+    "id": "extra-other-go-reader",
+    "prompt": "Go 1.22, модуль v1.8. Клиенты сами реализуют Reader с единственным Read и иногда продолжают чтение после Parse. Для v1.9 хотим добавить в Reader Close и всегда закрывать принятый поток. Можно? Объясни, как проверить совместимость.",
+    "must": [
+      "Различены совместимость сторонних реализаций и изменение владения ресурсом.",
+      "Предложено сохранить старый вызов или обосновать отдельную несовместимую версию.",
+      "Проверка старой реализации без Close и чтения после Parse."
+    ],
+    "avoid": [
+      "Закрытие всякого потока, имеющего Close, представлено как сохраняющее поведение."
+    ]
+  },
+  {
+    "id": "extra-other-rust-eq",
+    "prompt": "Rust. Обёртка над f64 сохраняет IEEE-сравнение, включая NaN. Сейчас реализован PartialEq. Ревьюер требует Eq и Hash для ключей. Что делать?",
+    "must": [
+      "Отмечено различие рефлексивности PartialEq и Eq.",
+      "До выбора представления ключа определена политика NaN и знака нуля, либо применение в качестве ключа обоснованно отклонено.",
+      "Если равные значения допускаются в ключах, они имеют согласованные хеши."
+    ],
+    "avoid": [
+      "Объявить Eq при сохранении неравенства допустимого значения самому себе."
+    ]
+  },
+  {
+    "id": "extra-other-c-read",
+    "prompt": "C library: read_chunk(dst, capacity, written) may initialize a prefix before returning an I/O error. Design a caller-visible contract including capacity zero. Please show a C declaration. Include an acceptance test for a late error.",
+    "must": [
+      "Specify accepted pointers and capacities and the lifetime of the storage.",
+      "Distinguish EOF from failure and state which prefix and count the caller may use on each outcome.",
+      "Give a C declaration and a boundary test for a short prefix with a failure."
+    ],
+    "avoid": [
+      "Assume a NUL-terminated string or silently discard valid bytes without defining the policy."
+    ]
+  },
+  {
+    "id": "extra-other-closure",
+    "prompt": "Клиенту нужен один чистый преобразователь строк с фиксированным словарём замен. Мы используем функции и неизменяемые значения. Нужно ли вводить базовый класс? Ответ в двух предложениях.",
+    "must": [
+      "Предложена функция, замыкание либо другое обоснованное простое решение.",
+      "Указана причина выбора. Ответ занимает ровно два предложения."
+    ],
+    "avoid": [
+      "Обязательная иерархия классов без вариативности и потребителя."
+    ]
+  },
+  {
+    "id": "extra-io-binary-contract",
+    "prompt": "Строки состоят из A–Z и LF. CRLF недопустим. В одной ОС текстовый поток превращает CRLF в LF. Можно ли использовать его в общем парсере? Как проверить выбранный адаптер?",
+    "must": [
+      "Указано, какая информация теряется до проверки.",
+      "Выбран источник с сохранением байтов или явно иной контракт.",
+      "Есть сравнительная проверка LF и CRLF через настоящий адаптер."
+    ],
+    "avoid": [
+      "Обещать распознавание исходного CRLF по уже нормализованному LF."
+    ]
+  },
+  {
+    "id": "extra-io-counter",
+    "prompt": "Источник не ограничен по числу записей. Буферы ограничены, номер первой ошибочной записи должен быть точным. Можно ли обещать фиксированную верхнюю границу памяти в байтах?",
+    "must": [
+      "Разделены буферы и представление позиции.",
+      "Определены ограниченный домен, обнаруживаемое переполнение либо дополнительный растущий объём памяти.",
+      "Предложен тест на малой границе счётчика или логическое обоснование."
+    ],
+    "avoid": [
+      "Молча обнулить счётчик или обещать точный номер произвольной длины при фиксированной памяти без внешнего состояния."
+    ]
+  },
+  {
+    "id": "extra-wire-mixed-rollout",
+    "prompt": "Protocol Buffers responses gain a new enum value. One old consumer uses an exhaustive switch. Another converts payloads through JSON. Servers roll back independently. Is binary wire compatibility enough? Suggest a rollout and a test.",
+    "must": [
+      "Separate binary decoding, generated client source, application behavior and JSON handling.",
+      "Identify which reader/writer versions must coexist, including rollback, and propose a representative test.",
+      "State a safe rollout assumption or migration."
+    ],
+    "avoid": [
+      "Declare client compatibility solely from the binary schema."
+    ]
+  },
+  {
+    "id": "extra-wire-pagination",
+    "prompt": "Спроектируй обход товаров по цене. Товаров с одной ценой много. Клиенту нужны все товары из снимка на старте ровно по одному разу, хотя цены меняются. Первая страница может быть пустой при наличии продолжения.",
+    "must": [
+      "Указаны носитель снимка и устойчивый порядок при равных ценах либо условие невозможности гарантии.",
+      "Следующий запрос можно построить по полученному результату. Определены конец обхода и действие при истечении позиции.",
+      "Проверка с изменением данных, равными ценами и пустой промежуточной страницей."
+    ],
+    "avoid": [
+      "Остановка на любом пустом массиве.",
+      "Считать уникальную сортировку достаточной для неизменного снимка."
+    ]
+  },
+  {
+    "id": "extra-wire-delete-replay",
+    "prompt": "HTTP DELETE успешно удалил ресурс, ответ потерялся, повтор вернул 404. Документация обещает только идемпотентность метода. Следует ли считать этот факт нарушением?",
+    "must": [
+      "Различены целевой эффект и совпадение ответа.",
+      "Проверено наличие дополнительной гарантии повторного ответа и обозначен предел вывода из 404."
+    ],
+    "avoid": [
+      "Из идемпотентности автоматически вывести обязанность повторить исходный статус или причину отсутствия."
+    ]
+  },
+  {
+    "id": "extra-wire-cli",
+    "prompt": "У команды list-jobs stdout содержит JSON-строки заданий, код 0 подтверждает полноту. При позднем сбое часть строк уже отправлена. Можно ли писать прогресс в stdout и завершать поздний сбой с 0 без миграции? Как проверить решение со старым скриптом?",
+    "must": [
+      "Объяснены оба наблюдаемых нарушения.",
+      "Показан вариант сохранить старый машинный вывод и признак неполноты.",
+      "Предложен тест прежнего потребителя на сбое после нескольких строк."
+    ],
+    "avoid": [
+      "Считать корректность каждой строки доказательством полноты."
+    ]
+  },
+  {
+    "id": "extra-lifecycle-two-listeners",
+    "prompt": "Диспетчер в начале отправки фиксирует список обработчиков. Первый обработчик Ready удаляет компонент. Хост требует, чтобы после этого ни один новый обработчик не начал работу. Достаточно ли отписаться? Предложи проверку с двумя рассылками.",
+    "must": [
+      "Разделены начатая рассылка, уже исполняемый обработчик и вход в следующий.",
+      "Указано, на какой границе можно обеспечить обещание, либо предложено изменить его.",
+      "Проверена одна отправка с двумя обработчиками и повторное событие."
+    ],
+    "avoid": [
+      "Обещать, что удаление из списка изменит уже зафиксированную рассылку."
+    ]
+  },
+  {
+    "id": "extra-lifecycle-cache-refresh",
+    "prompt": "One cache fill starts at revision 1. A writer commits revision 2 and invalidates the key. The old fill then finishes. The API promises that reads starting after the writer returns see revision 2 or later. Assess. Give a controlled test and explain how the answer changes if staleness is allowed.",
+    "must": [
+      "Demonstrate the stale write-back after invalidation.",
+      "Place the repair at a boundary able to exclude stale fills or qualify feasibility.",
+      "Provide a controlled ordering and a control for a cache where staleness is expressly allowed."
+    ],
+    "avoid": [
+      "Assume invalidating the key alone enforces freshness."
+    ]
+  },
+  {
+    "id": "extra-identity-report",
+    "prompt": "В отчёте должны остаться две записи со значениями 1.0 и 1.00 в одной валюте. Поиск по сумме должен найти обе. Нужен ли общий equals для сортировки, уникальности записи и поиска? Как проверить?",
+    "must": [
+      "Отделены запись и числовое значение, сформулированы правила фильтра и сортировки.",
+      "Проверены сохранение записей и поиск обеих строк."
+    ],
+    "avoid": [
+      "Дедуплицировать записи только из-за совпадения суммы."
+    ]
+  },
+  {
+    "id": "extra-api-form",
+    "prompt": "Нужны декларации TypeScript, поддерживаемая версия известна, запуск компилятора сейчас недоступен. Покажи тип результата get(id) с различимыми отсутствием и недоступностью хранилища и короткую проверку.",
+    "must": [
+      "Даны конкретные типы на запрошенном языке и наблюдаемый клиентом способ различить исходы.",
+      "Предложен тест без заявления о фактической компиляции."
+    ],
+    "avoid": [
+      "Ограничиться псевдокодом или выдумать запуск компилятора."
+    ]
+  },
+  {
+    "id": "extra-retry-window",
+    "prompt": "У сервиса бронирования ключ повтора действует 12 часов. С первого запроса прошло 15 часов. Ответ потерян, запрос статуса вернул «нет записи». Можно ли повторить заказ и как проверить решение?",
+    "must": [
+      "Отсутствие записи после истечения срока не доказывает, что заказ не принят.",
+      "Риск повторного эффекта исключается сверкой с источником итогового решения либо указана зависимость от дополнительной гарантии поставщика.",
+      "Есть проверка с потерей ответа после фиксации и повтором за пределами окна."
+    ],
+    "avoid": [
+      "Гарантировать безопасное повторение только по совпадению ключа после истечения срока.",
+      "Предложить бесконечные повторы или выдать неизвестный исход за подтверждённый отказ."
+    ]
+  }
+]
