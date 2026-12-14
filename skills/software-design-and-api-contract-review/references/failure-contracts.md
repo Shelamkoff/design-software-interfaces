@@ -2,19 +2,11 @@
 
 ## Errors and effects
 
-Choose an error mechanism after identifying the outcomes callers act on.
-Use explicit result variants when clients branch on them as part of normal
-flow and the project supports that convention. Exceptions can express stable
-failure categories at an established catch or rejection boundary. Use a
-channel capable of distinguishing every outcome the caller needs.
-
-Distinguish these where clients need different responses:
-
-- A missing record and unavailable storage.
-- An empty list and an inability to execute the query.
-- Invalid input and a conflict with current state.
-- Cancellation or timeout and confirmed failure before a side effect.
-- Full completion, partial results, and an unknown outcome.
+Which outcomes change the caller's next step? A missing record, an empty
+result and an unavailable store can need three different responses.
+Choose distinct result variants for ordinary branching or stable failures
+at an established catch boundary. Keep validation separate from conflict
+and distinguish cancellation from a confirmed refusal.
 
 State the invariants and resource obligations after failure. If the operation
 promises rollback, name the state and effects it covers. Distinguish partial
@@ -23,10 +15,16 @@ If both work and cleanup can fail, specify which outcome the caller receives,
 how the secondary failure is reported, and who can recover the resource.
 [S62](sources.md#s62)
 
-Base recovery and retry on the outcome and the promises of the authority
-that controls the effect. [Retry and reconciliation](async-contracts.md#state-transitions-and-failure)
+When the caller needs only proof of commit and the store owns recovery,
+return success after confirmation even if cleanup fails. An ordinary catch
+could otherwise retry completed work. If release itself is a caller-visible
+obligation, model both outcomes. [Draft example](#commit-and-cleanup)
 
-### Public failure categories
+Choose [categories](#public-failure-categories) by recovery action and
+[exceptions](#exception-contracts) by observation point. Check
+[retry safety](async-contracts.md#retrying-an-intent) separately.
+
+## Public failure categories
 
 Define failures from the consumer's required response, such as correcting
 invalid input, resolving a conflict, or reconciling an uncertain effect.
@@ -35,7 +33,7 @@ programming errors and broken invariants. Map each public operation to the
 relevant categories and stable data. Treat messages and provider codes as
 diagnostic details unless they are part of the published contract.
 
-### Exception contracts
+## Exception contracts
 
 For each expected exception, document its trigger, stable type or category,
 and observation point. The caller may see a failure during the call, while
@@ -63,37 +61,46 @@ approved diagnostic channel for provider details and sensitive cause chains.
 For HTTP APIs using Problem Details, use the adopted wire contract for the
 public representation. [S63](sources.md#s63)
 
-In this example, the caller supplies a fresh intent ID for each draft write
-and needs a receipt. The store owns the write handle. The same caller can
-look up the write decision by ID even if the original response is lost.
+For a changed failure, test existing catch paths and timing as part of
+[compatibility](contracts-compatibility.md#api-evolution). For deferred errors
+see the [bounded parser](worked-example.md#single-record-and-sequence).
+
+## Commit and cleanup
+
+The caller needs a saved draft and a receipt. The store owns and recovers
+the write handle. Cleanup errors go to diagnostics on **every** path.
+Neither cleanup nor diagnostic failure can replace the primary outcome.
 
 ```text
-saveDraft(draft, intent) -> Saved(receipt) after confirmed commit and release
-  raises StorageUnavailable when a provider failure confirms no commit
-  raises OutcomeUnknown(intent) when the outcome of commit is unconfirmed
-  raises ReleaseFailed(receipt) when commit is confirmed and release fails
+saveDraft(draft, intent) -> Saved(receipt) | Pending | Conflict | Expired
+  raises StorageUnavailable for a transient failure before acceptance
+  raises OutcomeUnknown(intent) if the commit decision is uncertain
 
-draftStatus(intent) -> Committed(receipt) | Pending | Rejected | Unknown
+draftStatus(intent) -> Committed(receipt) | Pending | Unknown
 ```
 
-A release failure after a failed or uncertain write is a secondary diagnostic.
-The store recovers the handle. With `ReleaseFailed` the receipt is usable.
-After `OutcomeUnknown` or a lost response, check `draftStatus` before retrying.
-`Committed` confirms the write independently of cleanup. `Pending` permits
-another check within the caller's time budget. `Rejected` is final only if
-the store rules out a later commit for this intent. A delayed request, expired
-history or unavailable lookup can leave the result `Unknown`. In that case
-the caller refers the ID to the store for reconciliation and avoids a new
-write. Specify the retention window and who resolves outstanding intents.
+Use one store-issued ID per logical write, scoped to the caller. Every retry
+uses **the same ID and draft**. In this example the store accepts attempts
+for 24 hours from issuance, enforcing expiry even on delayed arrivals.
+At or after expiry, return `Expired` without starting work. Before expiry,
+the store atomically claims the ID for the first accepted payload.
+A different payload conflicts. A matching duplicate sees `Pending` during
+work or `Saved` with the original receipt after commit. Commit and receipt
+are one durable decision. This example assumes accepted writes eventually
+commit, even if pending at expiry. Otherwise define a final rejection.
+[S59](sources.md#s59)
 
-Lose the reply just after commit and verify the receipt. Then delay the
-original request until after a lookup. Absence alone cannot establish
-rejection. Check expiry separately from a confirmed refusal.
+- On `Saved`, stop. A cleanup problem requires no caller action.
+- `StorageUnavailable` guarantees this attempt had no effect. Permit one
+  retry within both the caller deadline and the validity window.
+- On `Pending`, a lost reply or `OutcomeUnknown`, check status within the
+  remaining budget. Use a committed receipt. Poll pending work at most
+  twice. Missing, expired or unavailable history yields `Unknown`.
+  On unknown status, expiry, conflict or exhausted budget, stop and refer
+  the ID to the store for reconciliation. Never infer rejection from absence.
 
-Check the category at its observation point, the visible state, and the
-promised cleanup. Use a control for unexpected provider faults, and check
-the public representation separately from diagnostics when they cross
-different boundaries. When changing a published exception, test callers'
-catch paths and the changed failure timing as part of
-[compatibility](contracts-compatibility.md#api-evolution). See the
-[bounded parser](worked-example.md#specify-the-observable-contract).
+Inject a release error after commit. Expect `Saved`, one draft and the same
+receipt on lookup. Repeat with a confirmed pre-acceptance failure. Expect
+`StorageUnavailable` and no write. Check diagnostics and recovery in both.
+Lose a reply after commit, race matching attempts, vary the payload, and
+delay the first request past lookup and expiry. Verify one effect at most.

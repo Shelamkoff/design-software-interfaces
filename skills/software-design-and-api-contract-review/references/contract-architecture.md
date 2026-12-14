@@ -1,10 +1,5 @@
 # Place and compose software contracts
 
-Architectural choices decide who owes each promise and which parties must
-change together. Start with behavior and ownership before choosing interfaces,
-packages, frameworks, or adapters. Keep decisions likely to vary behind a
-boundary that clients can use independently of those decisions. [S01](sources.md#s01)
-
 ## Map the boundaries
 
 For each real client task, name the request, result, observable effects, and
@@ -22,39 +17,30 @@ ownership is often enough.
 
 Consider which type or package owns the public contract and how it will evolve.
 The transport's schema describes part of a remote contract. Review protocol
-semantics, authorization, retries and operational guarantees. Check the
+semantics, authorization, retries and operational guarantees for the
+[endpoint](http-apis.md#review-an-endpoint). Check the
 [versions that exchange or persist data](contracts-compatibility.md#data-across-versions).
 
 ## Choose a sufficient surface
 
-1. **Put the complete operation where its invariant can hold.** If the caller
-   needs to check stock and reserve it as one operation, let the inventory
-   authority test and mutate together. Validate the guarantee at storage or
-   synchronization boundaries that control the actual state. A preview or
-   `canReserve` can be useful for planning if its result is advisory.
-2. **Choose responsibility, form, and substitution separately.** An operation
-   can coordinate several participants and still have a focused client task.
-   Consider a function for one cohesive operation, a value for a domain
-   invariant, or a class for behavior with a meaningful lifetime. Introduce a
-   separate port when a client needs an independent role or provider boundary.
-   One provider may justify a port. Two similar classes may serve different
-   roles. [S27](sources.md#s27) [S32](sources.md#s32)
-3. **Retain only necessary authority.** Grant the client the capabilities needed
-   for its use. A read view and a mutable resource have different powers.
-   Specify identity, liveness, retention, and release. A wrapper that passes
-   through a mutable child, callback receiver, or raw handle may also pass on
-   the owner's authority. [State-leak audit](state-leak-audit.md)
-4. **Let policies and implementations vary separately.** Express the role
-   using consumer-native concepts when shielding a provider. Place translation
-   in an adapter that can satisfy the full promised behavior. Expose extension
-   hooks and subtype relationships only when supported consumers need them.
-   [Abstraction decisions](abstraction-decisions.md)
-   [Extensibility](extensibility.md)
+A preview such as `canReserve` can help planning. When inventory may
+change, put the [conditional transition](#place-atomicity-at-the-authority)
+in `reserve` at the participant that controls stock.
+
+Choose [coordination and substitution](abstraction-decisions.md#selection-procedure)
+separately. A consumer-defined role can shield a provider even with one
+implementation. An adapter must still satisfy that role. [S27](sources.md#s27)
+[S32](sources.md#s32)
+
+Expose only the [capabilities](extensibility.md#capabilities-and-composition)
+the client needs. A read wrapper can still hand out a writable child.
+[Trace retained authority](state-leak-audit.md#discover-and-trace-paths)
 
 ## Compose compatible promises
 
-On each branch that proceeds, confirm that the previous step's guarantees
-establish the next step's obligations for every result allowed on that branch.
+After [mapping boundaries](#map-the-boundaries) and [choosing operations](#choose-a-sufficient-surface),
+check each branch. Every result that proceeds must satisfy the next
+step's obligations.
 Handle the other expected outcomes. Check types, units, meaning of absence,
 ownership, valid time window, and failure behavior. An adapter may
 narrow or translate an outcome only when its new promise remains attainable.
@@ -90,7 +76,7 @@ which participant can retry or reconcile. Choose cancellation, compensation,
 or a timed unknown result when appropriate. For a distributed flow, a local
 transaction can protect local state. Link external publication to it with a
 documented delivery agreement if that guarantee matters. [S33](sources.md#s33)
-[S59](sources.md#s59)
+[S59](sources.md#s59) [Architecture checks](#check-the-architecture)
 
 ## Place atomicity at the authority
 
@@ -135,7 +121,7 @@ consistency mechanism that supports the guarantee.
 - Check external implementers, consumption patterns, and justified
   performance constraints before tightening or removing promises.
 - Turn the scenario into public conformance checks, including successful
-  composition and a plausible mismatch. [Contract verification](contract-verification.md)
+  composition and a plausible mismatch. [Contract verification](contract-verification.md#derive-acceptance-cases)
 
-For naming and construction details use [Signatures](signatures.md). For
-existing packages use [API family review](api-family-review.md).
+For naming and construction details use [Signatures](signatures.md#decision-tree). For
+existing packages use [API family review](api-family-review.md#compare-semantic-roles).

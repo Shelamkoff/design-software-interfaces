@@ -2,29 +2,13 @@
 
 ## Contents
 
-- [Describing a contract](#describing-a-contract)
 - [Resolve conflicting contract evidence](#resolve-conflicting-contract-evidence)
-- [Errors and effects](#errors-and-effects)
-  - [Public failure categories](#public-failure-categories)
-  - [Exception contracts](#exception-contracts)
 - [Reads and changes](#reads-and-changes)
 - [Ownership and lifecycle](#ownership-and-lifecycle)
 - [Substitutability and optimization](#substitutability-and-optimization)
 - [Equality, matching, ordering, and hashing](#equality-matching-ordering-and-hashing)
 - [API evolution](#api-evolution)
-  - [Data across versions](#data-across-versions)
-- [Verification and acceptance](#verification-and-acceptance)
-
-Use this guide for disputed promises, observable behavior, and changes to a
-supported boundary.
-
-## Describing a contract
-
-Follow [contract design](contract-design.md#specify-obligations-and-guarantees)
-for the specification. Document guarantees that the types leave implicit,
-such as a `[from, to)` interval, permitted stale results, callback order, or
-errors deferred until iteration. Distinguish required resource or complexity
-bounds from measured performance under a particular workload.
+- [Data across versions](#data-across-versions)
 
 ## Resolve conflicting contract evidence
 
@@ -59,19 +43,6 @@ present a provisional decision and the evidence or approval needed before
 irreversibly changing the published boundary. Preserve a witness of the old
 behavior and test the intended new promise plus unaffected controls.
 
-## Errors and effects
-
-Use [Failure contracts](failure-contracts.md#errors-and-effects) for observable
-effects, recovery, and retry decisions.
-
-### Public failure categories
-
-See [public failure categories](failure-contracts.md#public-failure-categories).
-
-### Exception contracts
-
-See [exception contracts](failure-contracts.md#exception-contracts).
-
 ## Reads and changes
 
 Separate reads and changes by meaning. A lookup may use a cache or perform
@@ -87,39 +58,22 @@ in every case [S30](sources.md#s30).
 
 ## Ownership and lifecycle
 
-Name the result model: an independent value, snapshot, read-only view, shared
-mutable object, stream, or iterator. A read-only view may reflect owner changes
-and is not necessarily a snapshot. An immutable wrapper may contain a mutable
-stream. Specify which nested values a snapshot isolates and who can
-advance, close or detach each resource.
+A read-only view can track owner changes. A snapshot fixes the promised
+values at a specified instant. State which children remain shared.
+Even an immutable message can hold a live stream. Trace retained inputs
+as well as returned [aliases](state-leak-audit.md#discover-and-trace-paths).
 
-Check both sides of the boundary: retained caller inputs can change after
-validation, and returned values or callbacks can expose aliases to owned
-state. Use the [state-leak audit](state-leak-audit.md) to trace ownership,
-mutation paths, and lifetimes; visibility modifiers alone are not evidence
-that state remains under the owner's control. Intentionally shared mutable
-state requires an explicit contract, not an automatic defect finding.
+For an iterator or stream, specify when acquisition and the first read occur,
+who can advance, detach or close it, and what happens after transfer, early
+stop, failure, repeated close or another call. For instance, a lazy iterator
+may open a file on the initial call and fail on consumption. A caller catching
+only the opening call would miss that failure.
+[Failure timing](failure-contracts.md#exception-contracts)
 
-For resources, specify who closes them, whether they remain usable after
-transfer, and whether repeated `close()`/`dispose()` or iteration is supported.
-For lazy results, state when acquisition, consumption, and failure occur.
-An operation can acquire a resource before returning and defer reads and
-their errors until iteration. Choose a surface that makes expensive loading
-apparent to callers.
-
-For async or callback APIs, define completion, whether cancellation stops the
-work or only the wait, callback timing, reentrancy, and subscription cleanup.
-`Promise`, `Future`, and `suspend` do not answer those questions by themselves.
-Include work and retained references that outlive the call when checking
-the [state-leak audit](state-leak-audit.md).
-
-Do not expose a partially initialized working object. If `unstarted` is a
-valid state, make it an intentional part of the lifecycle rather than a hidden
-requirement to remember three setter calls first.
-
-For cancellable, asynchronous or streaming boundaries, see
-[Async contracts](async-contracts.md) for the detailed lifecycle and bounded-work
-procedure.
+Expose a usable object or define an explicit initial state with legal
+transitions. For work that outlives the call, distinguish stopping work from
+[ending a wait](async-contracts.md#state-transitions-and-failure).
+Check [callbacks and reuse](state-leak-audit.md#inspect-time-and-scope).
 
 ## Substitutability and optimization
 
@@ -141,7 +95,7 @@ tenant, configuration, and invalidation. Establish whether callers need the
 same object or an equivalent value. Do not substitute another caller's cached
 dependency instance when that changes the contract. If stale responses are
 allowed, define the policy; do not demand identical freshness contrary to the
-cache's purpose. Use the [state-leak audit](state-leak-audit.md) to check key
+cache's purpose. Use the [state-leak audit](state-leak-audit.md#inspect-time-and-scope) to check key
 scope, shared result aliases, and state retained between callers.
 
 Try two identical lookups. A registry may supply equivalent values or new
@@ -267,9 +221,9 @@ Distinguish a fix restoring documented behavior from changing a supported
 behavior. Even a documented-contract fix can disrupt widespread reliance on the
 old result; investigate affected clients, announce the impact, and consider a
 more conservative release or migration. Do not infer compatibility merely from
-the word "bugfix". For other versioning policies, follow the adopted policy.
+the word "bugfix". For rolling deployments, check [data in both directions](#data-across-versions).
 
-### Data across versions
+## Data across versions
 
 List the writer and reader versions that can meet during deployment, replay
 and rollback. Include stored data and any intermediaries. For each supported
@@ -291,10 +245,3 @@ If only upgraded readers can handle the change, deploy compatible readers
 before enabling new writes. Keep writes readable by rollback targets until
 the rollback window closes, or plan a reversible data migration. Test the
 old reader against data already written by the new version.
-
-## Verification and acceptance
-
-Use [contract verification](contract-verification.md) for observable
-acceptance cases and evidence. For authority and ownership, use the
-applicable mutation, retention, and caller-isolation scenarios in the
-[state-leak audit](state-leak-audit.md).

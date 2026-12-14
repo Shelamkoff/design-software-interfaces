@@ -13,34 +13,19 @@
 
 ## Assessing argument count
 
-Use argument count as a prompt to inspect call semantics. Zero arguments can
-hide global inputs, one `Context` can hide a dozen dependencies, and two
-strings can allow source and destination to be swapped without a type error.
-Start with exchangeable arguments, unclear units, and choices that need to
-remain consistent.
+Which inputs can a caller swap without a type error? Swapping two plain
+values might preserve a symmetric calculation. Swapping `from` and `to`
+in a copy operation usually changes the effect. Compare actual calls.
 
-Treat a local argument limit as a review prompt. Judge the proposed change
-by its effect on real calls and existing clients.
-
-For each signature, inspect:
-
-- The number of independent decisions the caller must make.
-- Relationships between values and shared invariants.
-- The chance of swapping values without a type error.
-- Optional values and valid combinations.
-- Hidden inputs, data lifetimes, and effects.
-- The knowledge needed to understand an ordinary call.
-
-A symmetric operation on plain values may tolerate swapped arguments;
-`copy(from, to)` generally does not. Do not assume symmetry from a function name
-when identity or edge-case behavior matters. Five named arguments for a cohesive
-operation may be clearer than one opaque array. Naming reduces ambiguity but
-does not fix mixed responsibilities.
+Count independent decisions, valid combinations and hidden dependencies.
+Five named arguments can make one task clearer than a single opaque context.
+Use local thresholds as prompts to inspect cohesion and existing callers.
 
 ## Decision tree
 
-Check these questions in order; do not introduce several patterns when one is
-sufficient.
+Choose by the problem at the call site. Check [defaults and absence](#parameter-object-requirements)
+or [names and units](#semantic-naming-review) when they affect caller behavior.
+Use the [index](#contents) for argument count, flags, constructors and builders.
 
 | Observation | Candidate decision | Check for unnecessary complexity |
 |---|---|---|
@@ -96,10 +81,6 @@ Before accepting a design, establish:
    are mutable. If inputs are retained, who may change them after validation?
 6. How unknown fields are handled at a dynamic boundary.
 7. The consequences of adding a required field, renaming one, or changing a default.
-
-Use the [state-leak audit](state-leak-audit.md) to check retained input aliases,
-nested mutable values, and reuse of parameter objects. A shorter signature does
-not establish ownership or preserve invariants after construction.
 
 Keep known fields explicit. For an open dictionary define keys, values and
 extension policy. Validate incoming data before constructing a typed value.
@@ -180,30 +161,22 @@ serialization and generated accessors. Avoid abbreviations
 unless domain conventions establish them. If names imply units, verify the
 actual units and conversions instead of merely renaming.
 
-For generic signatures, see [Generic contracts](generic-contracts.md).
+For generic signatures, see [Generic contracts](generic-contracts.md#express-the-relationship).
 
 ## Constructors and dependencies
 
-Separate required services, instance settings, and invocation-specific data.
-Passing the same dependencies through a `DependencyCatalog` does not resolve
-excessive dependencies. Seemann treats a long constructor as a reason to
-investigate, not a prohibition [S13](sources.md#s13). Look for natural behavior
-groups, use-case coordination, and cross-cutting concerns. A facade should
-perform cohesive work instead of merely handing out services. Use the
-[abstraction decision procedure](abstraction-decisions.md) to assess an
-orchestrator and its need for a separate interface independently.
+Inject stable services explicitly. A service catalog hides the same coupling.
+Check for independent responsibilities, shared policies or a cohesive
+[orchestrator](abstraction-decisions.md#when-an-orchestrator-is-appropriate)
+before splitting a long constructor. [S13](sources.md#s13)
 
-Inject stable dependencies directly. A general container lookup can hide
-required services. Keep assembly in the composition root or a factory.
-For genuinely dynamic selection expose the key, result, failure and scope
-in a [registry contract](extensibility.md#registries-and-plugins).
+Keep assembly at the composition root or in a factory. For dynamic selection
+define the key, result, failure and scope in a
+[registry contract](extensibility.md#registries-and-plugins).
 
-Do not move invocation arguments into mutable fields of a shared service to
-obtain a zero-argument method. This introduces initialization order, interferes
-with repeated or concurrent use, and can mix data from different invocations.
-State is legitimate when an instance actually models a session or process with
-that lifetime and explicit transitions. Trace callbacks, closures, and cached
-objects as well as fields using the [state-leak audit](state-leak-audit.md).
+Moving invocation arguments into fields of a shared service can mix two
+callers' data. A session may intentionally retain it. Trace [scope and reuse](state-leak-audit.md#inspect-time-and-scope)
+through callbacks and caches.
 
 ## Builders and design cost
 
@@ -211,7 +184,7 @@ A builder can suit staged construction, independent optional parts, or a need
 to guide valid ordering. Define reuse, value copying, and when invariants are
 checked. Do not expose a partially valid working object before construction
 succeeds. If a builder is reusable, establish whether later builder changes
-can affect earlier results; follow the [state-leak audit](state-leak-audit.md)
+can affect earlier results; follow the [state-leak audit](state-leak-audit.md#discover-and-trace-paths)
 for ownership checks.
 
 Do not promise speed gains from fewer parameters: a wrapper can add allocation,

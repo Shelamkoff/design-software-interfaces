@@ -1,8 +1,5 @@
 # Asynchronous, streaming and resource contracts
 
-Load for deferred work, tasks, promises, subscriptions, queues and streaming
-APIs. Keep this separate from a synchronous operation that does not need it.
-
 ## Choose execution and ownership
 
 Decide whether a call performs work now, submits a job, starts independently,
@@ -25,10 +22,9 @@ Check whether it releases a wrapper, an underlying resource, or both.
 
 ## State transitions and failure
 
-Define observable states and transitions, including concurrent requests:
-not started, running, successful, failed, cancelled, or another domain-specific
-state such as accepted/unknown. Do not force a state enum into APIs where the
-runtime already expresses the contract. Distinguish these outcomes:
+Trace [ownership](#choose-execution-and-ownership) through the states
+observable to callers. Select relevant [acceptance scenarios](#acceptance-scenarios)
+that distinguish the following outcomes.
 
 - Rejection before acceptance; accepted but still pending; completed result.
 - Error before any external effect; partial effects; uncertain completion.
@@ -45,10 +41,10 @@ results, errors and cleanup are handled. Specify timeout units and whether the
 limit is relative, a deadline, or an inactivity limit; distinguish an elapsed-time
 budget (use an appropriate monotonic clock) from a wall-clock timestamp.
 For composed calls, state whether they share one remaining budget or each has
-its own limit. Avoid multiplying a caller's deadline through retries. If cancellation is cooperative, do not
-promise immediate stop. Do not assume a cancellation signal propagates through
-every dependency. Preserve cancellation semantics in decorators and avoid
-translating cancellation into retryable provider failure.
+its own limit. Avoid multiplying a caller's deadline through retries.
+Cooperative cancellation can take time and may stop at a dependency.
+Preserve it in decorators. Treating it as a retryable provider failure
+can restart unwanted work.
 
 Suppose a caller observes shared work with a cancellable wait. In this example
 cancelling one wait leaves the operation available to other observers.
@@ -70,20 +66,24 @@ Test delivery and cleanup separately. A silent listener can still be retained.
 Check the release count for each subscription and rule out duplicate delivery.
 Verify provider termination separately if the contract promises it.
 
+For repeat attempts see [Retrying an intent](#retrying-an-intent).
+
+## Retrying an intent
+
 A timeout can leave the outcome of an effect unknown. For a retried intent,
-specify the key scope, validity period, and result for a matching request or a
-different payload. State what a concurrent duplicate sees while the first
-attempt is pending and what it receives once the outcome is known. A response
-may preserve the same meaning without replaying identical bytes. HTTP
+reuse the same scoped ID and equivalent input when the protocol uses an
+intent key. Define its validity and how conflicting payloads are rejected.
+Define what a concurrent duplicate sees during work and after commit.
+A response may preserve the same meaning without replaying identical bytes. HTTP
 idempotency concerns the intended effect. Replaying a receipt requires a
 separate promise. [S69](sources.md#s69)
 
 Tie duplicate detection and the protected effect to the same authority.
 Account for late arrivals. Bound retry attempts and the retry horizon by
 the caller's budget and the provider's retention guarantee. If either is
-unknown, keep the policy conditional. Indefinite retention needs explicit
-support. When replay is no longer safe, specify how the caller reconciles
-the outcome. [S59](sources.md#s59) [Errors and effects](failure-contracts.md#errors-and-effects)
+unknown, keep the policy conditional. Specify who reconciles a late result.
+Stop when replay is no longer safe. [S59](sources.md#s59)
+[Commit and cleanup](failure-contracts.md#commit-and-cleanup)
 
 ## Concurrency and bounded work
 

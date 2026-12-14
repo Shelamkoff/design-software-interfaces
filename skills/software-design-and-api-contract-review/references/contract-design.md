@@ -1,58 +1,30 @@
 # Design an observable contract
 
-Read this when a caller or provider needs a new promise, when the current
-behavior is ambiguous, or when a proposed change needs precise acceptance
-criteria. Use the smallest contract that completes the supported tasks.
-
 ## Identify the client task
 
-Start with the problem the caller needs to solve. A requested class,
-interface, or method name may be a proposed solution to explore. Sketch a call
-that lets the client finish its task and a result that requires a different
-next action. [S02](sources.md#s02)
-
-A short purpose statement is enough for many contracts.
-
-```text
-A caller processing an upload needs to distinguish an accepted upload
-from one that finished, so it knows when the new resource is usable.
-```
-
-Identify the boundary that delivers this capability. If an existing operation
-already supports the same task and promises, use that evidence before adding
-a member or role. Record deliberate exclusions when the client could otherwise
-reasonably expect the missing capability.
+Sketch a call that completes the client's task and a result that changes
+what the client does next. For instance, an upload receipt might mean
+accepted or ready to read. A client that immediately downloads the file
+needs to tell the difference. Check whether an existing operation already
+delivers the needed promise. [S02](sources.md#s02)
 [Map scenarios to calls](api-surface-design.md#map-scenarios-to-calls)
 
 ## Start with clients and evidence
 
-Collect the facts that can change the promise or the design. Scale the intake
-to the decision.
+Use published promises and real caller behavior to resolve questions that
+change the design. A raw input sample can settle units and validation.
+A provider's decision record can settle what survives a timeout. Check
+[conflicting evidence](contracts-compatibility.md#resolve-conflicting-contract-evidence)
+before treating observed behavior as binding.
 
-| When | What to collect | Where to look |
-| --- | --- | --- |
-| Any task | Caller, intended outcome, boundary, ordinary usage, and any material limit or alternate outcome | Request, usage examples, real call sites, or a proposed client call |
-| Existing or published API | Current promises, constraints on changing them, and affected callers, implementations, or data | Versioned docs, types, consumers, tests, and observed behavior |
-| Domain and validation matter | Admitted values, units, defaults, meaningful invalid inputs, and relevant invariants | Domain rules and the data the caller can actually supply |
-| Effects or resources matter | Who may request and commit each effect, who owns state or handles, and what can remain changed after failure | Authorization rules, state transitions, and actual dependencies |
-| Work can overlap, defer, or retry | Commit and observation points, allowed ordering, lifetime, deadlines, and the identity of repeated intent | Client flow, provider behavior, and runtime constraints |
-| Platforms or limits affect the choice | Supported versions, required protocols, capacity or cost constraints, and available enforcement | Adopted specifications, runtime capabilities, and measured workloads when relevant |
-
-For existing behavior, distinguish published or required guarantees from
-observed behavior and assumptions. Find the authority for a disputed promise.
-Keep an incompatible choice provisional until the binding requirements and
-consumer impact are clear.
-[Contract evidence](contracts-compatibility.md#resolve-conflicting-contract-evidence)
-
-When a missing fact could change a guarantee, its owner, or compatibility,
-check the available evidence. Proceed with a stated assumption for a
-reversible choice. Give conditional alternatives when different guarantees
-would lead to different designs. Ask a focused question only when the missing
-fact blocks a material decision and the available evidence cannot resolve it.
-For example, determine whether an upload receipt denotes acceptance or
-completion before promising that the resource can be read.
+For a reversible choice, proceed under a stated assumption. When alternatives
+give different guarantees, identify the deciding fact. Ask a focused question
+only if available evidence cannot settle a material blocker.
 
 ## Specify obligations and guarantees
+
+Establish the [caller task](#identify-the-client-task) and
+[available evidence](#start-with-clients-and-evidence) before committing to a guarantee.
 
 | Part | Questions |
 | --- | --- |
@@ -64,38 +36,25 @@ completion before promising that the resource can be read.
 | Ownership and lifetime | Who may retain, mutate, close, cancel, or reuse inputs and results? When does the work begin and end? |
 | Time and resources | What order, synchronization, deadline, memory, or work bounds do supported callers need? What assumptions make those guarantees feasible? |
 
-Meyer's Design by Contract gives a useful division of client obligations,
-supplier promises, and invariants. Choose how each obligation is enforced at
-the actual boundary. For example, an internal call can rely on a validated value
-type. A public entry point that promises `InvalidQuantity` must classify invalid
-quantities as an outcome, even when an internal helper takes a positive number
-as a precondition. A precondition that depends on shared state can race. Prefer
-an operation with an atomic test and transition if callers need that guarantee.
+Choose where the boundary enforces each obligation. An internal helper
+can require a positive count. A public entry point accepting raw numbers
+must handle zero if it promises `InvalidQuantity`. If a check depends on
+shared state, the caller may need an [atomic operation](contract-architecture.md#place-atomicity-at-the-authority).
 [S54](sources.md#s54)
 
-Use the client's abstract state. A mapping, reservation, or byte sequence may
-have several concrete representations. Keep representation invariants and
-algorithm choices with their implementation. Describe the relation between the
-observable starting and ending state, including which effects remain absent
-or partial after rejection. Specify intermediate ordering when a client
-relies on it. [S01](sources.md#s01) [S55](sources.md#s55) If a search allows any match,
-explain which values qualify and how absence is represented. If a caller needs
-the first match, define the order and ties. This choice changes both consumer
-behavior and the set of valid implementations. [S55](sources.md#s55)
+Describe the caller's abstract state and keep representation choices private.
+For each admitted call, ensure the allowed outcomes cover all cases and
+can coexist with the invariants. Resolve overlaps by precedence or an
+explicit set. “Any matching item” is testable once matching and absence
+are defined. Promising the first match also requires an order and tie rule.
+That stronger promise can rule out existing providers.
+[S01](sources.md#s01) [S55](sources.md#s55) [S03](sources.md#s03)
 
-For drop-in substitution, a replacement must accept previously admitted
-inputs and preserve their guarantees, including the limits on effects and
-histories. Tightening a published result guarantee can help callers while
-making an existing external implementation nonconforming. Consider both
-sides of the published boundary. [S03](sources.md#s03) [S55](sources.md#s55)
+[Check the draft](#review-the-draft-against-the-client) on a concrete call.
+See [removal](#a-small-stateful-example) for serialized work and
+[histories](#model-histories-when-time-matters) for overlapping calls.
 
-Define the set of permitted outcomes for every admitted call. Check that the
-conditions and effects of each promised outcome can coexist with the
-invariants. If conditions overlap, state the allowed set or which condition
-takes precedence. A choice such as “any matching item” is a testable promise.
-Treat an unresolved ordering requirement as an open decision.
-
-### A small stateful example
+## A small stateful example
 
 A single-owner key store supports serialized calls and stores immutable values.
 Clients need to remove a mapping and may use the removed value afterward. The
@@ -142,15 +101,12 @@ A timeout establishes what the caller observed at a deadline. An underlying
 effect may already have occurred. When retries are part of the task, define
 intent identity, scope, validity period, conflicting payloads and what
 ends retries. For resources, name the owner on every exit path.
-[Async contracts](async-contracts.md) [S59](sources.md#s59)
+[Async contracts](async-contracts.md#retrying-an-intent) [S59](sources.md#s59)
 
 ## Review the draft against the client
 
-Walk the client scenarios using only the draft's public promises. Check that
-a plausible owner and implementation can deliver them, then derive an
-observable case for each material decision. If the scenario needs different
-semantics, revisit the promise or the boundary. [Contract architecture](contract-architecture.md)
-[Contract verification](contract-verification.md)
-
-See the [bounded parser](worked-example.md) and [component](component-contracts.md)
-for worked contracts and acceptance cases.
+Walk the client scenarios using only public promises. Check that the
+[dependencies compose](contract-architecture.md#compose-compatible-promises).
+Derive an [observable case](contract-verification.md#derive-acceptance-cases)
+for each material decision. If the scenario fails, revisit the promise or
+the boundary.

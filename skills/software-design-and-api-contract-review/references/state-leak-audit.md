@@ -11,22 +11,15 @@
 - [Reject false positives](#reject-false-positives)
 - [Report findings](#report-findings)
 
-Use this procedure when state, resources, or authority cross a class, module,
-callback, request, or tenant boundary. Scale the audit to the actual contract;
-do not impose concurrency or distributed-system analysis on a pure local function.
-The procedure is this skill's engineering synthesis. Use language documentation
-for exact copying, visibility, lifetime, and callback semantics.
-
 ## Define the promise
 
-Treat a state leak as a reachable path through which an external participant can
-observe, change, retain, or control state beyond the intended contract. State can
-also bleed between clients through internal shared storage without a public getter.
-Establish the violated promise; the mere existence of an alias is not a defect.
-Track information-hiding coupling separately when provider types or representation
-details escape without a mutable-state violation.
+A state leak lets a participant observe, change, retain or control state
+beyond the contract. Shared storage can expose one caller's state to another
+without a public getter. Track coupling to provider representations
+separately. Check language rules for copying, visibility and callbacks.
 
-For each significant boundary value, record the following distinctions:
+For example, the same object can be safe to share between two reads yet
+outlive the request that owns it. Consider the dimensions that matter.
 
 | Dimension | Questions |
 |---|---|
@@ -45,40 +38,27 @@ Distinguish compile-time restrictions from runtime promises and actual trust bou
 
 ## Discover and trace paths
 
-1. **Inventory entry and exit points.** Begin with public/exported APIs and
-   protected extension points; include indirect calls from dependencies, callbacks,
-   serializers, and framework hooks. Follow the used paths rather than only the
-   class containing the field. Use available file and text search to find
-   definitions and call sites, for example `rg --files` and focused `rg`
-   searches. Inspect implementations and consumers.
-2. **Trace inbound aliases.** Follow constructor/factory arguments, setter values,
-   options/config, builders, injected services, and registry/global values into
-   stored fields or captures. Can the caller change a value after validation or
-   after the component has promised to retain a stable configuration?
-3. **Trace outbound aliases and capabilities.** Follow properties/getters, returned
-   arrays/collections, iterator yields, event payloads, callback arguments and
-   receivers, closures, error objects, and resource handles. Follow delegated return
-   values too, including the result of an unsubscribe/disposal closure: a chainable
-   helper can return the internal object even when the outer API looks narrow.
-   A narrower declared type or wrapper may still pass on the original object or
-   excess control. For serialized/debug/error output, also check whether exposed
-   representation or data violates an actual observation boundary; a deliberate
-   public DTO is not a leak merely because it exposes values.
-4. **Follow the relevant graph.** For each assignment, view, spread, clone, copy,
-   conversion, or factory, trace both object identity and underlying storage or
-   resources. Distinct wrappers, including distinct buffer objects, can still
-   share mutable backing storage. A new outer object can share mutable
-   children, keys, references, streams or captured services.
-   Stop where immutable values or an explicit sharing contract resolve the concern.
-5. **Inspect the actual retained representation.** When defensive copying is
-   appropriate, normalize/copy what is needed and validate that representation
-   before publication. Inspect copy hooks, getters and lazy conversions that
-   can run foreign code. For a coherent snapshot, capture all values at one logical instant.
+Start with the [promised isolation](#define-the-promise). Follow a supported
+caller action through actual storage and back to an observable result.
 
-For a candidate, write the concrete path:
+- **Into the owner.** Trace constructor inputs, options, builders and injected
+  services into fields and closures. Can another alias change a validated
+  value? Normalize or copy as needed, then validate the representation that
+  will be published. Include getters and copy hooks that can run foreign code.
+- **Out to the client.** Follow getters, yields, events, callback receivers,
+  errors, serialized output and handles. Check implicit return values.
+  A cancellation closure returning a chainable removal call can hand the
+  subscriber the publisher itself.
+- **Through shared storage.** Follow nested objects, keys, backing buffers
+  and resources across wrappers. Two distinct objects may reach the same
+  bytes. Stop where immutability or a valid sharing agreement resolves the
+  question. [Copies and views](#copies-and-views)
+- **Across time.** Check [scope and lifetime](#inspect-time-and-scope) at
+  suspension, reentry, disposal and reuse, including callbacks from
+  dependencies and framework hooks.
 
-**Origin → retained/captured object or storage → boundary operation → reachable state or
-capability → external action → observable consequence.**
+Show the [smallest witness](#produce-a-behavioral-witness). Check
+[legitimate sharing](#reject-false-positives) before [choosing a repair](#choose-a-bounded-repair) or [reporting](#report-findings).
 
 ## Copies and views
 
@@ -178,62 +158,36 @@ do not claim full absence of state leaks from a few probes.
 
 ## Choose a bounded repair
 
-Repair the boundary responsible for the invariant and state the tradeoff:
+Protect the actual invariant at the first boundary that controls it.
 
-- Normalize necessary input into owned primitive/immutable values; validate the
-  representation actually retained. Copy only the depth needed by the guarantee.
-- Return a detached value/snapshot or a suitable restricted view. Preserve a live
-  view if liveness is part of the API; changing it to a snapshot may break clients.
-- Replace excess authority with a narrow operation/capability. Inspect callback
-  receivers and escape hatches as well as nominal method lists.
-- Restore invariants before calling foreign code, defer publication until ready,
-  or enforce a documented reentrancy protocol.
-- Keep request data local, partition state correctly, bound borrowed work to its
-  scope, and arrange ownership-aware cleanup. Do not replace an explicit lifecycle
-  with hidden globals or blanket locking.
-- Document sharing or transfer only when it matches intended requirements and
-  actual caller obligations. Do not repair a violated existing promise merely by
-  weakening its documentation; assess compatibility and migration.
+- Copy only the necessary depth. For a coherent snapshot use an immutable
+  version, exclusive access or synchronization across the whole capture.
+  A deep clone or JSON round trip can lose identity, types and handles
+  or run custom hooks.
+- Limit the action a client can perform. Wrap callback receivers and return
+  values as well as named operations. Preserve promised live observation.
+- Restore invariants before invoking foreign code, or expose an explicit
+  reentrancy protocol. Keep request data local and partition caches by
+  inputs that change the promised result.
 
-Do not prescribe arbitrary deep cloning, JSON round trips, recursive freezing, or
-serialization as universal remedies. They can change identity, type behavior,
-resource ownership, callbacks, cycles, or costs; custom hooks can execute during
-conversion. A coherent snapshot of a concurrently changing graph needs an appropriate
-consistency mechanism such as synchronization, immutable versions, or ownership
-transfer. Select it for the actual execution model and contract.
+Document ownership transfer only when clients can meet it. Changing an
+existing guarantee requires [compatibility analysis](contracts-compatibility.md#api-evolution).
 
 ## Reject false positives
 
-Before classifying a violation, check these controls:
+A DTO may deliberately expose its values. A read-only view may reflect
+owner changes. A shared entity can preserve its own invariants but still
+break an enclosing aggregate's rules. Check both levels.
 
-- Public DTO/value properties intentionally expose data while preserving required
-  invariants. A getter can be legitimate and need not return a copy.
-- A read-only live view may reflect owner mutations; read-only does not promise a
-  time-stable snapshot. A structural snapshot may share independently immutable items.
-- Shared entities can legitimately expose operations that preserve the required
-  invariants. Also check any enclosing aggregate invariant before accepting that sharing.
-- Caller mutation after a valid ownership-transfer agreement can violate the
-  caller's obligations rather than the component's promise.
-- Compile-time-only restrictions do not promise resistance to casts/reflection.
-  Such probes matter when runtime isolation is promised or they model supported
-  untyped/foreign-language consumers. Analyze actual security boundaries separately.
-- A retained reference is not automatically an unwanted memory retention problem,
-  nor is every state exposure a confidentiality vulnerability. State the demonstrated
-  impact and intended observers instead of inflating severity.
+A mutation after valid ownership transfer might violate a caller obligation.
+A cast or reflection probe matters when runtime isolation is promised or
+when it models supported untyped consumers. Distinguish retained authority,
+unwanted memory retention and disclosure to an unintended observer. Each
+needs its own evidence.
 
 ## Report findings
 
-For each significant finding, provide:
-
-1. **Contract and evidence:** invariant/ownership/lifetime promise and its source.
-2. **Path:** relevant code locations and reference/capability propagation.
-3. **Trigger and consequence:** supported action, timing/scope, and observable break.
-4. **Classification:** confirmed violation, plausible risk, contract gap, intentional
-   behavior, or optional improvement; explain material uncertainty.
-5. **Repair and compatibility:** responsible boundary, smallest adequate change,
-   costs, and any effect on identity, sharing, liveness, or public API.
-6. **Verification:** executed reproduction/regression, static proof, source check,
-   and relevant negative controls; explicitly identify unexecuted checks.
-
-Combine findings that share one cause and repair. Do not count each getter or alias
-as a separate defect when it is merely another path to the same violated boundary.
+Use the [shared review scale](../SKILL.md#review). Show the alias or
+capability path and its observable consequence. Group paths that break
+the same boundary for the same reason. Explain how the fix affects
+identity, liveness or cleanup. Include a control for intended sharing.

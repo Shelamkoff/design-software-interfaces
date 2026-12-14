@@ -91,6 +91,13 @@ equality and ordering (T93), and paired controls (T92 and T94). An answer
 covered by `SKILL.md` can finish without reference reads. Compare observed
 choices with the [reference map](../skills/software-design-and-api-contract-review/SKILL.md#references-by-decision).
 
+For network contracts, pair T109–T120 with the `rest-*`, `events-redelivery`,
+`graphql-nullability` and `grpc-expired` cases. The `review-*` cases separate a
+reproducible defect from a missing decision and a conforming control. Check
+severity against the described consequence independently of evidence.
+`effects-primary-outcome`, `parser-*`, `preview-retry` and `snapshot-expired`
+exercise recovery and terminal behavior.
+
 Separate a heading search from reading the section itself. Count repeated
 reads and check if each additional section affects the decision. For paired
 cost measurements, compare first-request input, peak input for a single call,

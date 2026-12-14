@@ -1,16 +1,5 @@
 # Review a family of related software APIs
 
-## Contents
-
-- [Inventory boundaries and versions](#inventory-boundaries-and-versions)
-- [Compare semantic roles](#compare-semantic-roles)
-- [Choose a unification boundary](#choose-a-unification-boundary)
-- [Worked comparison](#worked-comparison)
-- [Migration and verification](#migration-and-verification)
-
-This procedure is for related libraries or modules with overlapping concepts,
-not a reason to force every package to use one naming convention or dependency.
-
 ## Inventory boundaries and versions
 
 Record each relevant repository/module, version or branch/commit, declared
@@ -26,7 +15,11 @@ a compatibility adapter, or intentionally independent policy.
 
 ## Compare semantic roles
 
-Build a comparison matrix for each suspected overlap.
+[Identify versions and consumers](#inventory-boundaries-and-versions).
+Compare only dimensions that could change the [unification decision](#choose-a-unification-boundary)
+or [migration](#migration-and-verification). For example,
+two readers can share a byte contract while keeping separate rules for
+closing the source. [Worked comparison](#worked-comparison)
 
 | Dimension | Compare |
 | --- | --- |
@@ -104,7 +97,5 @@ can be compatible in the shared package but breaking for a downstream
 implementer. Do not claim that a dependency upgrade alone proves integration.
 Preserve existing consumers or explicitly document permitted breaking changes.
 
-Conclude with a table of confirmed equivalences, intentional differences,
-remaining duplicates, migration decisions, checked versions, tests, and
-unresolved blockers. A successful sample does not prove all consumers or
-behavior paths equivalent. Scope the conclusion to inspected evidence.
+Lead with what can be shared and what must remain distinct. Scope the
+conclusion to inspected versions and consumers.

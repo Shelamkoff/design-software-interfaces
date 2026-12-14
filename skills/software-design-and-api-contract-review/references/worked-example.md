@@ -1,28 +1,17 @@
 # Design a bounded reader and parser
 
-This language-neutral example starts with two client journeys and follows
-their guarantees to acceptance cases. All declarations and calls are pseudocode.
-
 ## Client scenarios
 
-A client already has one record and wants validation. A second client reads
-consecutive records incrementally from memory or a borrowed blocking file and
-may stop early. This client accepts reading one chunk at a time, including a
-chunk that contains the entire remainder of a small source. Both clients need
-the same record grammar.
-
-A record contains one to eight ASCII uppercase letters. A sequence contains
-zero or more such records, each terminated by LF. The last record requires LF.
-Empty sequences are valid. Empty records, CRLF, and other bytes are invalid.
-The sequence client accepts blocking I/O and provides a stable source. The
-parser needs exclusive use of its logical cursor during active traversal.
+One client validates a single record. Another consumes a sequence from
+memory or a borrowed blocking file. It may stop early and accepts up to
+one chunk of read-ahead. Both use the same grammar.
 
 ## Specify the observable contract
 
 ### Bounded read
 
-- The caller supplies a positive maximum and uses an open source with an
-  exclusive sequential cursor during traversal.
+- `readAtMost(limit)` requires a positive maximum and exclusive sequential
+  access to an open blocking byte source.
 - `Chunk` lends a read-only view of one to `limit` bytes and advances the
   cursor by that amount. The view stays valid until the next read attempt,
   cursor repositioning if supported, or source closure. A caller that needs
@@ -38,12 +27,14 @@ parser needs exclusive use of its logical cursor during active traversal.
 
 ### Single record and sequence
 
-- `parseRecord` is pure. It returns a value when the supplied bytes meet the
-  record grammar and `InvalidRecord` otherwise.
+- `parseRecord` is pure. One to eight ASCII uppercase letters without LF
+  yield an independent `Record`. All other inputs yield `InvalidRecord`.
+  A sequence contains zero or more such records, each terminated by LF.
+  Empty records and CRLF are invalid.
 - `parseRecords` creates one traversal without reading or taking the cursor.
-  The first `next()` starts the exclusive borrow. The caller serializes calls
-  and keeps the source open and its bytes stable throughout the borrow. Records
-  arrive in input order as independent values.
+  The first `next()` on a fresh traversal starts the exclusive borrow.
+  The caller serializes calls and keeps the source open and stable during
+  the borrow. Records arrive in input order as independent values.
 - Validate the current record at LF. Count only the bytes before its
   delimiter and reject as soon as a ninth byte arrives before LF. At clean
   EOF, an unfinished record is invalid. The first invalid record terminates
@@ -53,7 +44,9 @@ parser needs exclusive use of its logical cursor during active traversal.
 - End of input, failure, or an explicit `close()` ends the borrow and leaves
   the source open. `close()` is idempotent, including before the first read.
   The caller closes the traversal when stopping early and releases the source
-  separately. `next()` is supported on fresh and active traversals.
+  separately. Report a failure once. After failure, `End`, or `close()`,
+  every `next()` returns `End` without reading or borrowing again. This
+  signals exhaustion. A consumer must still handle the original error.
 - Each source read requests at most 256 bytes. After finding a record's LF,
   return that record before requesting another chunk. At that yield, the
   logical cursor may be up to 255 bytes past the LF within the current chunk.
@@ -67,6 +60,9 @@ parser needs exclusive use of its logical cursor during active traversal.
   what happens at that boundary before promising a fixed total memory bound.
   Storage already owned by the source, values retained by the consumer, and
   runtime allocation overhead have their own bounds.
+
+See the [client scenarios](#client-scenarios), [signatures](#assign-roles-and-ownership),
+[calls](#representative-calls), [acceptance cases](#acceptance-cases) and [adapter](#bounded-adapter).
 
 ## Assign roles and ownership
 
@@ -109,15 +105,16 @@ traversal.next()                                  -> Record("BC")
 traversal.next()                                  -> End
 ```
 
-The stream consumer opens the handle and creates the traversal. Cleanup closes
-the traversal, then the handle. An in-memory caller uses the same operations.
-Seek, stream creation, framing configuration, and an extension interface for
-parsing can be considered when real client scenarios require them.
+The stream consumer opens the handle. Cleanup closes the traversal, then
+the handle.
 
 ## Acceptance cases
 
 | Given and when | Observe |
 | --- | --- |
+| `parseRecord` receives `A` or `ABCDEFGH` | Return the corresponding independent record, without requiring LF. |
+| `parseRecord` receives empty bytes, `ABCDEFGHI`, `a`, or `A\n` | Return `InvalidRecord`. The sequence `A\n` yields one record. |
+| After clean end, either failure, or early close, call `next()` twice and close again | Both calls return `End`. No new I/O or cursor movement occurs. Prior records remain usable. |
 | An empty source is consumed | The traversal completes with zero records. The same source stays at EOF. |
 | A source can deliver two or more records but returns short reads | The sequence yields each complete record in order, even when a read splits a record or its LF. |
 | Eight uppercase letters followed by LF are consumed | The traversal yields one record of eight letters and ends. |
@@ -126,7 +123,7 @@ parsing can be considered when real client scenarios require them.
 | The whole source `A\nB\n` arrives in one chunk and the caller takes one step | It receives `A` after one read. The cursor is at byte 4, two bytes past the returned record's LF. |
 | A read fails after a result and with no additional complete record buffered | The previous result stays usable. The traversal observes `ReadFailure` and releases its borrow. |
 | A source reuses its buffer across short reads | An emitted record and an unfinished record assembled across reads retain their correct bytes. |
-| The caller closes a fresh traversal twice | No reads occur. The source remains open at its starting position. |
+| The caller closes a fresh traversal twice and calls `next()` | The result is `End`. The source remains open and unread. |
 | A source delivers a ninth byte before LF and would fail on the next read | Report the invalid record without requesting the next chunk. |
 | The caller closes the traversal twice after one result | The borrow ends. The source stays open without rewinding, and the caller can use the cursor again. |
 | A conforming adapter receives a large requested maximum on small input | The result respects the maximum and the adapter's own resource policy. Verify any claimed allocation bound with an actual probe. |
@@ -135,7 +132,7 @@ parsing can be considered when real client scenarios require them.
 These cases describe expected observations. For an implementation, use a
 controlled source for failure and chunk boundaries, exercise the real borrowed
 handle, and measure claimed resource bounds with representative inputs.
-[Contract verification](contract-verification.md)
+[Contract verification](contract-verification.md#derive-acceptance-cases)
 
 ## Bounded adapter
 
@@ -143,7 +140,7 @@ For a blocking source with distinct data, end and error outcomes, cap the
 request before allocating. A positive maximum is a precondition here.
 
 ```text
-read(limit):
+readAtMost(limit):
     n = min(limit, 256)
     match source.readBytes(n):
         Data(bytes) when 1 <= size(bytes) <= n -> Chunk(bytes)
@@ -151,8 +148,9 @@ read(limit):
         Error or Data(other) -> ReadFailure
 ```
 
-Verify that the source distinguishes EOF from errors. Use a byte-preserving mode. Feed the literal bytes `A CR LF` through the
-adapter and verify the parser rejects the record. Newline conversion would
-hide the invalid CR. Test a huge limit on a tiny source, a short read, an
+Verify that the source distinguishes EOF from errors. Use byte-preserving
+mode. Feed the literal bytes `A CR LF` through the adapter and verify the
+parser rejects the record. Newline conversion would hide the invalid CR.
+Test a huge limit on a tiny source, a short read, an
 empty result without confirmed EOF and a read error. Inspect requested sizes
 and measure allocations separately. The adapter borrows the source.

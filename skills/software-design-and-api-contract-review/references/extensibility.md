@@ -17,8 +17,12 @@ role that remains stable. Compare a simple conditional, lookup table, callable,
 concrete service, and interface before introducing a plugin architecture.
 A finite, closed set can be represented directly; a growing or third-party
 set may warrant an open registry. More than one implementation does not by
-itself establish a common contract. See [Abstraction decisions](abstraction-decisions.md)
+itself establish a common contract. See [Abstraction decisions](abstraction-decisions.md#when-a-separate-interface-is-useful)
 and [Role Interface, S27](sources.md#s27).
+
+For selection check [matching and ties](#strategies-and-resolvers). For
+external authors check [registration and lifetime](#registries-and-plugins).
+See the [index](#contents) for factories, decorators and verification.
 
 ## Capabilities and composition
 

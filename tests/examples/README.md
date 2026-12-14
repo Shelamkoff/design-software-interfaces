@@ -7,6 +7,7 @@ Keep this directory out of the installation and model evaluation context.
 
 | Probe IDs | Question in the installed guide |
 | --- | --- |
+| `js-export-review`, `js-commit-cleanup`, `js-parser-terminal`, `js-preview-retry` | [How do the worked examples behave on failure, retry and early exit?](contract-reviews.md) |
 | `stock` | [Where does the complete state transition belong?](../../skills/software-design-and-api-contract-review/references/contract-architecture.md#place-atomicity-at-the-authority) |
 | `date-range` | [What does a pair of dates represent?](../../skills/software-design-and-api-contract-review/references/signatures.md#parameter-object-requirements) |
 | `leaky-deadline`, `deadline`, `php-copy`, `kotlin-snapshot`, `ts-readonly`, `ts-writable-alias`, `js-buffers` | [Which aliases, elements or bytes survive copying?](../../skills/software-design-and-api-contract-review/references/state-leak-audit.md#copies-and-views) |

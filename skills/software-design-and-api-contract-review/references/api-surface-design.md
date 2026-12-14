@@ -47,6 +47,10 @@ invent hypothetical clients to justify speculative operations.
 
 ## Find missing and excessive operations
 
+[Map scenarios to calls](#map-scenarios-to-calls) and check
+[scope](#establish-the-scope) before removing a member. For construction,
+costs and examples use the [topic index](#contents).
+
 Consider adding a capability if a supported client must:
 
 - reimplement the library's own validation, matching, conversion, or policy;
@@ -63,10 +67,9 @@ composition of independent operations is not automatically a gap.
 Consider removing, narrowing, or consolidating a member when it serves no
 supported task, duplicates the same semantics without usability benefit, leaks
 a representation unnecessarily, or gives more authority than a role requires.
-Before removal, distinguish synonyms from genuinely different semantics
-(e.g., throwing lookup versus nullable lookup; first match versus unique match;
-partial read versus exact read). Preserve supported aliases or provide a migration.
-Do not equate an unused local method with an unused published contract.
+Distinguish throwing lookup from nullable lookup, first match from unique
+match, and partial from exact read. Preserve supported aliases or provide
+a migration. Local usage alone cannot rule out external clients.
 
 A capability inquiry can improve planning when a client must choose a provider
 or format. Separate a stable structural capability (e.g., a seekable reader)
@@ -75,7 +78,8 @@ the predicate is advisory, what work it performs, and how it relates to the
 operation's own checks. A successful check does not reserve resources or prove
 a later operation succeeds; the operation must still validate and handle
 races, permissions, and failures. Do not require check-then-act for safety.
-See [Extensibility](extensibility.md).
+See [capabilities](extensibility.md#capabilities-and-composition) and
+[commands and queries](contracts-compatibility.md#reads-and-changes).
 
 ## Choose construction and lifecycle
 
@@ -91,8 +95,8 @@ it supplies a useful semantic distinction or integration boundary.
 Prefer an operation that returns a valid object over mandatory setter sequences
 whose failure leaves ambiguous state. If staged or session-oriented behavior
 is the requirement, make allowed states, transitions, reuse, and cleanup
-explicit. For resource ownership use [Contracts](contracts-compatibility.md)
-and [State-leak audit](state-leak-audit.md).
+explicit. For resource ownership use [Contracts](contracts-compatibility.md#ownership-and-lifecycle)
+and [State-leak audit](state-leak-audit.md#inspect-time-and-scope).
 
 ## Review the cost of a contract
 
@@ -120,24 +124,18 @@ identity, lifetime, security scope, and other promised semantics.
 
 ## Worked design sketch
 
-A parser library supports parsing one in-memory document and processing large
-sequences of independently framed records. Current consumers use the
-single-document API. Another supported consumer currently loads the entire
-record sequence and manually splits it, although framing belongs to the
-library. Parsing an arbitrary unframed stream incrementally is not promised.
-
-Illustrative signatures (language-neutral pseudocode):
+A library parses single documents. A new consumer loads an entire file
+only to split records using the library's grammar. Keep the existing
+operation and offer a traversal that owns framing.
 
 ```text
-parse(document: Bytes, options: ParseOptions): Document
-parseRecords(source: ReadableSource, options: RecordOptions): Iterable<Document>
+parse(document: Bytes, options: ParseOptions) -> Document
+parseRecords(source: ReadableSource, options: RecordOptions) -> Iterable<Document>
 ```
 
-The second client needs library-owned framing. Keep the existing operation
-and compare its old and new behavior. Add a low-level framing API only for
-a separate client role. Share options only where their semantics agree.
-See the [bounded parser](worked-example.md) for a concrete grammar, borrowed
-source lifetime, failure positions and acceptance cases.
+This need does not imply incremental parsing of arbitrary unframed data.
+Check existing callers and test the new [bounded reader](worked-example.md#specify-the-observable-contract)
+on a short read across a record boundary.
 
 ## Pagination
 
@@ -154,8 +152,10 @@ list(q, Continue(t2))  -> Page([c], End)
 Here only `End` finishes the traversal. Send the opaque token unchanged with
 the same query and sort. A page may be empty or short and still advance.
 [S70](sources.md#s70) Require progress even with no matches. Reject a
-mismatched token. On expiry discard the partial export and restart if the
-client needs a single snapshot. Define replay behavior for lost replies.
+mismatched token. On expiry, abandon the partial export. Restart within
+budget only if a new snapshot is acceptable. If the initial snapshot is
+required and unavailable, report the export as incomplete. Define replay
+behavior for lost replies.
 
 For each original item once, pin a snapshot or materialize the required
 values at the start. Bind each continuation to that version and a scan
@@ -196,5 +196,5 @@ established command when applying this example.
 
 Tie each proposed public member to a supported scenario or a compatibility
 commitment. Include a representative external caller or implementer when one
-depends on the change. Use [contract verification](contract-verification.md)
+depends on the change. Use [contract verification](contract-verification.md#derive-acceptance-cases)
 to turn the scenarios into acceptance cases.

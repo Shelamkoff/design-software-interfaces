@@ -538,5 +538,65 @@
     "id": "T108",
     "query": "Проверь орфографию договора обслуживания для поставщика плагина.",
     "should_trigger": false
+  },
+  {
+    "id": "T109",
+    "query": "Проверь мой REST API по OpenAPI и скажи, что сломает старый SDK.",
+    "should_trigger": true
+  },
+  {
+    "id": "T110",
+    "query": "Исправь только переносы строк в описаниях endpoint в OpenAPI, контракт согласован.",
+    "should_trigger": false
+  },
+  {
+    "id": "T111",
+    "query": "Is adding a required request field to an SDK method a breaking change?",
+    "should_trigger": true
+  },
+  {
+    "id": "T112",
+    "query": "Run the existing SDK generator on this approved schema. No contract decisions.",
+    "should_trigger": false
+  },
+  {
+    "id": "T113",
+    "query": "Is this PATCH endpoint safe against lost updates when two tabs edit the same document?",
+    "should_trigger": true
+  },
+  {
+    "id": "T114",
+    "query": "Подними выбранный менеджер локального состояния формы. Внешние props и события не меняются.",
+    "should_trigger": false
+  },
+  {
+    "id": "T115",
+    "query": "Review a GraphQL mutation for compatibility with existing clients.",
+    "should_trigger": true
+  },
+  {
+    "id": "T116",
+    "query": "Format this GraphQL query without changing the selection.",
+    "should_trigger": false
+  },
+  {
+    "id": "T117",
+    "query": "Как принимать вебхуки с повторами и отличать два события одного заказа?",
+    "should_trigger": true
+  },
+  {
+    "id": "T118",
+    "query": "Переведи на русский текст подсказки для поля Webhook URL.",
+    "should_trigger": false
+  },
+  {
+    "id": "T119",
+    "query": "Our gRPC API times out after saving. Decide which caller retries are valid.",
+    "should_trigger": true
+  },
+  {
+    "id": "T120",
+    "query": "Move the existing gRPC stubs into the generated directory, preserving the approved interface.",
+    "should_trigger": false
   }
 ]

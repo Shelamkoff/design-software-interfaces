@@ -19,7 +19,10 @@ an object returned to a caller. A public method can force callers to understand
 internal machinery. Parnas provides the foundation for information hiding
 [S01](sources.md#s01).
 
-Ask: **What would a correct caller have to change if we replaced the implementation?**
+**What would a correct caller have to change if we replaced the implementation?**
+Check the relevant [visibility](#choosing-visibility), [invariant](#data-and-invariants)
+or [SOLID principle](#applying-solid). For ownership, inheritance and
+sufficiency see the [topic index](#contents).
 
 | Usually hide | Expose or document when callers need it |
 |---|---|
@@ -105,46 +108,17 @@ invariant, not naming a method `getSomething()`.
 
 ## Ownership and state leaks
 
-Review both directions of a boundary. A constructor or setter can retain an
-object that the caller still controls; a getter, iterator, event, callback, or
-cached result can expose state that the component still owns. A private field
-or a read-only outer type alone does not settle either case.
-
-For each suspected leak, trace the value from its creation through storage and
-every exposed reference. Identify the promised invariant or isolation guarantee,
-then show a permitted caller action that can break it. Distinguish an accidental
-leak from a documented live view, shared service, mutable DTO, or transfer of
-ownership. Explicit sharing still needs a coherent contract for mutation and
-lifetime.
-
-Use the [state leak and encapsulation audit](state-leak-audit.md) for the full
-procedure, evidence requirements, false-positive controls, and repair choices.
-For mutable values, copying only at return cannot repair an incoming alias;
-copying only at intake cannot repair an outgoing alias. Choose the least costly
-boundary that protects the actual promise, and check nested state before declaring
-it isolated.
+Copying only at return leaves incoming aliases intact. Copying at intake
+leaves outgoing ones. Trace both through callbacks and nested values in the
+[state audit](state-leak-audit.md#discover-and-trace-paths). Preserve
+[legitimate sharing](state-leak-audit.md#reject-false-positives).
 
 ## Sufficiency and clarity
 
-Compare the cost of using the API with the cost of supporting it. Removing a
-method helps only if the remaining API still expresses the task clearly and
-correctly. `execute(action, payload)` may be one method with dozens of implicit
-contracts and invalid combinations.
-
-Assess:
-
-1. Whether the ordinary call is clear and avoids unnecessary mandatory setup.
-2. Consistency of verbs, argument roles, results, and units.
-3. Whether callers can understand the contract without reading the implementation.
-4. Protection against likely mistakes and explicit handling of ambiguous cases.
-5. Freedom to evolve the implementation without changing correct callers.
-6. The cost of abstraction: new concepts, allocation, indirection, serialization,
-   and debugging, where these costs materially affect the system.
-
-Do not replace these checks with an invented score or a method count. Prototype
-call sites and judge clarity in context. Use
-[API surface design](api-surface-design.md) to map missing and excessive
-capabilities and to evaluate costs imposed by the public contract.
+A single `execute(action, payload)` can hide dozens of contracts and invalid
+combinations. Prototype representative calls. Can clients complete the task
+without knowing internal details? Compare the [required operations](api-surface-design.md#find-missing-and-excessive-operations)
+and [cost](api-surface-design.md#review-the-cost-of-a-contract) of each shape.
 
 ## Applying SOLID
 
@@ -218,6 +192,5 @@ it removes. If there is no useful answer, keep the decision local or propose a
 reasoned alternative instead of expanding the API speculatively.
 
 Tie an encapsulation finding to a concrete route, a caller action, and an
-observable consequence. A missing modifier, getter, shared reference, or
-implementation type is evidence to investigate, not a defect by itself. Separate
-confirmed contract violations, plausible risks, and optional design improvements.
+observable consequence. A missing modifier or shared reference alone proves no
+violation. Apply the [review scale](../SKILL.md#review).

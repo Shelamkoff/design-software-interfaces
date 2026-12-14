@@ -37,7 +37,8 @@ resolve(key):
 
 Use a trusted witness for the requested role. If type arguments disappear
 at runtime, supply the missing evidence explicitly or validate before
-registration. Try a mismatched provider through a decorator as well.
+registration. Try a mismatched provider through a decorator as well. For substitution,
+check [variance and writable aliases](#check-variance-and-writable-capabilities).
 
 ## Check variance and writable capabilities
 

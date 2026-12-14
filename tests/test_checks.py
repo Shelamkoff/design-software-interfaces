@@ -176,6 +176,12 @@ class RoutingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "one link"):
             validate.validate_reference_routes(source.replace(first, first + " [extra](other.md)"))
 
+    def test_link_outside_budgeted_routes_fails(self):
+        source = (validate.SKILL / "SKILL.md").read_text(encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Unbudgeted reference"):
+            validate.validate_reference_routes(
+                source + "\n[Example](references/worked-example.md#acceptance-cases)\n")
+
     def test_section_cost_includes_descendants_and_ignores_fenced_headings(self):
         section = "## Start\n### Child\n```text\n## Code\n```\n"
         source = "# Title\n" + section + "## Start\nLast\n"
@@ -196,7 +202,8 @@ class RoutingTests(unittest.TestCase):
             (validate.SKILL / "references" / "signatures.md").read_text(encoding="utf-8")))
         with self.assertRaisesRegex(ValueError, "Wrong first reference for Props"):
             validate.validate_reference_routes(source.replace(
-                "(references/component-contracts.md)", "(references/signatures.md#decision-tree)"))
+                "(references/component-contracts.md#choose-observable-capabilities)",
+                "(references/signatures.md#decision-tree)"))
 
 
 class ContentTests(unittest.TestCase):
@@ -226,6 +233,12 @@ class ContentTests(unittest.TestCase):
     def test_reference_link_is_checked(self):
         self.write("[Missing][id]\n\n[id]: missing.md\n")
         with self.assertRaisesRegex(ValueError, "Broken local link"):
+            validate.validate_links()
+
+    def test_installed_reference_requires_a_section(self):
+        self.bibliography("# Sources\n")
+        self.write("[Sources](references/sources.md)\n")
+        with self.assertRaisesRegex(ValueError, "Section link required"):
             validate.validate_links()
 
     def test_internal_reference_and_repo_link_pass(self):

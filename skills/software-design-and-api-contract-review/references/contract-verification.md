@@ -1,10 +1,5 @@
 # Verify software contracts
 
-Derive expected observations from the promise and the client's task. For
-existing software, check what the old version actually did and which of those
-observations the client can rely on. For a new design, write acceptance cases
-that a plausible incorrect implementation would fail.
-
 ## Review the specification before testing code
 
 1. **Check coverage.** Walk an ordinary call and a boundary or alternate
@@ -25,6 +20,8 @@ that a plausible incorrect implementation would fail.
 
 ## Derive acceptance cases
 
+[Review the promise](#review-the-specification-before-testing-code). For a
+[change](#check-a-proposed-change), compare old and new behavior.
 Write the starting state, request or sequence, allowed observations, and any
 invariant or cleanup obligation. Include behavior after rejected operations.
 Select cases by risk and the stated domain. Partition inputs and sample
@@ -42,7 +39,8 @@ where the boundary promises validation or particular behavior. [S55](sources.md#
 | Allowed alternatives | If any matching item is permitted, assert membership and the documented error on absence. Use exact order only for a promised order. |
 | Extension | Exercise one supported client with each implementation. Verify outcomes, category mapping, and behavior after a retry or failed hook. |
 
-Use the same conformance cases for implementations of a role. Keep adapter
+Select a [verification method](#choose-a-verification-method) that can observe
+the promised effect. Use the same conformance cases for implementations of a role. Keep adapter
 tests for translation and provider-specific errors, and integration tests for
 guarantees supplied by a real dependency. A fake source is useful for short
 reads, injected failures, or reordered completions. A storage-backed test is
@@ -99,5 +97,5 @@ the new expected observations and who needs to move to it.
 For a new design, provide proposed acceptance cases and execution assumptions.
 For implemented work, distinguish executed observations from conclusions based
 on inspection. Record the checked versions, outcomes, and any remaining gaps
-or open requirements. See the [bounded parser](worked-example.md) and
-[component](component-contracts.md) for worked acceptance scenarios.
+or open requirements. See the [bounded parser](worked-example.md#acceptance-cases) and
+[component](component-contracts.md#verify-through-the-host-boundary) for worked acceptance scenarios.

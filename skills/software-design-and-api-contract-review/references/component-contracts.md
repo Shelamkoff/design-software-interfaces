@@ -1,10 +1,6 @@
 # Design a component contract
 
-A host relies on a component's inputs, public events, exposed commands, and
-what happens during updates and disposal. Identify which promises the host can
-observe. Confirm the lifecycle rules of the actual framework. A framework hook
-may supply a cleanup point, while the component still owns the guarantees for
-its asynchronous callbacks.
+Check the actual framework's scheduling and cleanup guarantees.
 
 ## Choose observable capabilities
 
@@ -20,43 +16,47 @@ its asynchronous callbacks.
   current input, or a shared provider. Define freshness and late completion.
   Identify the owner of cancellation, unsubscription, and cleanup.
 
+See [the preview API](#worked-example-with-deferred-rendering),
+[its transitions](#define-the-lifecycle-and-race-outcomes) and
+[host tests](#verify-through-the-host-boundary).
+
 ## Worked example with deferred rendering
 
 A host embeds a document preview. It changes the desired document when a user
 makes a selection. The host needs a notification when the active preview is
-ready or unavailable and an imperative way to move focus from a toolbar.
+ready or unavailable. The toolbar can focus the preview or retry a failed load.
 
 ```text
 PreviewProps = { documentId: DocumentId }
 PreviewEvent = Ready(documentId) | Unavailable(documentId)
 PreviewHandle.focus() -> Focused | NotAvailable
+PreviewHandle.retry() -> Started | NotAvailable
 ```
 
-The host supplies a valid document identifier and owns mounting, prop updates,
-and unmounting. A handle belongs to one mounted instance. A new mount has
-its own handle. A new document starts a new load. Resupplying the current
-identifier leaves the current load or result in place. The preview owns its
-own subscriptions or wait handles. A shared provider owns its shared work.
-The rendered result becomes observable before `Ready`, so a listener can use
-`focus()` from that notification if the focus target is still available.
-Host rendering may be deferred after a state assignment. Tie `Ready` to the
-observable commit of the current render. Once the component accepts a new
-document, the previous preview may remain visible until the host commits a
-replacement or a placeholder. The handle can focus only the current preview
-after its visible commit. This host uses the same fallback for
-all failures, so `Unavailable` carries the document identifier. A different
-client may need stable categories for distinct recovery actions.
+Mounting starts a load for the supplied document ID and gives the host a
+handle for this instance. Changing the ID loads the new document. Repeating
+the ID leaves the current load or result in place. After failure the host
+can request a new attempt with `retry()`. A shared provider must support
+that fresh attempt even if it caches failures.
+
+The previous preview may remain visible until a replacement or placeholder
+commits. Only the current, visibly committed preview accepts focus.
+A `Ready` listener can use the handle immediately if the target is available.
+All failures use the same fallback in this host.
 
 ## Define the lifecycle and race outcomes
 
 Model updates, completions, and disposal as ordered transitions in the host's
 execution context. Apply the result only while both the mounted instance and
 its request generation are current. Two requests for document A in an A–B–A
-sequence have different generations.
+sequence have different generations. Enter loading before starting provider
+work. The provider owns shared work and the preview owns its waits.
 
 | Given | Event | Required observation |
 | --- | --- | --- |
 | Any mounted state | A different document is assigned | Retire the earlier generation, including any queued render, and start loading the new document. |
+| Mounted and unavailable | Host calls `retry()` | Retire the failed generation and any queued event, start a fresh load for the current ID and return `Started`. |
+| Loading, rendering, ready or disposed | Host calls `retry()` | Return `NotAvailable` without starting work. |
 | Current request is loading | The current load succeeds | Stage the render for this generation. The host may defer committing it. |
 | Current render is staged | Its result commits to the visible view | Enter the ready state. Once the result is visible, deliver one `Ready` while the generation remains current. |
 | Current request is loading or its render is staged | The load or render fails | Enter the unavailable state. Deliver one `Unavailable` while the generation remains current. |
@@ -73,9 +73,10 @@ immediately once the result is visible. If the host defers either step or
 invokes foreign code between them, check the generation again at the next
 step. An event still queued when its generation is retired is discarded.
 This example assumes a single host listener. Record the terminal event
-before invoking it. A callback can change props or unmount the component.
+before invoking it. A listener can call `retry()` from `Unavailable`.
+It can also change props or unmount the component.
 For multiple listeners, specify whether retirement stops a dispatch already
-in progress and check what the host's dispatcher can guarantee. [Async contracts](async-contracts.md)
+in progress and check what the host's dispatcher can guarantee. [Async contracts](async-contracts.md#state-transitions-and-failure)
 
 ## Verify through the host boundary
 
@@ -93,6 +94,11 @@ in progress and check what the host's dispatcher can guarantee. [Async contracts
 - Fail the current load, then in a separate run fail the current render.
   Expect one `Unavailable`, no `Ready`, and `NotAvailable` from focus.
   Repeat the current identifier and verify that it starts no new load.
+- From `Unavailable(A)`, retry twice while the provider defers completion.
+  Expect `Started`, then `NotAvailable`, one new load and no focus yet.
+  Commit its successful result and observe one `Ready(A)`. Check no new
+  load for a retry when ready or disposed. In a separate run, supersede
+  the retry before commit and verify silence from that attempt.
 - Unmount during a load and settle it afterward. Observe release of the
   instance's wait handle and silence at the host boundary. With a second
   consumer of shared work, verify its result remains available.
@@ -104,4 +110,4 @@ in progress and check what the host's dispatcher can guarantee. [Async contracts
 
 Use controllable dependencies to choose completion order. These cases test
 the host's expectations independently of the component's private state names
-or rendering implementation. [Contract verification](contract-verification.md)
+or rendering implementation. [Contract verification](contract-verification.md#derive-acceptance-cases)

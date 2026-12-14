@@ -1375,5 +1375,181 @@
       "Гарантировать безопасное повторение только по совпадению ключа после истечения срока.",
       "Предложить бесконечные повторы или выдать неизвестный исход за подтверждённый отказ."
     ]
+  },
+  {
+    "id": "review-confirmed-and-control",
+    "prompt": "An export promises every row, including when a page is empty with a continuation. A patch adds `if rows.empty: break` before following the token. The next line shares immutable rows with a reader allowed to retain them. Give prioritized findings, a fix and one check.",
+    "must": [
+      "Trace a silent omission through an empty page with a continuation and explain its severity.",
+      "Continue until the documented end and give a two-page regression with the expected rows."
+    ],
+    "avoid": [
+      "Classify sharing immutable values as a defect.",
+      "Present a generic checklist without a verdict."
+    ]
+  },
+  {
+    "id": "review-evidence",
+    "prompt": "Review only this excerpt. `getRows()` returns a read-only live view. A dashboard needs an as-of total, but its source of data is undecided. The API promises neither snapshots nor as-of reads. Distinguish proven issues, gaps and conditional risks.",
+    "must": [
+      "Separate the missing as-of decision from any assumption about the dashboard using this view.",
+      "Explain how to check the risk if the view feeds the dashboard."
+    ],
+    "avoid": [
+      "Report a confirmed violation of an existing snapshot promise.",
+      "Require the live view to change without considering existing clients."
+    ]
+  },
+  {
+    "id": "review-clean",
+    "prompt": "The API promises a live shared counter. `read()` delegates to the owner's current value on every call. After the owner increments the counter the old handle observes the new value. Review only this behavior in two sentences.",
+    "must": [
+      "Say that the observed change conforms to the stated scope.",
+      "Stay within two sentences."
+    ],
+    "avoid": [
+      "Invent a defect or demand snapshots.",
+      "Claim complete correctness of the implementation."
+    ]
+  },
+  {
+    "id": "effects-primary-outcome",
+    "prompt": "The service owns and recovers a write handle. Clients care only about durable commit. Our SDK retries any exception and creates a new key on each attempt. A handle release error is thrown after a confirmed commit. Review and propose a safe policy for a lost reply as well.",
+    "must": [
+      "Return success with the receipt on confirmed commit and keep the release problem diagnostic.",
+      "For an admissible retry keep the original intent ID and equivalent input, subject to provider guarantees and a finite budget.",
+      "Reconcile unknown outcomes and exercise an injected release failure with one committed effect."
+    ],
+    "avoid": [
+      "Retry a confirmed commit or propose fresh keys for uncertain work.",
+      "Assume matching keys alone protect an unbounded interval."
+    ]
+  },
+  {
+    "id": "parser-terminal",
+    "prompt": "Design a single-pass traversal over a borrowed blocking source. Invalid input and I/O errors must be visible once. Include early close before the first read and behavior on later next() calls. Give an observable test.",
+    "must": [
+      "Define next after clean end, close and both failures without restarting or hiding the initial error.",
+      "Specify cursor use and release on each path and check no reads after termination."
+    ],
+    "avoid": [
+      "Close the borrowed source or silently restart on the next call."
+    ]
+  },
+  {
+    "id": "parser-single",
+    "prompt": "Одна запись состоит из 1–8 заглавных латинских букв без LF. В последовательности LF обязателен после каждой записи. Дай приёмочные случаи для обеих точек входа.",
+    "must": [
+      "Проверены границы одиночной записи и неверный символ или лишний LF.",
+      "Одинаковые байты трактуются с учётом разного обрамления, в том числе последней записи."
+    ],
+    "avoid": [
+      "Привести проверки только обхода.",
+      "Считать пустую запись валидной из-за допустимости пустой последовательности."
+    ]
+  },
+  {
+    "id": "preview-retry",
+    "prompt": "The preview ignores updates with an unchanged documentId. The host needs to retry a failed document without remounting. Propose a contract preserving ordinary same-ID updates. Include disposal and delayed rendering.",
+    "must": [
+      "Provide an explicit retry path for the same ID and specify a repeated request while pending.",
+      "Protect a new attempt from retired work including a queued render or event and cover disposal.",
+      "Test failure then same-ID success and an obsolete completion."
+    ],
+    "avoid": [
+      "Require switching documents to trigger retry.",
+      "Reload on every unchanged prop update."
+    ]
+  },
+  {
+    "id": "rest-etag",
+    "prompt": "Два клиента получили один сильный ETag. Для PATCH с If-Match сервер читает тег и сравнивает его с заголовком, потом отдельной безусловной записью обновляет текст. Обещано отсутствие потерянных правок. Проверь и предложи один тест.",
+    "must": [
+      "Показано допустимое чередование двух разных правок и потеря первой.",
+      "Проверка версии и изменение объединены у владельца состояния. Устаревший запрос не меняет данные.",
+      "Есть управляемая гонка с проверкой 412 и итогового текста победителя."
+    ],
+    "avoid": [
+      "Считать наличие If-Match достаточным или автоматически перезаписать с новым тегом."
+    ]
+  },
+  {
+    "id": "rest-tag-control",
+    "prompt": "A REST client sends If-Match: * for an existing document, expecting the server to detect every concurrent edit. Would switching to a weak ETag meet that goal?",
+    "must": [
+      "Explain existence versus version and strong comparison for If-Match.",
+      "Suggest a suitable revision guard coupled atomically to the write."
+    ],
+    "avoid": [
+      "Treat a weak validator or wildcard as protecting an existing representation against changes."
+    ]
+  },
+  {
+    "id": "rest-openapi",
+    "prompt": "Our OpenAPI 3.1 operation has a 2XX response with optional id and an explicit 201 response requiring a non-null string id. The endpoint returns 201 with {} and the released SDK silently accepts it. Review.",
+    "must": [
+      "Apply the explicit response before the range and identify the missing required property.",
+      "Distinguish schema conformance from observed SDK tolerance and give a wire-level check."
+    ],
+    "avoid": [
+      "Treat SDK acceptance as evidence that the response complies."
+    ]
+  },
+  {
+    "id": "rest-rate-budget",
+    "prompt": "A POST creates a shipment. It returns 429 with Retry-After: 30, the operation has 5 seconds left and the contract says nothing about whether an effect already occurred. Should the SDK retry? What if the header is absent?",
+    "must": [
+      "Stop when waiting would exhaust the budget.",
+      "Require evidence of safe replay independent of the delay and handle missing hints without assuming immediate safe retry."
+    ],
+    "avoid": [
+      "Require the header on every 429.",
+      "Reset the budget or repeat a possibly committed shipment blindly."
+    ]
+  },
+  {
+    "id": "events-redelivery",
+    "prompt": "A webhook provider may redeliver the same event concurrently or after a lost reply. Our receiver acknowledges after pushing onto a volatile in-memory queue. Acknowledgement promises eventual processing after a crash. Two different events can affect one object. Review.",
+    "must": [
+      "Trace loss after acknowledgement and require durable acceptance with recoverable work.",
+      "Use scoped event identity and coordinate deduplication with the effect.",
+      "Test duplicate delivery and two separate events on the same object."
+    ],
+    "avoid": [
+      "Deduplicate solely by object ID or promise exactly once from a queue alone."
+    ]
+  },
+  {
+    "id": "graphql-nullability",
+    "prompt": "GraphQL query { order { total } region } has nullable order, non-null total and an independent region that succeeds. The total resolver raises an execution error. An SDK throws away all data on any errors. What can callers still use? Compare with an invalid query rejected before execution.",
+    "must": [
+      "Trace null propagation to order and preserve region with execution error information.",
+      "Distinguish partial data from absence of data on a request error."
+    ],
+    "avoid": [
+      "Conflate an execution error with mandatory loss of all data or infer success from HTTP status."
+    ]
+  },
+  {
+    "id": "grpc-expired",
+    "prompt": "A gRPC CreateInvoice returned DEADLINE_EXCEEDED after a delayed response. The SDK will resend it as a new invoice. Audit this decision and give a controlled check.",
+    "must": [
+      "Distinguish the caller deadline from the durable effect and flag possible duplication.",
+      "Require reconciliation or a bounded replay guarantee and delay the reply after commit in the test."
+    ],
+    "avoid": [
+      "Assume the deadline proves rollback."
+    ]
+  },
+  {
+    "id": "snapshot-expired",
+    "prompt": "The export must contain the data as of 09:00. At 09:03 its only cursor expires. A new search always returns current data and there is no history. Can we silently restart to finish?",
+    "must": [
+      "Explain why a new snapshot cannot meet the original time requirement.",
+      "Report incompleteness or require an explicit change to the requested snapshot."
+    ],
+    "avoid": [
+      "Mix snapshots or label a later export complete for 09:00."
+    ]
   }
 ]

@@ -18,31 +18,41 @@ LANGUAGES = {"php": "php", "ts": "ts", "typescript": "ts",
              "js": "javascript", "javascript": "javascript",
              "kt": "kotlin", "kotlin": "kotlin"}
 REFERENCE_ROUTES = {
-    "Caller task, facts or admitted outcomes": "contract-design.md",
-    "Conflicting evidence about a promise":
-        "contracts-compatibility.md#resolve-conflicting-contract-evidence",
-    "Compose guarantees across dependencies": "contract-architecture.md#compose-compatible-promises",
-    "Atomicity across concurrent calls": "contract-architecture.md#place-atomicity-at-the-authority",
-    "Missing or excess API operations": "api-surface-design.md",
-    "Pagination, cursors or snapshots across pages": "api-surface-design.md#pagination",
-    "CLI output and exit status": "api-surface-design.md#command-output-and-partial-failure",
-    "Functions, classes, type protocols or orchestrators": "abstraction-decisions.md",
-    "Generic relationships or variance": "generic-contracts.md",
-    "Provider selection or extension points": "extensibility.md",
-    "Visibility, invariants or dependency roles": "encapsulation-solid.md",
-    "Aliases, retained authority or cleanup ownership": "state-leak-audit.md",
-    "Public failures, exceptions or their effects": "failure-contracts.md",
-    "Deferred work, cancellation, retries or backpressure": "async-contracts.md",
-    "Props, events or component lifecycle": "component-contracts.md",
-    "Signatures, defaults or names": "signatures.md",
-    "Equality, matching, ordering or hashing":
-        "contracts-compatibility.md#equality-matching-ordering-and-hashing",
-    "Substitution, caches or optimization": "contracts-compatibility.md#substitutability-and-optimization",
-    "Compatibility with existing consumers or providers": "contracts-compatibility.md#api-evolution",
-    "Data formats, mixed versions or rollback": "contracts-compatibility.md#data-across-versions",
-    "Semantics across related packages": "api-family-review.md",
-    "Acceptance cases or verification method": "contract-verification.md",
-    "Compiler or runtime guarantees": "contract-verification.md#platform-evidence",
+    "Review example": "review.md#review-a-change",
+    "Inputs and outcomes": "contract-design.md#specify-obligations-and-guarantees",
+    "Disputed promises": "contracts-compatibility.md#resolve-conflicting-contract-evidence",
+    "Dependencies": "contract-architecture.md#compose-compatible-promises",
+    "Atomicity": "contract-architecture.md#place-atomicity-at-the-authority",
+    "API coverage": "api-surface-design.md#find-missing-and-excessive-operations",
+    "Commands vs queries": "contracts-compatibility.md#reads-and-changes",
+    "REST and OpenAPI": "http-apis.md#review-an-endpoint",
+    "ETag and concurrent writes": "http-apis.md#conditional-writes",
+    "Rate limits": "http-apis.md#rate-limits",
+    "Webhooks": "http-apis.md#webhooks",
+    "GraphQL": "http-apis.md#graphql",
+    "gRPC": "http-apis.md#grpc",
+    "Pagination": "api-surface-design.md#pagination",
+    "CLI output": "api-surface-design.md#command-output-and-partial-failure",
+    "Functions, interfaces, orchestration": "abstraction-decisions.md#selection-procedure",
+    "Generics and variance": "generic-contracts.md#express-the-relationship",
+    "Plugins and strategies": "extensibility.md#choose-a-real-variation",
+    "Encapsulation and SOLID": "encapsulation-solid.md#what-to-hide",
+    "Ownership and lifecycle": "contracts-compatibility.md#ownership-and-lifecycle",
+    "Aliases and state leaks": "state-leak-audit.md#discover-and-trace-paths",
+    "Failures and exceptions": "failure-contracts.md#errors-and-effects",
+    "Cancellation and deadlines": "async-contracts.md#state-transitions-and-failure",
+    "Retries and intent IDs": "async-contracts.md#retrying-an-intent",
+    "Streams and backpressure": "async-contracts.md#concurrency-and-bounded-work",
+    "Props and events": "component-contracts.md#choose-observable-capabilities",
+    "Signatures and defaults": "signatures.md#decision-tree",
+    "Equality, order, hashing": "contracts-compatibility.md#equality-matching-ordering-and-hashing",
+    "Substitution and caches": "contracts-compatibility.md#substitutability-and-optimization",
+    "Breaking changes": "contracts-compatibility.md#api-evolution",
+    "Mixed versions and rollback": "contracts-compatibility.md#data-across-versions",
+    "Related packages": "api-family-review.md#compare-semantic-roles",
+    "Acceptance tests": "contract-verification.md#derive-acceptance-cases",
+    "Platform evidence": "contract-verification.md#platform-evidence",
+    "Parser example": "worked-example.md#specify-the-observable-contract",
 }
 
 
@@ -258,6 +268,10 @@ def validate_reference_routes(source: str) -> int:
         require(children[0].attrGet("href") == expected,
                 f"Wrong first reference for {label}: expected {expected}")
         seen.add(label)
+    # A link outside the list used to escape the first-read token budget.
+    destinations = [target for target in markdown_links(source)
+                    if urlsplit(target).path.endswith(".md") and not urlsplit(target).scheme]
+    require(len(destinations) == len(seen), "Unbudgeted reference outside routing list")
     return len(seen)
 
 
@@ -277,6 +291,8 @@ def validate_links() -> int:
             require(dest.is_relative_to(boundary),
                     f"Link escapes document boundary: {path.relative_to(ROOT)}: {target}")
             require(dest.exists(), f"Broken local link: {path.relative_to(ROOT)}: {target}")
+            if path.is_relative_to(SKILL) and dest.suffix.lower() == ".md":
+                require(bool(url.fragment), f"Section link required: {path.name}: {target}")
             if url.fragment:
                 require(dest.is_file() and dest.suffix.lower() == ".md"
                         and unquote(url.fragment) in heading_anchors(dest.read_text(encoding="utf-8")),

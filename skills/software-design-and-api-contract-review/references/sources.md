@@ -11,6 +11,7 @@ guidance. IDs are stable and intentionally nonconsecutive.
 - Signatures and collaboration [S10](#s10) [S11](#s11) [S12](#s12) [S13](#s13)
 - Architecture and versioning [S25](#s25) [S27](#s27) [S28](#s28) [S29](#s29) [S30](#s30) [S32](#s32) [S33](#s33)
 - Specification and verification [S54](#s54) [S55](#s55) [S56](#s56) [S57](#s57) [S58](#s58) [S59](#s59) [S60](#s60)
+- Network APIs [S71](#s71) [S72](#s72) [S73](#s73) [S74](#s74) [S75](#s75)
 - Failure, data and protocols [S62](#s62) [S63](#s63) [S68](#s68) [S69](#s69) [S70](#s70)
 
 ## S01
@@ -52,7 +53,8 @@ function. Do not derive a one-method-per-class rule.
 ## S05
 
 **Robert C. Martin — The Open-Closed Principle.** Author explanation:
-[article](https://objectmentor.com/resources/articles/ocp.pdf).
+[article](https://objectmentor.com/resources/articles/ocp.pdf) ·
+[archived PDF](https://web.archive.org/web/20150905081105id_/http://www.objectmentor.com/resources/articles/ocp.pdf).
 
 Strategic Closure limits protection to selected likely changes; closure against
 every change is impossible. Do not use OCP to require speculative extension points
@@ -61,7 +63,8 @@ or forbid corrections to existing code.
 ## S06
 
 **Robert C. Martin — The Interface Segregation Principle.** Author explanation:
-[article](https://objectmentor.com/resources/articles/isp.pdf).
+[article](https://objectmentor.com/resources/articles/isp.pdf) ·
+[archived PDF](https://web.archive.org/web/20150905081110id_/http://www.objectmentor.com/resources/articles/isp.pdf).
 
 Separate unrelated operation groups around client needs; one object can implement
 several roles. Method count does not replace cohesion or justify one interface
@@ -70,7 +73,8 @@ for every method.
 ## S07
 
 **Robert C. Martin — The Dependency Inversion Principle.** Author explanation:
-[article](https://objectmentor.com/resources/articles/dip.pdf).
+[article](https://objectmentor.com/resources/articles/dip.pdf) ·
+[archived PDF](https://web.archive.org/web/20150905081103id_/http://www.objectmentor.com/resources/articles/dip.pdf).
 
 Derive dependency direction from the roles of policy, abstractions and details.
 Apply the principle independently of interfaces and injection tools.
@@ -276,6 +280,7 @@ distinction to the observable state and effects an API can control.
 ## S63
 
 **RFC 9457 — Problem Details for HTTP APIs.** IETF specification:
+[members](https://www.rfc-editor.org/rfc/rfc9457.html#section-3.1) and
 [security considerations](https://www.rfc-editor.org/rfc/rfc9457.html#section-5).
 
 Problem Details represents a problem at the HTTP interface. It can expose
@@ -293,7 +298,10 @@ Unknown fields can be lost when crossing a JSON boundary.
 ## S69
 
 **RFC 9110 — HTTP Semantics.** IETF specification,
-[section 9.2.2](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2).
+[method properties](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2),
+[Retry-After](https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3),
+[If-Match](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.1) and
+[status codes](https://www.rfc-editor.org/rfc/rfc9110.html#section-15).
 The intended server effect of repeated identical requests defines HTTP
 idempotency. Responses may differ. Check application-level replay guarantees.
 
@@ -302,3 +310,33 @@ idempotency. Responses may differ. Check application-level replay guarantees.
 **Google AIP-158 — [Pagination](https://google.aip.dev/158).** Google API guidance.
 One design uses opaque continuation tokens and allows an empty intermediate
 page. Other APIs may choose different end signals and consistency policies.
+
+## S71
+
+**[OpenAPI Specification 3.1.1](https://spec.openapis.org/oas/v3.1.1.html).**
+Check the declared version before interpreting operations, schema dialect,
+response matching, callbacks and webhooks.
+
+## S72
+
+**[RFC 6585](https://www.rfc-editor.org/rfc/rfc6585.txt), §§3–4.**
+The optional codes 428 and 429 distinguish a required precondition from
+rate limiting. The provider defines quota accounting.
+
+## S73
+
+**[GraphQL specification, September 2025](https://spec.graphql.org/September2025/#sec-Response).**
+Sections 6 and 7 cover execution, null propagation and response shape.
+
+## S74
+
+**gRPC guides on [status codes](https://grpc.io/docs/guides/status-codes/),
+[deadlines](https://grpc.io/docs/guides/deadlines/) and
+[retries](https://grpc.io/docs/guides/retry/).** Verify client configuration
+and the library's behavior separately from the service's effect.
+
+## S75
+
+**[Stripe webhook delivery](https://docs.stripe.com/webhooks#event-delivery-behaviors).**
+One example of provider-specific retries, ordering and duplicates.
+Check the actual sender's delivery contract.
